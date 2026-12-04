@@ -8,7 +8,7 @@ export const AdminLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const location = useLocation();
 
-  // Tự động đóng Sidebar trên Mobile/Tablet khi chuyển trang
+  // Tự đóng Sidebar 
   useEffect(() => {
     setIsMobileSidebarOpen(false);
   }, [location.pathname]);
@@ -22,8 +22,8 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 flex transition-colors duration-200 relative overflow-x-hidden">
-      {/* Lớp phủ mờ (Backdrop Blur Overlay) cho Tablet & Mobile (< lg) */}
+    <div className="min-h-screen bg-slate-50 dark:bg-[#070913] text-slate-800 dark:text-slate-100 flex transition-colors duration-200 relative overflow-x-hidden">
+      {/* Lớp phủ mờ */}
       {isMobileSidebarOpen && (
         <div
           onClick={() => setIsMobileSidebarOpen(false)}
@@ -32,26 +32,23 @@ export const AdminLayout: React.FC = () => {
         />
       )}
 
-      {/* Sidebar (Off-canvas Drawer trên Mobile/Tablet, Cố định trên Laptop/PC) */}
+      {/* Sidebar */}
       <AdminSidebar
         isCollapsed={isSidebarCollapsed}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
-      {/* Khu vực nội dung chính bên phải - Không bị đẩy lệch trên Mobile/Tablet */}
       <div
         className={`flex-1 flex flex-col min-h-screen w-full transition-all duration-300 ease-in-out ml-0 ${
           isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
         }`}
       >
-        {/* Top Header */}
         <AdminHeader
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
         />
 
-        {/* Nội dung trang thay đổi theo Router với padding responsive chuẩn 4 breakpoints */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full">
           <Outlet />
         </main>

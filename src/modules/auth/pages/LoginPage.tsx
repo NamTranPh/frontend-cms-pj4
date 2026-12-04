@@ -146,7 +146,7 @@ export const LoginPage: React.FC = () => {
           <p>
             Số điện thoại:{" "}
             <span className="text-[#002b80] dark:text-cyan-400 font-semibold">
-              0961507110
+              0869295732
             </span>
           </p>
         </div>
@@ -154,7 +154,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Footer bản quyền */}
       <footer className="mt-8 text-center text-xs text-slate-400 dark:text-slate-500 font-medium transition-colors">
-        Bản quyền © 2026 Hệ Thống Admin. Bảo lưu mọi quyền.
+        Bản quyền © {new Date().getFullYear()} Fuseflix. Bảo lưu mọi quyền.
       </footer>
     </div>
   );

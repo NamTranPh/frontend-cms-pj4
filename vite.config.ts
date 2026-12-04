@@ -8,4 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    port: 5174,
+    strictPort: true, // Cố định cổng, nếu bận sẽ báo lỗi chứ không tự nhảy lung tung
+    host: true,
+  },
 })

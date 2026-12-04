@@ -1,21 +1,22 @@
 # BẢNG MÀU DỰ ÁN CMS (COLOR PALETTE & DESIGN SYSTEM)
 
-### Hệ thống Quản trị Streaming & Video CMS (Hỗ trợ Đa Giao diện Sáng & Tối)
+### Hệ thống Quản trị Streaming & Video CMS (Hệ màu Cyberpunk GenZ & Đa Giao diện Sáng / Tối)
 
-Tài liệu này tổng hợp toàn bộ bảng màu chuẩn hóa cho cả **Chế độ Tối (Dark Mode - Neo-Slate Cyberpunk)** và **Chế độ Sáng (Light Mode - Clean Tech Admin)**, bao gồm các biến CSS Design Tokens (Tailwind CSS v4), bảng so sánh màu sắc, quy chuẩn Typography, Nút bấm và Thư viện Thông báo Alert / Toast (`react-toastify`).
+Tài liệu này tổng hợp toàn bộ bảng màu chuẩn hóa Cyberpunk GenZ (kế thừa từ Ảnh 1 Preview) cho cả **Chế độ Tối (Dark Mode - Neo Cyberpunk)** và **Chế độ Sáng (Light Mode - Cyber-Clean Tech)**, bao gồm các biến CSS Design Tokens (Tailwind CSS v4), bảng so sánh màu sắc, quy chuẩn Typography, Nút bấm và Thư viện Thông báo Alert / Toast (`react-toastify`).
 
 ---
 
-## 1. Triết Lý Thiết Kế (Design Philosophy)
+## 1. Triết Lý Thiết Kế & Bảng Màu Cyberpunk Đặc Trưng
 
-- **Chế độ Tối (Dark Mode - Mặc định toàn hệ thống)**:
-  - Sử dụng tông màu **Neo-Slate Cyberpunk** (xám than pha ánh xanh đêm `#090d16` / `#131c2e`).
-  - **Không dùng màu đen tuyệt đối (`#000000`)**: Giúp giữ độ sâu khối giao diện, chống mỏi mắt cho quản trị viên khi điều hành hệ thống nhiều giờ liền.
-  - Điểm nhấn phát sáng nhẹ (Cyan `#06b6d4`, Blue `#1d4ed8`, Purple `#a855f7`).
-- **Chế độ Sáng (Light Mode - Clean Tech Admin)**:
-  - Sử dụng nền sáng trắng ngà dịu mắt (`#f8fafc`), bề mặt thẻ trắng tinh (`#ffffff`), viền chia ô xám nhạt (`#e2e8f0`).
-  - **Không dùng nền trắng toát lóa mắt**: Đảm bảo độ tương phản chữ rõ nét đạt chuẩn WCAG AA/AAA.
-  - Tông điểm nhấn xanh đậm công nghệ (`#002b80` / `#1d4ed8`).
+- **Bảng 6 màu hạt nhân chuẩn hóa (Ảnh 1 Preview)**:
+  - **`#070913` (Nền tối Cyberpunk)**: Nền than đêm sâu thẳm, không dùng đen tuyền `#000000` để giữ độ sâu phân tầng và chống mỏi mắt.
+  - **`#00F0FF` (Neon Cyan - Đậm)**: Màu điểm nhấn công nghệ chủ đạo, dùng cho Nút hành động nổi bật, thanh tiến trình HLS, viền phát sáng active.
+  - **`#00A6FF` (Neon Blue - Xanh dương)**: Màu phụ trợ chuyển tiếp, dùng cho icon điều hướng, sóng biểu đồ views.
+  - **`#9D00FF` (Ultra Violet - Tím rực)**: Huy hiệu VIP, màu nền card thống kê doanh thu, viền rạp chiếu phim.
+  - **`#E100FF` (Vibrant Magenta - Hồng neon)**: Nút Yêu thích (Favorites), biểu đồ đỉnh cao, badge phim Hot / Thịnh hành.
+  - **`#FFEE00` (Cyber Yellow - Vàng sáng)**: Huy hiệu 4K Ultra HD, nhãn xếp hạng tuổi, điểm sao đánh giá.
+- **Chế độ Sáng (Light Mode - Cyber-Clean Tech)**:
+  - Nền sáng sương mờ dịu mắt (`#f8fafc`), bề mặt thẻ trắng ngọc (`#ffffff`), viền mờ `#e2e8f0` kết hợp bóng đổ pastel glow mảnh.
 - **Cơ chế chuyển đổi (Theme Switcher)**:
   - Đồng bộ tự động qua class `.dark` trên thẻ gốc `<html>`.
   - Lưu trữ trạng thái vào `localStorage.getItem('theme')`.
@@ -24,20 +25,20 @@ Tài liệu này tổng hợp toàn bộ bảng màu chuẩn hóa cho cả **Ch�
 
 ## 2. Bảng So Sánh Đối Chiếu Hệ Màu (Dark vs Light Comparison Matrix)
 
-| Thành phần UI                      | Chế độ Tối (Dark Mode - Mặc định) | Chế độ Sáng (Light Mode)                 | Class Tailwind tương ứng                            |
-| :--------------------------------- | :-------------------------------- | :--------------------------------------- | :-------------------------------------------------- |
-| **Nền chính (Workspace Bg)**       | `#090d16` (Deep Charcoal Slate)   | `#f8fafc` (Soft White Slate)             | `bg-[#f8fafc] dark:bg-[#090d16]`                    |
-| **Bề mặt Thẻ / Bảng (Card/Panel)** | `#131c2e` (Slate-900 pha xanh)    | `#ffffff` (Pure White)                   | `bg-white dark:bg-[#131c2e]`                        |
-| **Sidebar Navigation**             | `#0c121e` (Dark Slate)            | `#ffffff` (Pure White)                   | `bg-white dark:bg-[#0c121e]`                        |
-| **Header Topbar**                  | `#0c121e/95` (Kính mờ tối)        | `#ffffff/95` (Kính mờ sáng)              | `bg-white/95 dark:bg-[#0c121e]/95`                  |
-| **Đường viền (Borders)**           | `#1e293b` (Slate-800)             | `#e2e8f0` (Slate-200)                    | `border-slate-200 dark:border-[#1e293b]`            |
-| **Viền Glow / Focus**              | `rgba(6, 182, 212, 0.4)` (Cyan)   | `#002b80` / `#2563eb` (Deep Blue)        | `focus:border-[#002b80] dark:focus:border-cyan-400` |
-| **Tiêu đề (Headings)**             | `#f8fafc` (`text-slate-100`)      | `#0f172a` (`text-slate-900`) / `#002b80` | `text-slate-900 dark:text-slate-100`                |
-| **Nội dung chính (Body Text)**     | `#cbd5e1` (`text-slate-300`)      | `#334155` (`text-slate-700`)             | `text-slate-700 dark:text-slate-300`                |
-| **Nhãn Form (Labels)**             | `#94a3b8` (`text-slate-400`)      | `#475569` (`text-slate-600`)             | `text-slate-600 dark:text-slate-400`                |
-| **Muted / Chú thích / ID**         | `#64748b` (`text-slate-500`)      | `#94a3b8` (`text-slate-400`)             | `text-slate-400 dark:text-slate-500`                |
-| **Ô nhập (Input Background)**      | `#0f172a` (`bg-slate-900/90`)     | `#ffffff` (Trắng viền slate-300)         | `bg-white dark:bg-slate-900/90`                     |
-| **Màu chữ ô nhập**                 | `#f1f5f9` (`text-slate-100`)      | `#1e293b` (`text-slate-800`)             | `text-slate-800 dark:text-slate-100`                |
+| Thành phần UI                      | Chế độ Tối (Dark Mode - Mặc định) | Chế độ Sáng (Light Mode)                 | Class Tailwind tương ứng                             |
+| :--------------------------------- | :-------------------------------- | :--------------------------------------- | :--------------------------------------------------- |
+| **Nền chính (Workspace Bg)**       | `#070913` (Nền tối Cyberpunk)     | `#f8fafc` (Soft White Slate)             | `bg-[#f8fafc] dark:bg-[#070913]`                     |
+| **Bề mặt Thẻ / Bảng (Card/Panel)** | `#0d1224` (Cyber Dark Container)  | `#ffffff` (Pure White)                   | `bg-white dark:bg-[#0d1224]`                         |
+| **Sidebar Navigation**             | `#090e1a` (Dark Slate)            | `#ffffff` (Pure White)                   | `bg-white dark:bg-[#090e1a]`                         |
+| **Header Topbar**                  | `#090e1a/95` (Kính mờ tối)        | `#ffffff/95` (Kính mờ sáng)              | `bg-white/95 dark:bg-[#090e1a]/95`                   |
+| **Đường viền (Borders)**           | `#162038` (Cyber Slate Border)    | `#e2e8f0` (Slate-200)                    | `border-slate-200 dark:border-[#162038]`             |
+| **Viền Glow / Focus**              | `rgba(0, 240, 255, 0.4)` (Cyan)   | `#00A6FF` / `#2563eb` (Deep Blue)        | `focus:border-[#00A6FF] dark:focus:border-[#00F0FF]` |
+| **Tiêu đề (Headings)**             | `#f8fafc` (`text-slate-100`)      | `#0f172a` (`text-slate-900`) / `#00A6FF` | `text-slate-900 dark:text-slate-100`                 |
+| **Nội dung chính (Body Text)**     | `#cbd5e1` (`text-slate-300`)      | `#334155` (`text-slate-700`)             | `text-slate-700 dark:text-slate-300`                 |
+| **Nhãn Form (Labels)**             | `#94a3b8` (`text-slate-400`)      | `#475569` (`text-slate-600`)             | `text-slate-600 dark:text-slate-400`                 |
+| **Muted / Chú thích / ID**         | `#64748b` (`text-slate-500`)      | `#94a3b8` (`text-slate-400`)             | `text-slate-400 dark:text-slate-500`                 |
+| **Ô nhập (Input Background)**      | `#070913` (`bg-[#070913]/90`)     | `#ffffff` (Trắng viền slate-300)         | `bg-white dark:bg-[#070913]/90`                      |
+| **Màu chữ ô nhập**                 | `#f1f5f9` (`text-slate-100`)      | `#1e293b` (`text-slate-800`)             | `text-slate-800 dark:text-slate-100`                 |
 
 ---
 

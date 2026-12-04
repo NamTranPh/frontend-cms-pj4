@@ -29,6 +29,7 @@
 25. [CẤM TUYỆT ĐỐI TRONG CMS ADMIN](#25-cấm-tuyệt-đối-trong-cms-admin)
 26. [Checklist Tự kiểm tra trước khi hoàn thành](#26-checklist-tự-kiểm-tra-trước-khi-hoàn-thành)
 27. [Quy chuẩn Thiết kế Đáp ứng (Responsive Design & 4 Breakpoints)](#27-quy-chuẩn-thiết-kế-đáp-ứng-responsive-design--4-breakpoints)
+28. [Quy chuẩn áp dụng UI/UX Agent Skills (`impeccable` & `design-taste-frontend`)](#28-quy-chuẩn-áp-dụng-UI/UX-agent-skill)
 
 ---
 
@@ -553,3 +554,10 @@ Mọi màn hình và component trong hệ thống CMS Admin bắt buộc phải 
    - Tất cả bảng dữ liệu phải được bọc trong container có class `w-full overflow-x-auto` để đảm bảo có thể cuộn ngang nhẹ nhàng trên Tablet và Mobile mà không làm biến dạng cấu trúc trang.
 5. **Nút Thao Tác (Actions):**
    - Trên mobile: Ưu tiên hiển thị icon hoặc thu gọn chữ dài bằng `hidden sm:inline`. Giữ diện tích chạm (touch target) tối thiểu 36x36px để người dùng dễ thao tác bằng ngón tay.
+
+---
+
+## 28. Quy chuẩn áp dụng UI/UX Agent Skills (`impeccable` & `design-taste-frontend`)
+
+- Khi dựng mới hoặc nâng cấp giao diện Client, bắt buộc áp dụng tư duy bố cục, phân cấp thị giác (visual hierarchy), spacing và micro-interactions từ `.agents/skills/design-taste-frontend/SKILL.md` và `.agents/skills/impeccable/SKILL.md`.
+- **Nguyên tắc bất di bất dịch:** Tuyệt đối tuân thủ bảng màu Cyberpunk GenZ, `sweetalert2`, `fetchClient.ts` (cấm Axios) và 4 breakpoints đã quy định ở trên; không ghi đè bằng màu sắc hay thư viện mặc định của skill.

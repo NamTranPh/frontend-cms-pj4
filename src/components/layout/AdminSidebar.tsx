@@ -18,7 +18,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 }) => {
   const location = useLocation();
 
-  // State mở / đóng cho từng nhóm Accordion (Mặc định mở nhóm nếu đang ở route con bên trong)
+  // State mở / đóng cho từng nhóm
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {
       'movies-group': true,
@@ -50,7 +50,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <aside
-      className={`fixed top-0 left-0 bottom-0 bg-white dark:bg-[#0c121e] border-r border-slate-200 dark:border-[#1e293b] flex flex-col transition-all duration-300 ease-in-out z-50 lg:z-30 w-72 sm:w-80 ${
+      className={`fixed top-0 left-0 bottom-0 bg-white dark:bg-[#090e1a] border-r border-slate-200 dark:border-[#162038] flex flex-col transition-all duration-300 ease-in-out z-50 lg:z-30 w-72 sm:w-80 ${
         isCollapsed ? 'lg:w-20' : 'lg:w-64'
       } ${
         isMobileOpen
@@ -61,7 +61,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       {/* Logo Header */}
       <div className="h-18 sm:h-20 flex items-center px-5 sm:px-6 border-b border-slate-200 dark:border-[#1e293b] gap-3.5">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#002b80] to-cyan-500 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/20">
-          <Shield className="w-5 h-5 text-white" strokeWidth={2.2} />
+          <img src="/logo.png" alt="Logo" className="object-contain"/>
         </div>
 
         <div
@@ -77,7 +77,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </span>
         </div>
 
-        {/* Nút đóng Sidebar trên Mobile / Tablet (< lg) */}
         {onCloseMobile && (
           <button
             type="button"
@@ -90,12 +89,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         )}
       </div>
 
-      {/* Danh sách Menu Navigation */}
+      {/* Menu */}
       <nav className="flex-1 py-4 px-3 space-y-1.5 overflow-y-visible">
         {SIDEBAR_NAV_GROUPS.map((group) => {
           const IconComponent = group.icon;
 
-          // 1. Trường hợp Menu Đơn (Dashboard, Thể loại, Diễn viên, Gói VIP, Người dùng)
+          // 1. Trường hợp Menu Đơn
           if (!group.children && group.path) {
             return (
               <Tooltip
@@ -135,7 +134,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             );
           }
 
-          // 2. Trường hợp Nhóm Menu Dropdown (Quản lý Phim, Giao dịch)
+          // 2. Trường hợp Nhóm Menu Dropdown
           const isOpen = Boolean(openGroups[group.id]);
           const hasActiveChild = Boolean(
             group.children?.some(
@@ -188,7 +187,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 )}
               </button>
 
-              {/* Danh sách Menu Con (Dạng Expand khi Sidebar mở) */}
+              {/* Danh sách Menu Con */}
               {isOpen && !isCollapsed && group.children && (
                 <div className="pl-6 pr-1 py-0.5 space-y-1 ml-3 border-l border-slate-200/80 dark:border-slate-800/80 animate-in fade-in duration-150">
                   {group.children.map((child) => (
