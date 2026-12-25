@@ -110,7 +110,7 @@ export interface PaymentFilterParams {
   search?: string;
   status?: PaymentOrderStatus | 'ALL';
   gateway?: string;
-  planId?: string;
+  membershipPlanId?: string;
   userId?: string;
   fromDate?: string;
   toDate?: string;

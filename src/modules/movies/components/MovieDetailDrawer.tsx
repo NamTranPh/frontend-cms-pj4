@@ -19,6 +19,7 @@ import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
 import { Avatar } from '../../../components/ui/Avatar';
 import type { MovieItem } from '../types/movie.types';
+import { movieRating } from '../utils/movieRating';
 
 interface MovieDetailDrawerProps {
   isOpen: boolean;
@@ -137,10 +138,8 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <Star size={12} className="fill-amber-500 text-amber-500" /> Đánh giá
             </div>
             <div className="text-sm font-bold text-amber-500 mt-0.5">
-              {movie.rating ? `${movie.rating}/10` : 'Chưa có'}
-              {movie.ratingCount ? (
-                <span className="text-[10px] text-slate-400 font-normal ml-1">({movie.ratingCount})</span>
-              ) : null}
+              {movieRating(movie).score}
+              {movieRating(movie).count && <span className="text-[10px] text-slate-400 font-normal ml-1">({movieRating(movie).count})</span>}
             </div>
           </div>
 
@@ -170,7 +169,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
 
         {/* Nút tác vụ nhanh: Xem trước video / Upload video / Quản lý tập */}
         <div className="flex flex-wrap items-center gap-2">
-          {movie.status === 'READY' && onPreviewVideo && (
+          {movie.movieType === 'SINGLE' && onPreviewVideo && (
             <Button
               type="button"
               variant="primary"

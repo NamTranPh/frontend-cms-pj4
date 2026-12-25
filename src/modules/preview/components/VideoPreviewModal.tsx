@@ -13,24 +13,67 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
-import type { VideoPreviewTarget } from '../types/preview.types';
+import { previewService } from "../services/previewService";
+import type { AdminPreview, VideoPreviewTarget } from '../types/preview.types';
 import { Button } from '../../../components/ui/Button';
 
 export interface VideoPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   target: VideoPreviewTarget | null;
-  onPublishToggle?: () => void;
-  isPublished?: boolean;
+  onPublished?: () => void;
 }
 
 export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
   isOpen,
   onClose,
   target,
-  onPublishToggle,
-  isPublished,
+  onPublished,
 }) => {
+  const [preview, setPreview] = useState<AdminPreview | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [publishing, setPublishing] = useState(false);
+  const notify = useRef(onPublished);
+  notify.current = onPublished;
+  useEffect(() => {
+    setPreview(null);
+    setLoadError('');
+    if (!isOpen || !target) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let previous: AdminPreview | null = null;
+    const read = async () => {
+      try {
+        const next = await previewService.get(target, controller.signal);
+        if (controller.signal.aborted) return;
+        if (previous?.type === 'RAW' && next.type === 'HLS') notify.current?.();
+        const polling = next.publicationStatus === 'QUEUED' || next.publicationStatus === 'RUNNING';
+        const media = previous?.type === next.type && polling ? { ...next, url: previous.url } : next;
+        setPreview(media);
+        previous = media;
+        timer = setTimeout(read, polling ? 3000 : Math.max(1000, (next.expiresInSeconds - 10) * 1000));
+      } catch (err) {
+        if (!controller.signal.aborted) setLoadError(err instanceof Error ? err.message : 'Không tải được bản xem trước');
+      }
+    };
+    void read();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [isOpen, target, reload]);
+
+  const publish = async () => {
+    if (!target || publishing) return;
+    setPublishing(true);
+    try {
+      await previewService.publish(target);
+      notify.current?.();
+      setReload(n => n + 1);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Xuất bản thất bại');
+    } finally {
+      setPublishing(false);
+    }
+  };
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -51,15 +94,9 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
 
     setVideoError(null);
     const video = videoRef.current;
-    let url = target.playbackUrl;
-
-    // Đính kèm playbackToken nếu có
-    if (target.playbackToken) {
-      const separator = url.includes('?') ? '&' : '?';
-      url = `${url}${separator}token=${encodeURIComponent(target.playbackToken)}`;
-    }
-
-    if (Hls.isSupported() && url.includes('.m3u8')) {
+    if (!preview) return;
+    const url = preview.url;
+    if (preview.type === 'HLS' && Hls.isSupported()) {
       const hls = new Hls({
         capLevelToPlayerSize: true,
         autoStartLoad: true,
@@ -96,14 +133,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
           }
         }
       });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      // Safari Native HLS
-      video.src = url;
-      video.addEventListener('loadedmetadata', () => {
-        video.play().catch(() => setIsPlaying(false));
-      });
     } else {
-      // Fallback MP4 bình thường
       video.src = url;
     }
 
@@ -114,14 +144,15 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
       }
       if (video) {
         video.pause();
-        video.src = '';
+        video.removeAttribute("src");
+        video.load();
       }
       setIsPlaying(false);
       setCurrentTime(0);
       setDuration(0);
       setQualities([]);
     };
-  }, [isOpen, target]);
+  }, [isOpen, target, preview?.url, preview?.type]);
 
   // Điều khiển Play / Pause
   const togglePlay = useCallback(() => {
@@ -218,7 +249,10 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
               )}
             </h3>
             <p className="text-[11px] text-slate-400 truncate mt-0.5 font-mono">
-              {target.playbackUrl}
+              {loadError || (preview ? (preview.status === 'READY' && preview.type === 'RAW' ? 'Đang phát bản hiện tại · ' : '') + ({
+                STAGED: 'File gốc chờ xuất bản', QUEUED: 'Bản mới đang chờ xử lý', RUNNING: 'Bản mới đang xử lý',
+                FAILED: 'Xử lý bản mới thất bại', PUBLISHED: 'Bản HLS đã xuất bản',
+              }[preview.publicationStatus]) : 'Đang lấy bản xem trước…')}
             </p>
           </div>
 
@@ -243,6 +277,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
             onLoadedMetadata={() => {
               if (videoRef.current) setDuration(videoRef.current.duration);
             }}
+            onError={() => { if (preview) setVideoError("Trình duyệt không phát được video này"); }}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
           />
@@ -260,7 +295,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                 size="sm"
                 onClick={() => {
                   if (videoRef.current) {
-                    videoRef.current.load();
+                    setReload(n => n + 1);
                     setVideoError(null);
                   }
                 }}
@@ -416,16 +451,17 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {onPublishToggle && (
+            {preview && ['STAGED', 'FAILED'].includes(preview.publicationStatus) && (
               <Button
                 type="button"
-                variant={isPublished ? 'ghost' : 'primary'}
+                variant="primary" disabled={publishing}
                 size="sm"
-                onClick={onPublishToggle}
+                onClick={publish}
               >
-                {isPublished ? 'Đang xuất bản' : 'Xuất bản phim'}
+                {preview.publicationStatus === 'FAILED' ? 'Thử xuất bản lại' : 'Xuất bản'}
               </Button>
             )}
+            {loadError && <Button onClick={() => setReload(n => n + 1)}>Tải lại</Button>}
             <Button type="button" variant="ghost" size="sm" onClick={onClose}>
               Đóng
             </Button>

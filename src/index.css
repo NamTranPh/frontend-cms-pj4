@@ -2,6 +2,27 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --cms-bg: #f4f7fc;
+  --cms-surface: #ffffff;
+  --cms-border: #dce5f3;
+  --cms-accent: #1765c1;
+  --cms-focus: #5b72f5;
+}
+
+:root.dark {
+  --cms-bg: #080d1b;
+  --cms-surface: #111b30;
+  --cms-border: #263754;
+  --cms-accent: #4db8ff;
+  --cms-focus: #85c7ff;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--cms-focus);
+  outline-offset: 2px;
+}
+
 @theme {
   /* Font chữ chính thức */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

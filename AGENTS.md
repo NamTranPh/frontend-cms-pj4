@@ -1,4 +1,4 @@
-# AGENTS.md - Web CMS Admin & Management Rulebook (React 19 & Tailwind CSS v4)
+# AGENTS.md - Web CMS Admin & Management Rulebook (React 19 & Tailwind CSS)
 
 ## Mục lục
 
@@ -30,6 +30,7 @@
 26. [Checklist Tự kiểm tra trước khi hoàn thành](#26-checklist-tự-kiểm-tra-trước-khi-hoàn-thành)
 27. [Quy chuẩn Thiết kế Đáp ứng (Responsive Design & 4 Breakpoints)](#27-quy-chuẩn-thiết-kế-đáp-ứng-responsive-design--4-breakpoints)
 28. [Quy chuẩn áp dụng UI/UX Agent Skills (`impeccable` & `design-taste-frontend`)](#28-quy-chuẩn-áp-dụng-UI/UX-agent-skill)
+29. [Quy tắc Tài liệu Lịch sử & Plan theo dõi tiến độ](#29-quy-tắc-tài-liệu-lịch-sử--plan-theo-dõi-tiến-độ)
 
 ---
 
@@ -505,6 +506,9 @@ Trước khi hoàn thành bất kỳ chức năng CMS nào, phải xác nhận:
 - [ ] Các hành động xóa / khóa có hộp thoại xác nhận `ConfirmDialog` chưa?
 - [ ] Đã kiểm tra hiển thị responsive bảng dữ liệu trên desktop và tablet chưa?
 - [ ] Không có cảnh báo linter (`oxlint` hoặc `tsc -b`) và không còn kiểu `any`?
+- [ ] Đã thêm entry mới vào `AGENTS_HISTORY.md` cho thay đổi vừa thực hiện chưa?
+- [ ] Đã tạo/cập nhật file `plan/plan_<tên_feature>_<ngày>_<tháng>_<năm>.md` theo `plan/PLAN_TEMPLATE.md` chưa?
+- [ ] Nếu thay đổi màu/token, đã đồng bộ `COLOR_PALETTE.md` chưa?
 
 ---
 
@@ -561,3 +565,49 @@ Mọi màn hình và component trong hệ thống CMS Admin bắt buộc phải 
 
 - Khi dựng mới hoặc nâng cấp giao diện Client, bắt buộc áp dụng tư duy bố cục, phân cấp thị giác (visual hierarchy), spacing và micro-interactions từ `.agents/skills/design-taste-frontend/SKILL.md` và `.agents/skills/impeccable/SKILL.md`.
 - **Nguyên tắc bất di bất dịch:** Tuyệt đối tuân thủ bảng màu Cyberpunk GenZ, `sweetalert2`, `fetchClient.ts` (cấm Axios) và 4 breakpoints đã quy định ở trên; không ghi đè bằng màu sắc hay thư viện mặc định của skill.
+
+---
+
+## 29. Quy tắc Tài liệu Lịch sử & Plan theo dõi tiến độ
+
+Mọi thay đổi mã nguồn phải đi kèm tài liệu theo dõi để người sau đọc lại hiểu được **đã làm gì** và **đang làm tới đâu**. Áp dụng cùng cơ chế với backend-pj4.
+
+### 29.1. `AGENTS_HISTORY.md` — Nhật ký thay đổi
+
+- Ghi lại lịch sử thay đổi do AI/người thực hiện, **sắp xếp mới nhất → cũ nhất**.
+- Mỗi entry theo mẫu:
+
+  ```markdown
+  ### YYYY-MM-DD - vX.Y - Tiêu đề ngắn gọn
+
+  **Thực hiện:** 1-2 câu mô tả mục tiêu.
+
+  **File thay đổi:** N files (liệt kê hoặc tóm tắt).
+
+  #### Chi tiết thay đổi:
+
+  1. **Nhóm thay đổi 1:** mô tả + đường dẫn file.
+  2. **Nhóm thay đổi 2:** ...
+  ```
+
+- Nêu rõ lý do với thay đổi lớn (quyết định kiến trúc, đánh đổi).
+
+### 29.2. `plan/` — Kế hoạch triển khai & theo dõi tiến độ
+
+- Tên file: `plan_<ten_chuc_nang_ngan_gon>_<ngay>_<thang>_<nam>.md`
+  (ví dụ: `plan_movie_filter_06_12_2026.md`).
+- Nội dung theo template `plan/PLAN_TEMPLATE.md`.
+- Vòng đời trạng thái: `DRAFT → APPROVED → IN PROGRESS → COMPLETED`.
+- Trong lúc làm, tick dần checklist trong plan để phản ánh tiến độ thực tế.
+
+### 29.3. Khi nào bắt buộc tạo/cập nhật
+
+- Người dùng **chốt phương án** triển khai → tạo file plan mới từ template.
+- Đang triển khai → cập nhật checklist/trạng thái trong plan.
+- **Code xong** → bắt buộc:
+  - Thêm entry mới vào `AGENTS_HISTORY.md`.
+  - Đánh dấu plan tương ứng là `COMPLETED`.
+  - Cập nhật `COLOR_PALETTE.md` nếu có thay đổi màu/token.
+  - Cập nhật chính `AGENTS.md` nếu thay đổi cấu trúc thư mục, quy ước đặt tên hoặc design tokens.
+
+**Không được coi feature là hoàn thành nếu chưa cập nhật đầy đủ `AGENTS_HISTORY.md` và file `plan/` tương ứng.**

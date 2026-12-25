@@ -1,11 +1,12 @@
 import { fetchClient } from '../../../api/fetchClient';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
 import type { MediaUploadResponse } from '../../movies/types/movie.types';
+import type { PageResult } from '../../../types/common.types';
 
 export const adminEpisodeService = {
   // Lấy danh sách tập phim theo bộ
-  getEpisodesByMovie: (movieId: string) =>
-    fetchClient<Episode[]>(`/admin/movies/${movieId}/episodes`, { method: 'GET' }),
+  getEpisodesByMovie: (movieId: string, page = 1, limit = 15) =>
+    fetchClient<PageResult<Episode>>(`/admin/movies/${movieId}/episodes?page=${page}&limit=${limit}&sortBy=episodeNumber&sortDir=ASC`, { method: 'GET' }),
 
   // Tạo mới một tập phim
   createEpisode: (movieId: string, data: CreateEpisodeRequest) =>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorPresentation } from '../../../api/errorMessages';
 import {
   Upload,
   UploadCloud,
@@ -10,7 +11,6 @@ import {
   Sparkles,
   Loader2,
 } from 'lucide-react';
-import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
@@ -25,23 +25,24 @@ import type {
   MovieType,
   AgeRating,
   MovieActorAssignment,
+  VideoVisibility,
+  VideoQuality,
+  AudioTrackType,
 } from '../types/movie.types';
 import { GenreMultiSelect } from './GenreMultiSelect';
 import { MovieActorManager } from './MovieActorManager';
 
-interface MovieFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (data: CreateMovieRequest | UpdateMovieRequest, videoFile?: File | null) => Promise<void>;
+export interface MovieFormProps {
   initialData?: MovieItem | null;
+  onSubmit: (data: CreateMovieRequest | UpdateMovieRequest, videoFile?: File | null) => Promise<void>;
+  onCancel: () => void;
   isLoading?: boolean;
 }
 
-export const MovieFormModal: React.FC<MovieFormModalProps> = ({
-  isOpen,
-  onClose,
-  onSubmit,
+export const MovieForm: React.FC<MovieFormProps> = ({
   initialData,
+  onSubmit,
+  onCancel,
   isLoading = false,
 }) => {
   const isEdit = Boolean(initialData);
@@ -65,6 +66,9 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
   const [ageRating, setAgeRating] = useState<AgeRating>('P');
   const [isPremium, setIsPremium] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
+  const [visibility, setVisibility] = useState<VideoVisibility>('PRIVATE');
+  const [videoQualities, setVideoQualities] = useState<VideoQuality[]>([]);
+  const [audioTracks, setAudioTracks] = useState<AudioTrackType[]>([]);
 
   // Media states
   const [posterUrl, setPosterUrl] = useState('');
@@ -102,15 +106,13 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
       }
     };
 
-    if (isOpen) {
-      fetchGenres();
-    }
+    fetchGenres();
     return () => {
       isMounted = false;
     };
-  }, [isOpen]);
+  }, []);
 
-  // 2. Điền form khi mở Modal
+  // 2. Điền form theo dữ liệu ban đầu
   useEffect(() => {
     if (initialData) {
       setMovieType(initialData.movieType || 'SINGLE');
@@ -127,6 +129,9 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
       setAgeRating(initialData.ageRating || 'P');
       setIsPremium(Boolean(initialData.isPremium));
       setIsFeatured(Boolean(initialData.isFeatured));
+      setVisibility(initialData.visibility || 'PRIVATE');
+      setVideoQualities(initialData.videoQualities || []);
+      setAudioTracks(initialData.audioTracks || []);
       setPosterUrl(initialData.posterUrl || '');
       setBackdropUrl(initialData.backdropUrl || '');
       setSelectedGenreIds(initialData.genres ? initialData.genres.map((g) => g.id) : []);
@@ -158,6 +163,9 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
       setAgeRating('P');
       setIsPremium(false);
       setIsFeatured(false);
+      setVisibility('PRIVATE');
+      setVideoQualities([]);
+      setAudioTracks([]);
       setPosterUrl('');
       setBackdropUrl('');
       setSelectedGenreIds([]);
@@ -165,7 +173,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
     }
     setSelectedVideoFile(null);
     setErrors({});
-  }, [initialData, isOpen]);
+  }, [initialData]);
 
   // Chọn ảnh Poster (Tỷ lệ 2:3) để mở Modal cắt ảnh
   const handlePosterSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -288,9 +296,12 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
       backdropUrl: backdropUrl.trim() || undefined,
       movieType,
       ageRating,
+      videoQualities,
+      audioTracks,
       genreIds: selectedGenreIds,
     };
 
+    try {
     if (isEdit) {
       // Dirty check actors: Chỉ gửi movieActors khi danh sách thực sự thay đổi
       const initialActors = initialData?.movieActors || [];
@@ -308,6 +319,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
           movieActors: isActorsChanged ? (movieActors.length > 0 ? movieActors : []) : undefined,
           isFeatured,
           isPremium,
+          visibility,
         } as UpdateMovieRequest,
         selectedVideoFile
       );
@@ -320,30 +332,18 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         selectedVideoFile
       );
     }
+    } catch (error) {
+      const presentation = getErrorPresentation(error);
+      setErrors(presentation.fields);
+      const first = Object.keys(presentation.fields)[0];
+      if (first) document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+    }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="2xl"
-      title={
-        <div className="flex items-center gap-2">
-          {movieType === 'SINGLE' ? (
-            <Film className="w-5 h-5 text-cyan-500" />
-          ) : (
-            <Tv className="w-5 h-5 text-purple-500" />
-          )}
-          <span>
-            {isEdit
-              ? `Chỉnh Sửa Phim: ${initialData?.title}`
-              : 'Thêm Mới Phim'}
-          </span>
-        </div>
-      }
-      description="Điền thông tin chi tiết, tải lên poster/backdrop, gán diễn viên và liên kết thể loại phù hợp cho phim."
-    >
+    <>
       <form onSubmit={handleSubmit} className="space-y-5">
+        <h2 className="border-b border-cyan-500/20 pb-2 text-base font-bold text-cyan-600 dark:text-cyan-300">1. Thông tin phim</h2>
         {/* 1. Lựa chọn Loại Phim: SINGLE vs SERIES */}
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 select-none">
@@ -408,6 +408,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label="Tên phim (Tiếng Việt)"
+            name="title"
             required
             placeholder="Ví dụ: Đất Rừng Phương Nam, Kẻ Hủy Diệt..."
             value={title}
@@ -444,6 +445,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
               <Input
                 type="number"
                 label="Thời lượng (Phút)"
+                name="duration"
                 required
                 min={1}
                 max={600}
@@ -459,6 +461,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
               <Input
                 type="number"
                 label="Tổng số tập (Dự kiến)"
+                name="totalEpisodes"
                 required
                 min={1}
                 max={500}
@@ -515,6 +518,14 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         </div>
 
         {/* 4. Chọn Thể Loại: Multi-select Dropdown Combobox Hiện Đại */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <fieldset className="rounded-xl border border-cyan-500/20 p-3"><legend className="px-1 text-xs font-semibold text-cyan-600 dark:text-cyan-300">Chất lượng video</legend>{([['HD', 'HD'], ['FULL_HD', 'Full HD'], ['FOUR_K', '4K']] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"><input type="checkbox" checked={videoQualities.includes(value)} onChange={(event) => setVideoQualities((current) => event.target.checked ? [...current, value] : current.filter((item) => item !== value))} />{label}</label>)}</fieldset>
+          <fieldset className="rounded-xl border border-violet-500/20 p-3"><legend className="px-1 text-xs font-semibold text-violet-600 dark:text-violet-300">Âm thanh / phụ đề</legend>{([['VIETSUB', 'Vietsub'], ['DUBBED', 'Lồng tiếng'], ['VOICEOVER', 'Thuyết minh'], ['MULTI_AUDIO', 'Đa âm thanh']] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"><input type="checkbox" checked={audioTracks.includes(value)} onChange={(event) => setAudioTracks((current) => event.target.checked ? [...current, value] : current.filter((item) => item !== value))} />{label}</label>)}</fieldset>
+          {isEdit && <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Quyền hiển thị<select value={visibility} onChange={(event) => setVisibility(event.target.value as VideoVisibility)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"><option value="PRIVATE">Riêng tư</option><option value="MEMBERS_ONLY">Chỉ hội viên</option><option value="PUBLIC">Công khai</option></select></label>}
+        </div>
+
+        {/* 4. Chọn Thể Loại: Multi-select Dropdown Combobox Hiện Đại */}
+        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">2. Phân loại và diễn viên</h2>
         <GenreMultiSelect
           genres={availableGenres}
           selectedIds={selectedGenreIds}
@@ -523,12 +534,10 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         />
 
         {/* 5. Quản lý Gán Diễn Viên & Vai Diễn */}
-        <MovieActorManager
-          value={movieActors}
-          onChange={setMovieActors}
-        />
+        <MovieActorManager value={movieActors} onChange={setMovieActors} />
 
         {/* 6. Tải ảnh Poster (2:3) & Backdrop (16:9) */}
+        <h2 className="border-b border-cyan-500/20 pb-2 text-base font-bold text-cyan-600 dark:text-cyan-300">3. Hình ảnh và trailer</h2>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           {/* Upload Poster (2:3) */}
           <div className="sm:col-span-5 space-y-2">
@@ -653,6 +662,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         </div>
 
         {/* 8. Nội dung Video (Dành cho Phim lẻ) hoặc Hướng dẫn Tập phim (Phim bộ) */}
+        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">4. Video {movieType === 'SINGLE' ? 'phim lẻ' : 'phim bộ'}</h2>
         {movieType === 'SINGLE' ? (
           <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-2">
             <div className="flex items-center justify-between">
@@ -695,7 +705,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
                     : 'Bấm để chọn tệp Video (.mp4, .mkv, .webm)'}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-0.5">
-                  Tệp video sẽ tự động được tải lên MinIO S3 sau khi lưu thông tin phim.
+                  Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu thông tin phim.
                 </span>
                 <input
                   type="file"
@@ -719,8 +729,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
                 Phim bộ (Series): Video được quản lý theo từng tập phim
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Sau khi tạo phim bộ, bạn có thể tải lên video và đặt thumbnail cho từng tập tại mục{' '}
-                <strong className="text-purple-500 font-semibold">"Quản lý tập phim"</strong> trên danh sách phim.
+                Lưu thông tin phim để mở phần quản lý tập ngay bên dưới form này. Tại đó bạn có thể thêm tập, tải video, xem trước và xuất bản.
               </p>
             </div>
           </div>
@@ -758,7 +767,7 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
           <Button
             type="button"
             variant="secondary"
-            onClick={onClose}
+            onClick={onCancel}
             disabled={isLoading || isUploadingPoster || isUploadingBackdrop}
           >
             Hủy bỏ
@@ -796,6 +805,6 @@ export const MovieFormModal: React.FC<MovieFormModalProps> = ({
         onCropComplete={handleCropComplete}
         isSubmitting={cropType === 'poster' ? isUploadingPoster : isUploadingBackdrop}
       />
-    </Modal>
+    </>
   );
 };

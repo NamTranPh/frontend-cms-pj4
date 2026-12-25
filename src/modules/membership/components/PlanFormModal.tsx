@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorPresentation } from '../../../api/errorMessages';
 import { Check } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -95,6 +96,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
 
     setErrors({});
 
+    try {
     if (isEdit) {
       await onSubmit({
         name: name.trim(),
@@ -116,6 +118,12 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
         videoQuality,
         description: description.trim() || undefined,
       } as CreatePlanRequest);
+    }
+    } catch (error) {
+      const presentation = getErrorPresentation(error);
+      setErrors(presentation.fields);
+      const first = Object.keys(presentation.fields)[0];
+      if (first) document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     }
   };
 
@@ -154,6 +162,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
           <div>
             <Input
               label="Tên gói VIP"
+              name="name"
               required
               placeholder="Ví dụ: Gói Cơ Bản, Gói Tiêu Chuẩn, Gói Gia Đình 4K..."
               value={name}
@@ -172,6 +181,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
             <div>
               <Input
                 label="Giá gói (VNĐ)"
+                name="price"
                 required
                 type="number"
                 min={1000}
@@ -190,6 +200,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
             <div>
               <Input
                 label="Thời hạn (Số ngày)"
+                name="durationDays"
                 required
                 type="number"
                 min={1}
@@ -212,6 +223,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
             <div>
               <Input
                 label="Số thiết bị xem cùng lúc"
+                name="maxDevices"
                 type="number"
                 min={1}
                 max={10}

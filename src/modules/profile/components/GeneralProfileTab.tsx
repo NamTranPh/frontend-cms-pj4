@@ -4,6 +4,7 @@ import { useToast } from '../../../components/feedback';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import type { AdminProfile, UpdateProfileRequest } from '../types/profile.types';
+import { getErrorPresentation } from '../../../api/errorMessages';
 
 interface GeneralProfileTabProps {
   user: AdminProfile | null;
@@ -19,9 +20,11 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
   const [phone, setPhone] = useState(user?.phone || '');
   const [address, setAddress] = useState(user?.address || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldErrors({});
     if (!name.trim()) {
       toast.warning('Họ và tên không được để trống', 'Cảnh báo');
       return;
@@ -36,9 +39,9 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
       });
       toast.success('Cập nhật thông tin quản trị viên thành công!', 'Thành công');
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Cập nhật hồ sơ thất bại';
-      toast.error(msg, 'Lỗi');
+      const presentation = getErrorPresentation(err);
+      setFieldErrors(presentation.fields);
+      if (presentation.message) toast.error(presentation.message, 'Lỗi');
     } finally {
       setIsSaving(false);
     }
@@ -54,6 +57,8 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <Input
             label="Họ và tên"
+            name="name"
+            error={fieldErrors.name}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -71,6 +76,8 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
 
           <Input
             label="Số điện thoại"
+            name="phone"
+            error={fieldErrors.phone}
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -88,6 +95,8 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
 
         <Input
           label="Địa chỉ liên hệ"
+          name="address"
+          error={fieldErrors.address}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           leftIcon={<MapPin size={16} />}

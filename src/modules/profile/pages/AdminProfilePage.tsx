@@ -1,4 +1,4 @@
-import { KeyRound, Laptop, User } from 'lucide-react';
+import { KeyRound, Laptop } from 'lucide-react';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../components/feedback';
@@ -45,7 +45,6 @@ export const AdminProfilePage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <User className="text-[#002b80] dark:text-cyan-400" size={26} />
             Hồ Sơ Quản Trị Viên
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

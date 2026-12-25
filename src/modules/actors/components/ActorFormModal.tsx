@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorPresentation } from '../../../api/errorMessages';
 import { User, Upload, X, Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -118,7 +119,12 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
       avatarUrl: avatarUrl || undefined,
     };
 
-    await onSubmit(payload);
+    try {
+      await onSubmit(payload);
+    } catch (error) {
+      setErrors(getErrorPresentation(error).fields);
+      document.querySelector<HTMLElement>('input[name="name"]')?.focus();
+    }
   };
 
   return (
@@ -195,6 +201,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
             label="Tên diễn viên"
+            name="name"
             required
             placeholder="Ví dụ: Trấn Thành, Robert Downey Jr."
             value={name}

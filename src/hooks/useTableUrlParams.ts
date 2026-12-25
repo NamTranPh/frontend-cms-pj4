@@ -106,6 +106,18 @@ export function useTableUrlParams(options: UseTableUrlParamsOptions = {}) {
     [setSearchParams],
   );
 
+  const setParams = useCallback((values: Record<string, string | undefined>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const [key, value] of Object.entries(values)) {
+        if (value && value !== 'ALL') next.set(key, value);
+        else next.delete(key);
+      }
+      next.delete('page');
+      return next;
+    });
+  }, [setSearchParams]);
+
   // Lấy giá trị của một param tùy ý
   const getParam = useCallback(
     (key: string) => {
@@ -129,6 +141,7 @@ export function useTableUrlParams(options: UseTableUrlParamsOptions = {}) {
     setPage,
     setLimit,
     setParam,
+    setParams,
     getParam,
     resetFilters,
   };

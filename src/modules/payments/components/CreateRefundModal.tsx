@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorPresentation } from '../../../api/errorMessages';
 import { RotateCcw, AlertCircle, Info } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -24,6 +25,7 @@ export const CreateRefundModal: React.FC<CreateRefundModalProps> = ({
   const [amount, setAmount] = useState<number>(0);
   const [reason, setReason] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const maxRefundable = order
     ? Math.max(0, order.price - (order.refundedAmount || 0))
@@ -42,23 +44,20 @@ export const CreateRefundModal: React.FC<CreateRefundModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
     if (amount <= 0) {
-      setError('Số tiền hoàn phải lớn hơn 0 ₫.');
+      setFieldErrors({ amount: 'Số tiền hoàn phải lớn hơn 0 ₫.' });
       return;
     }
 
     if (amount > maxRefundable) {
-      setError(
-        `Số tiền hoàn không được vượt quá số tiền tối đa có thể hoàn (${formatCurrency(
-          maxRefundable
-        )}).`
-      );
+      setFieldErrors({ amount: `Số tiền hoàn không được vượt quá ${formatCurrency(maxRefundable)}.` });
       return;
     }
 
     if (!reason.trim()) {
-      setError('Vui lòng nhập lý do hoàn tiền.');
+      setFieldErrors({ reason: 'Vui lòng nhập lý do hoàn tiền.' });
       return;
     }
 
@@ -69,8 +68,10 @@ export const CreateRefundModal: React.FC<CreateRefundModalProps> = ({
         reason: reason.trim(),
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Có lỗi xảy ra khi tạo yêu cầu hoàn tiền.');
+    } catch (err: unknown) {
+      const presentation = getErrorPresentation(err);
+      setFieldErrors(presentation.fields);
+      setError(presentation.message);
     }
   };
 
@@ -133,6 +134,8 @@ export const CreateRefundModal: React.FC<CreateRefundModalProps> = ({
           <Input
             type="number"
             label="Số tiền hoàn (VNĐ)"
+            name="amount"
+            error={fieldErrors.amount}
             required
             min={1000}
             max={maxRefundable}
@@ -148,6 +151,8 @@ export const CreateRefundModal: React.FC<CreateRefundModalProps> = ({
           <Input
             as="textarea"
             label="Lý do hoàn tiền"
+            name="reason"
+            error={fieldErrors.reason}
             required
             rows={3}
             maxLength={500}

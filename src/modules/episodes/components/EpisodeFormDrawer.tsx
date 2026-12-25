@@ -1,24 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { Video, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Modal } from '../../../components/ui/Modal';
+import { Video, Image as ImageIcon, Loader2, UploadCloud, Film, X } from 'lucide-react';
+import { Drawer } from '../../../components/ui/Drawer/Drawer';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { useToast } from '../../../components/feedback';
 import { adminEpisodeService } from '../services/adminEpisodeService';
+import { UploadProgressBar } from '../../upload/components/UploadProgressBar';
+import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
 
-export interface EpisodeFormModalProps {
+export interface EpisodeFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateEpisodeRequest | UpdateEpisodeRequest) => Promise<void>;
+  onSubmit: (
+    data: CreateEpisodeRequest | UpdateEpisodeRequest,
+    videoFile?: File | null
+  ) => Promise<void>;
   movieId: string;
   initialData?: Episode | null;
   suggestedEpisodeNumber?: number;
   isLoading?: boolean;
+  uploadState?: ChunkedUploadProgress | null;
+  onCancelUpload?: () => void;
 }
 
-export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
+export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   isOpen,
   onClose,
   onSubmit,
@@ -26,6 +33,8 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
   initialData,
   suggestedEpisodeNumber = 1,
   isLoading = false,
+  uploadState,
+  onCancelUpload,
 }) => {
   const isEdit = Boolean(initialData);
   const toast = useToast();
@@ -36,6 +45,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
   const [duration, setDuration] = useState<number | string>(45);
   const [airDate, setAirDate] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
@@ -62,6 +72,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
       setAirDate(new Date().toISOString().slice(0, 10));
       setThumbnailUrl('');
     }
+    setSelectedVideoFile(null);
     setErrors({});
   }, [initialData, suggestedEpisodeNumber, isOpen]);
 
@@ -138,16 +149,27 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
       thumbnailUrl: thumbnailUrl.trim() || undefined,
     };
 
-    await onSubmit(payload);
+    await onSubmit(payload, selectedVideoFile);
   };
 
+  const isUploadBusy = Boolean(
+    uploadState && (uploadState.isUploading || uploadState.isTranscoding)
+  );
+  const showUploadPanel = Boolean(
+    uploadState &&
+      (uploadState.isUploading ||
+        uploadState.isTranscoding ||
+        uploadState.error ||
+        uploadState.progress > 0)
+  );
+
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? `Chỉnh Sửa Tập ${initialData?.episodeNumber}` : 'Thêm Tập Phim Mới'}
-      description="Điền thông tin số tập, tiêu đề, thời lượng và ảnh thumbnail của tập phim."
-      size="lg"
+      description="Điền thông tin số tập, tiêu đề, thời lượng, thumbnail và tệp video của tập phim."
+      width="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Số tập & Thời lượng */}
@@ -159,7 +181,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
             value={episodeNumber}
             onChange={(e) => setEpisodeNumber(e.target.value)}
             error={errors.episodeNumber}
-            disabled={isLoading}
+            disabled={isLoading || isUploadBusy}
             required
           />
 
@@ -170,7 +192,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
             value={duration}
             onChange={(e) => setDuration(e.target.value)}
             error={errors.duration}
-            disabled={isLoading}
+            disabled={isLoading || isUploadBusy}
             required
           />
         </div>
@@ -183,7 +205,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             error={errors.title}
-            disabled={isLoading}
+            disabled={isLoading || isUploadBusy}
             required
           />
 
@@ -192,7 +214,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
             type="date"
             value={airDate}
             onChange={(e) => setAirDate(e.target.value)}
-            disabled={isLoading}
+            disabled={isLoading || isUploadBusy}
           />
         </div>
 
@@ -206,7 +228,7 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
             placeholder="Nội dung chính diễn biến trong tập này..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            disabled={isLoading}
+            disabled={isLoading || isUploadBusy}
             className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
           />
         </div>
@@ -240,19 +262,96 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
                 type="file"
                 accept="image/*"
                 onChange={handleThumbnailSelect}
-                disabled={isUploadingThumb || isLoading}
+                disabled={isUploadingThumb || isLoading || isUploadBusy}
                 className="hidden"
               />
             </label>
           </div>
         </div>
 
+        {/* Chọn tệp video tập phim */}
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <UploadCloud size={15} className="text-cyan-500" />
+              <span>Tệp Video Tập Phim (Tải lên MinIO S3)</span>
+            </label>
+            {selectedVideoFile && !isUploadBusy && (
+              <button
+                type="button"
+                onClick={() => setSelectedVideoFile(null)}
+                className="text-[11px] text-rose-500 hover:underline flex items-center gap-1"
+              >
+                <X size={12} /> Bỏ chọn
+              </button>
+            )}
+          </div>
+
+          {selectedVideoFile ? (
+            <div className="flex items-center justify-between p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs">
+              <div className="flex items-center gap-2 truncate pr-2">
+                <Film size={16} className="text-cyan-500 shrink-0" />
+                <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                  {selectedVideoFile.name}
+                </span>
+                <span className="text-slate-400 font-mono text-[11px] shrink-0">
+                  ({(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB)
+                </span>
+              </div>
+              <span className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 shrink-0">
+                {isUploadBusy ? 'Đang tải lên...' : 'Sẵn sàng tải lên'}
+              </span>
+            </div>
+          ) : (
+            <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:border-cyan-500/60 cursor-pointer bg-white/50 dark:bg-slate-900/20 transition-all text-center">
+              <UploadCloud size={22} className="text-slate-400 mb-1" />
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                {isEdit && initialData?.status === 'READY'
+                  ? 'Bấm vào đây nếu muốn tải tệp video mới để thay thế'
+                  : 'Bấm để chọn tệp Video (.mp4, .mkv, .webm)'}
+              </span>
+              <span className="text-[10px] text-slate-400 mt-0.5">
+                Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu tập phim.
+              </span>
+              <input
+                type="file"
+                accept="video/mp4,video/mkv,video/webm,video/quicktime"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setSelectedVideoFile(file);
+                }}
+                disabled={isLoading || isUploadBusy}
+                className="hidden"
+              />
+            </label>
+          )}
+        </div>
+
+        {/* Tiến trình upload video */}
+        {showUploadPanel && uploadState && (
+          <UploadProgressBar
+            uploadState={uploadState}
+            onCancel={onCancelUpload}
+            showLogs
+          />
+        )}
+
         {/* Footer Buttons */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={isLoading || isUploadingThumb}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onClose}
+            disabled={isLoading || isUploadingThumb || isUploadBusy}
+          >
             Hủy bỏ
           </Button>
-          <Button type="submit" variant="primary" isLoading={isLoading} disabled={isLoading || isUploadingThumb}>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isLoading || isUploadBusy}
+            disabled={isLoading || isUploadingThumb || isUploadBusy}
+          >
             {isEdit ? 'Lưu thay đổi' : 'Thêm tập phim'}
           </Button>
         </div>
@@ -275,6 +374,6 @@ export const EpisodeFormModal: React.FC<EpisodeFormModalProps> = ({
         onCropComplete={handleCropComplete}
         isSubmitting={isUploadingThumb}
       />
-    </Modal>
+    </Drawer>
   );
 };

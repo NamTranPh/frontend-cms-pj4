@@ -1,3 +1,5 @@
+import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
+import { useToast } from '../../../components/feedback';
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Film, Play, CheckCircle, RefreshCw } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
@@ -13,7 +15,7 @@ export interface ChunkUploadModalProps {
   episodeId?: string;
   episodeNumber?: number;
   onSuccess?: () => void;
-  onPreview?: (target: { title: string; playbackUrl: string; episodeNumber?: number }) => void;
+  onPreview?: (target: { title: string; episodeNumber?: number }) => void;
 }
 
 export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
@@ -26,6 +28,8 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
   onSuccess,
   onPreview,
 }) => {
+  const toast = useToast();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -52,7 +56,7 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
     const validExtensions = ['mp4', 'mkv', 'webm', 'mov'];
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!ext || !validExtensions.includes(ext)) {
-      alert('Vui lòng chọn tệp video hợp lệ (.mp4, .mkv, .webm, .mov)');
+      toast.error('Vui lòng chọn tệp video hợp lệ (.mp4, .mkv, .webm, .mov)');
       return;
     }
     setSelectedFile(file);
@@ -77,13 +81,10 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
   const isCompleted = !isUploading && !isTranscoding && !error && progress === 100;
 
   const handleClose = () => {
+    if (isTranscoding) return;
     if (isUploading) {
-      if (confirm('Video đang được tải lên. Bạn có chắc muốn hủy phiên upload?')) {
-        cancelUpload();
-        setSelectedFile(null);
-        resetUpload();
-        onClose();
-      }
+      setConfirmCancel(true);
+      return;
     } else {
       setSelectedFile(null);
       resetUpload();
@@ -93,17 +94,15 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
 
   const handlePreview = () => {
     if (onPreview) {
-      // Backend streaming URL hoặc presigned raw URL
-      const playbackUrl = `/api/v1/movies/${movieId}/stream/master.m3u8`;
       onPreview({
         title: movieTitle,
-        playbackUrl,
         episodeNumber,
       });
     }
   };
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
@@ -198,7 +197,7 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
               <div>
                 <p className="text-sm font-bold text-emerald-400">Tải lên video hoàn tất!</p>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Video đã được chuyển sang hàng đợi transcode HLS. Bạn có thể xem trước ngay.
+                  File gốc đã tải xong. Bạn có thể xem trước ngay.
                 </p>
               </div>
             </div>
@@ -246,5 +245,9 @@ export const ChunkUploadModal: React.FC<ChunkUploadModalProps> = ({
         </div>
       </div>
     </Modal>
+    <ConfirmDialog isOpen={confirmCancel} title="Hủy tải video?" description="Phần đã tải của phiên này sẽ bị hủy."
+      confirmText="Hủy tải" cancelText="Tiếp tục tải" variant="danger" onClose={() => setConfirmCancel(false)}
+      onConfirm={async () => { setConfirmCancel(false); await cancelUpload(); setSelectedFile(null); resetUpload(); onClose(); }} />
+    </>
   );
 };

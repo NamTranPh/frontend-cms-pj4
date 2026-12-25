@@ -31,8 +31,11 @@ export const useChunkedUpload = () => {
     uploadSession: null,
   });
 
+  const requestRef = useRef<AbortController | null>(null);
   const isCancelledRef = useRef(false);
-  const activeSessionRef = useRef<{ movieId: string; episodeId?: string; uploadId: string } | null>(null);
+  // Lưu ID phiên upload trong DB (session.id), KHÔNG phải uploadId của MinIO.
+  // Backend tra cứu phiên bằng khóa chính id nên mọi path param phải dùng session.id.
+  const activeSessionRef = useRef<{ movieId: string; episodeId?: string; sessionId: string } | null>(null);
 
   const addLog = useCallback((msg: string) => {
     setState((prev) => ({
@@ -53,6 +56,9 @@ export const useChunkedUpload = () => {
     movieId: string,
     episodeId?: string,
   ): Promise<UploadSessionResult | null> => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     isCancelledRef.current = false;
     const totalBytes = file.size;
     const totalParts = Math.ceil(totalBytes / CHUNK_SIZE);
@@ -85,77 +91,56 @@ export const useChunkedUpload = () => {
         });
       }
 
-      activeSessionRef.current = { movieId, episodeId, uploadId: session.uploadId };
+      if (controller.signal.aborted) {
+        if (episodeId) await uploadService.cancelEpisodeUpload(movieId, episodeId, session.id);
+        else await uploadService.cancelMovieUpload(movieId, session.id);
+        return null;
+      }
+      activeSessionRef.current = { movieId, episodeId, sessionId: session.id };
       setState((prev) => ({ ...prev, uploadSession: session }));
-      addLog(`Đã khởi tạo phiên upload: ${session.uploadId}`);
+      addLog(`Đã khởi tạo phiên upload: ${session.id} (MinIO uploadId: ${session.uploadId})`);
 
-      // 2. Lấy Presigned URLs cho tất cả các Part
-      const partNumbers = Array.from({ length: totalParts }, (_, i) => i + 1);
-      let presignedUrls;
-      if (episodeId) {
-        presignedUrls = await uploadService.getEpisodePartUrls(movieId, episodeId, session.uploadId, partNumbers);
-      } else {
-        presignedUrls = await uploadService.getMoviePartUrls(movieId, session.uploadId, partNumbers);
-      }
-
-      const urlMap = new Map<number, string>();
-      for (const p of presignedUrls) {
-        urlMap.set(p.partNumber, p.url);
-      }
-
-      // 3. Tiến hành Upload tuần tự / 2 luồng song song lên MinIO S3
       const startTime = Date.now();
       let uploadedBytes = 0;
-
-      // Xử lý song song 2 chunks cùng lúc
-      const concurrency = 2;
-      let currentIndex = 0;
-
-      const uploadWorker = async (): Promise<void> => {
-        while (currentIndex < totalParts) {
-          if (isCancelledRef.current) {
-            throw new Error('Upload đã bị hủy bởi người dùng');
-          }
-
-          const partNumber = ++currentIndex;
-          if (partNumber > totalParts) break;
-
-          const startByte = (partNumber - 1) * CHUNK_SIZE;
-          const endByte = Math.min(startByte + CHUNK_SIZE, totalBytes);
+      const sign = (parts: number[]) => episodeId
+        ? uploadService.getEpisodePartUrls(movieId, episodeId, session.id, parts)
+        : uploadService.getMoviePartUrls(movieId, session.id, parts);
+      const size = session.partSizeBytes;
+      const count = Math.ceil(totalBytes / size);
+      const uploadPart = async (partNumber: number, putUrl: string) => {
+          if (isCancelledRef.current) throw new Error('Đã hủy tải video');
+          const startByte = (partNumber - 1) * size;
+          const endByte = Math.min(startByte + size, totalBytes);
           const chunkBlob = file.slice(startByte, endByte);
-          const putUrl = urlMap.get(partNumber);
-
-          if (!putUrl) {
-            throw new Error(`Không tìm thấy Presigned URL cho part ${partNumber}`);
+          const send = (url: string) => fetch(url, { method: 'PUT', body: chunkBlob, signal: controller.signal });
+          let res = await send(putUrl);
+          if (res.status === 403) {
+            const [fresh] = await sign([partNumber]);
+            res = await send(fresh.uploadUrl);
           }
-
-          // Upload trực tiếp từ browser lên MinIO S3 qua native fetch PUT
-          const res = await fetch(putUrl, {
-            method: 'PUT',
-            body: chunkBlob,
-          });
-
           if (!res.ok) {
             throw new Error(`Upload chunk ${partNumber} thất bại (HTTP ${res.status})`);
           }
 
           // Trích xuất ETag từ response headers
-          const rawEtag = res.headers.get('ETag') || res.headers.get('etag') || `part-${partNumber}`;
+          const rawEtag = res.headers.get('ETag');
+          if (!rawEtag) throw new Error('MinIO chưa trả ETag cho trình duyệt. Kiểm tra CORS trước khi thử lại.');
           const etag = rawEtag.replace(/^"|"$/g, '');
 
           // Ghi nhận part hoàn tất với Backend
           if (episodeId) {
-            await uploadService.recordEpisodePart(movieId, episodeId, session.uploadId, partNumber, {
+            await uploadService.recordEpisodePart(movieId, episodeId, session.id, partNumber, {
               etag,
               sizeBytes: chunkBlob.size,
             });
           } else {
-            await uploadService.recordMoviePart(movieId, session.uploadId, partNumber, {
+            await uploadService.recordMoviePart(movieId, session.id, partNumber, {
               etag,
               sizeBytes: chunkBlob.size,
             });
           }
 
+          controller.signal.throwIfAborted();
           uploadedBytes += chunkBlob.size;
           const elapsedSecs = (Date.now() - startTime) / 1000;
           const currentSpeedMBps = (uploadedBytes / (1024 * 1024)) / Math.max(elapsedSecs, 0.1);
@@ -172,14 +157,20 @@ export const useChunkedUpload = () => {
           }));
 
           addLog(`Part ${partNumber}/${totalParts} hoàn tất (${(chunkBlob.size / (1024 * 1024)).toFixed(1)}MB)`);
-        }
       };
-
-      const workers = Array.from({ length: Math.min(concurrency, totalParts) }, () => uploadWorker());
-      await Promise.all(workers);
-
+      for (let first = 1; first <= count; first += 2) {
+        controller.signal.throwIfAborted();
+        const numbers = first === count ? [first] : [first, first + 1];
+        const signed = await sign(numbers);
+        await Promise.all(numbers.map(number => {
+          const part = signed.find(p => p.partNumber === number);
+          if (!part?.uploadUrl) throw new Error(`Thiếu URL cho phần ${number}`);
+          return uploadPart(number, part.uploadUrl);
+        }));
+      }
+      controller.signal.throwIfAborted();
       // 4. Báo Backend gộp file và kích hoạt FFmpeg Transcode
-      addLog('Đã tải lên đủ 100% dung lượng. Đang yêu cầu máy chủ ghép file & transcode HLS...');
+      addLog('Đã tải lên đủ 100% dung lượng. Đang yêu cầu máy chủ ghép file...');
       setState((prev) => ({
         ...prev,
         isUploading: false,
@@ -191,12 +182,13 @@ export const useChunkedUpload = () => {
 
       let finalSession: UploadSessionResult;
       if (episodeId) {
-        finalSession = await uploadService.completeEpisodeUpload(movieId, episodeId, session.uploadId);
+        finalSession = await uploadService.completeEpisodeUpload(movieId, episodeId, session.id);
       } else {
-        finalSession = await uploadService.completeMovieUpload(movieId, session.uploadId);
+        finalSession = await uploadService.completeMovieUpload(movieId, session.id);
       }
 
-      addLog('Hoàn tất upload video! Backend đã tiếp nhận phiên transcode HLS.');
+      controller.signal.throwIfAborted();
+      addLog('Hoàn tất upload video! File đã sẵn sàng để xem trước.');
       setState((prev) => ({
         ...prev,
         isTranscoding: false,
@@ -206,6 +198,17 @@ export const useChunkedUpload = () => {
       activeSessionRef.current = null;
       return finalSession;
     } catch (err: unknown) {
+      if (requestRef.current !== controller || controller.signal.aborted) return null;
+      controller.abort();
+      const failed = activeSessionRef.current;
+      activeSessionRef.current = null;
+      if (failed) {
+        try {
+          if (episodeId) await uploadService.cancelEpisodeUpload(movieId, episodeId, failed.sessionId);
+          else await uploadService.cancelMovieUpload(movieId, failed.sessionId);
+        } catch { /* Backend expires unfinished sessions. */ }
+      }
+      if (requestRef.current !== controller) return null;
       const msg = err instanceof Error ? err.message : 'Upload video thất bại';
       addLog(`Lỗi: ${msg}`);
       setState((prev) => ({
@@ -227,14 +230,15 @@ export const useChunkedUpload = () => {
   }, []);
 
   const cancelUpload = useCallback(async () => {
+    requestRef.current?.abort();
     isCancelledRef.current = true;
     if (activeSessionRef.current) {
-      const { movieId, episodeId, uploadId } = activeSessionRef.current;
+      const { movieId, episodeId, sessionId } = activeSessionRef.current;
       try {
         if (episodeId) {
-          await uploadService.cancelEpisodeUpload(movieId, episodeId, uploadId);
+          await uploadService.cancelEpisodeUpload(movieId, episodeId, sessionId);
         } else {
-          await uploadService.cancelMovieUpload(movieId, uploadId);
+          await uploadService.cancelMovieUpload(movieId, sessionId);
         }
       } catch {
         // silent
@@ -250,6 +254,8 @@ export const useChunkedUpload = () => {
   }, []);
 
   const resetUpload = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
     isCancelledRef.current = false;
     activeSessionRef.current = null;
     setState({

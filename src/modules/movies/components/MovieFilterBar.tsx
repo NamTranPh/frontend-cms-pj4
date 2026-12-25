@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Search, SlidersHorizontal, RotateCcw, X, Film, Tag, ShieldAlert } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, X, Tag, ShieldAlert } from 'lucide-react';
 import type { GenreItem } from '../../genres/types/genre.types';
-import type { MovieType, VideoStatus, AgeRating } from '../types/movie.types';
+import type { MovieType, VideoStatus, AgeRating, MovieFilterParams } from '../types/movie.types';
 import { Button } from '../../../components/ui/Button';
 import { MovieFilterModal, type MovieFilterValues } from './MovieFilterModal';
 
@@ -16,6 +16,11 @@ export interface MovieFilterBarProps {
   onGenreFilterChange: (value: string | 'ALL') => void;
   ageRatingFilter: AgeRating | 'ALL';
   onAgeRatingFilterChange: (value: AgeRating | 'ALL') => void;
+  yearFilter?: number;
+  countryFilter?: string;
+  qualityFilter?: MovieFilterParams['quality'];
+  audioTrackFilter?: MovieFilterParams['audioTrack'];
+  onAdvancedApply: (values: MovieFilterValues) => void;
   genres: GenreItem[];
   onReset: () => void;
 }
@@ -31,6 +36,11 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
   onGenreFilterChange,
   ageRatingFilter,
   onAgeRatingFilterChange,
+  yearFilter,
+  countryFilter,
+  qualityFilter,
+  audioTrackFilter,
+  onAdvancedApply,
   genres,
   onReset,
 }) => {
@@ -38,25 +48,24 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
 
   // Đếm số lượng tiêu chí lọc đang được kích hoạt (ngoại trừ search)
   const activeFilterCount =
-    (typeFilter !== 'ALL' ? 1 : 0) +
     (statusFilter !== 'ALL' ? 1 : 0) +
     (genreFilter !== 'ALL' ? 1 : 0) +
-    (ageRatingFilter !== 'ALL' ? 1 : 0);
+    (ageRatingFilter !== 'ALL' ? 1 : 0) +
+    (yearFilter ? 1 : 0) + (countryFilter ? 1 : 0) +
+    (qualityFilter && qualityFilter !== 'ALL' ? 1 : 0) +
+    (audioTrackFilter && audioTrackFilter !== 'ALL' ? 1 : 0);
 
-  const hasAnyFilter = Boolean(search.trim()) || activeFilterCount > 0;
+  const hasAnyFilter = Boolean(search.trim()) || typeFilter !== 'ALL' || activeFilterCount > 0;
 
   // Tìm tên thể loại đang chọn
   const selectedGenre = genres.find((g) => g.id === genreFilter);
 
   const handleApplyModal = (values: MovieFilterValues) => {
-    onTypeFilterChange(values.type);
-    onStatusFilterChange(values.status);
-    onGenreFilterChange(values.genreId);
-    onAgeRatingFilterChange(values.ageRating);
+    onAdvancedApply(values);
   };
 
   return (
-    <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs space-y-3">
+    <div className="space-y-3 rounded-xl border border-[var(--cms-border)] bg-white dark:bg-[#111b30] p-4 shadow-[0_12px_28px_rgba(31,76,140,.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,.14)]">
       {/* Hàng 1: Ô tìm kiếm chính & Nút mở Modal Bộ lọc */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Ô Tìm Kiếm */}
@@ -70,7 +79,7 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
             placeholder="Tìm theo tên phim tiếng Việt, tên gốc tiếng Anh..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-colors"
+            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#314264] bg-slate-50 dark:bg-[#0a1223] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-colors"
           />
         </div>
 
@@ -108,25 +117,13 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Loại phim">
+        {([['ALL', 'Tất cả'], ['SINGLE', 'Phim lẻ'], ['SERIES', 'Phim bộ']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => onTypeFilterChange(value)} aria-pressed={typeFilter === value} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${typeFilter === value ? 'border-cyan-400 bg-cyan-400/15 text-sky-700 dark:text-cyan-300' : 'border-slate-300 dark:border-[#314264] text-slate-600 dark:text-slate-300 hover:border-violet-400'}`}>{label}</button>)}
+      </div>
       {/* Hàng 2: Các tag chip thể hiện tiêu chí đang lọc (Nếu có) */}
       {activeFilterCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
           <span className="text-[11px] font-medium text-slate-400">Đang lọc theo:</span>
-
-          {/* Tag Loại phim */}
-          {typeFilter !== 'ALL' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
-              <Film size={12} />
-              <span>{typeFilter === 'SINGLE' ? 'Phim Lẻ' : 'Phim Bộ'}</span>
-              <button
-                type="button"
-                onClick={() => onTypeFilterChange('ALL')}
-                className="hover:text-rose-500 transition-colors ml-1"
-              >
-                <X size={12} />
-              </button>
-            </span>
-          )}
 
           {/* Tag Trạng thái */}
           {statusFilter !== 'ALL' && (
@@ -179,10 +176,13 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         initialValues={{
-          type: typeFilter,
           status: statusFilter,
           genreId: genreFilter,
           ageRating: ageRatingFilter,
+          year: yearFilter,
+          country: countryFilter,
+          quality: qualityFilter,
+          audioTrack: audioTrackFilter,
         }}
         genres={genres}
         onApply={handleApplyModal}

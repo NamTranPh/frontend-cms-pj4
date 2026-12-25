@@ -1,10 +1,11 @@
 export type VideoStatus =
   | "READY"
   | "PROCESSING"
-  | "PENDING"
   | "DRAFT"
   | "FAILED"
-  | "ARCHIVED";
+  | "PUBLISHED"
+  | "REJECTED"
+  | "BANNED";
 
 export interface Episode {
   id: string;

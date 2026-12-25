@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  RotateCcw,
   Search,
   RefreshCw,
   X,
@@ -112,11 +111,10 @@ export const AdminRefundPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 dark:border-slate-800 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <RotateCcw className="text-[#002b80] dark:text-cyan-400 w-7 h-7" />
-            <span>Lịch Sử Hoàn Tiền (Refunds)</span>
+            Lịch Sử Hoàn Tiền
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Quản lý và xét duyệt các phiếu hoàn tiền chuẩn 3NF, tự động thu hồi ngày VIP khi xác nhận chuyển khoản.

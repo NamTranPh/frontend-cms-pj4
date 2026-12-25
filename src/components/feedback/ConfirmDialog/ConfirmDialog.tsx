@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AlertTriangle, AlertCircle, Info, Loader2 } from 'lucide-react';
 
 export type ConfirmVariant = 'danger' | 'warning' | 'primary';
@@ -50,13 +50,39 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = 'danger',
   isLoading = false,
 }) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    cancelRef.current?.focus();
+    return () => previousFocus?.focus();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isLoading) { event.preventDefault(); onClose(); }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const elements = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => { document.removeEventListener('keydown', handleKeyDown); };
+  }, [isOpen, isLoading, onClose]);
+
   if (!isOpen) return null;
 
   const styles = variantStyles[variant] || variantStyles.danger;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 overflow-hidden flex flex-col space-y-5 animate-in zoom-in-95 duration-150">
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby={titleId} className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 overflow-hidden flex flex-col space-y-5 animate-in zoom-in-95 duration-150">
         <div className="flex items-start gap-4">
           {/* Icon Circle */}
           <div
@@ -73,7 +99,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
           {/* Nội dung Text */}
           <div className="space-y-1.5 flex-1 pt-0.5">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-slate-100">
               {title}
             </h3>
             <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -85,6 +111,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         {/* Buttons */}
         <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
           <button
+            ref={cancelRef}
             type="button"
             onClick={onClose}
             disabled={isLoading}

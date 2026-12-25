@@ -1,4 +1,5 @@
 import { fetchClient } from "../../../api/fetchClient";
+import type { PageResult } from "../../../types/common.types";
 import type {
     AdminProfile,
     UpdateProfileRequest,
@@ -54,18 +55,11 @@ export const profileService = {
   },
 
   // 6. Danh sách các phiên thiết bị đăng nhập (GET /api/v1/admin/account/sessions)
-  getSessions: async (): Promise<SessionResult[]> => {
-    const res = await fetchClient<
-      SessionResult[] | { items: SessionResult[] } | { data: SessionResult[] }
-    >('/admin/account/sessions', {
+  getSessions: async (page = 1, limit = 15): Promise<PageResult<SessionResult>> => {
+    return fetchClient<PageResult<SessionResult>>(`/admin/account/sessions?page=${page}&limit=${limit}`, {
       method: 'GET',
       requiresAuth: true,
     });
-    if (Array.isArray(res)) return res;
-    if (res && 'items' in res && Array.isArray(res.items)) return res.items;
-    if (res && 'data' in res && Array.isArray((res as any).data))
-      return (res as any).data;
-    return [];
   },
 
   // 7. Đăng xuất một phiên thiết bị cụ thể (DELETE /api/v1/admin/account/sessions/{sessionId})

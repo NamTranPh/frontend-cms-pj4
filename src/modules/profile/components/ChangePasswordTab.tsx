@@ -7,6 +7,7 @@ import { Input } from '../../../components/ui/Input';
 import { ROUTES } from '../../../config/routes.config';
 import { useAuth } from '../../../modules/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
+import { getErrorPresentation } from '../../../api/errorMessages';
 
 export const ChangePasswordTab: React.FC = () => {
   const toast = useToast();
@@ -20,9 +21,11 @@ export const ChangePasswordTab: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isChanging, setIsChanging] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldErrors({});
 
     if (!oldPassword) {
       toast.warning('Vui lòng nhập mật khẩu hiện tại', 'Cảnh báo');
@@ -58,8 +61,9 @@ export const ChangePasswordTab: React.FC = () => {
         }
       }, 1500);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đổi mật khẩu thất bại';
-      toast.error(msg, 'Lỗi');
+      const presentation = getErrorPresentation(err);
+      setFieldErrors(presentation.fields);
+      if (presentation.message) toast.error(presentation.message, 'Lỗi');
       setIsChanging(false);
     }
   };
@@ -73,6 +77,8 @@ export const ChangePasswordTab: React.FC = () => {
       <form onSubmit={handleSubmit} className="space-y-5">
         <Input
           label="Mật khẩu hiện tại"
+          name="oldPassword"
+          error={fieldErrors.oldPassword}
           type={showOldPassword ? 'text' : 'password'}
           value={oldPassword}
           onChange={(e) => setOldPassword(e.target.value)}
@@ -94,6 +100,8 @@ export const ChangePasswordTab: React.FC = () => {
 
         <Input
           label="Mật khẩu mới"
+          name="newPassword"
+          error={fieldErrors.newPassword}
           type={showNewPassword ? 'text' : 'password'}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}

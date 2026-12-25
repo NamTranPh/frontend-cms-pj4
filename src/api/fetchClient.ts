@@ -1,4 +1,6 @@
 import { env } from '../config/env';
+import { ApiError } from './ApiError';
+import { getErrorPresentation } from './errorMessages';
 
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
@@ -73,31 +75,43 @@ export const fetchClient = async <T = any>(endpoint: string, options: RequestOpt
     ...customConfig,
   };
 
-  let response = await fetch(`${env.apiUrl}${endpoint}`, config);
+  const send = () => fetch(`${env.apiUrl}${endpoint}`, config).catch(() => {
+    const error = new ApiError(0, 'network_error', null);
+    error.message = getErrorPresentation(error).message!;
+    throw error;
+  });
+  let response = await send();
 
   // Xử lý tự động Refresh Token khi gặp lỗi 401 (Hết hạn Token hoặc Bị thu hồi phiên)
   if (response.status === 401 && requiresAuth) {
     try {
       const newAccessToken = await refreshAdminToken();
       (config.headers as Record<string, string>)['Authorization'] = `Bearer ${newAccessToken}`;
-      response = await fetch(`${env.apiUrl}${endpoint}`, config);
+      response = await send();
     } catch {
       handleSessionExpired();
-      throw new Error('Phiên đăng nhập đã hết hạn');
+      throw new ApiError(401, 'refresh_token_invalid_or_expired', 'Phiên đăng nhập đã hết hạn.');
     }
-  }
-
-  if (response.status === 403 && requiresAuth) {
-    handleSessionExpired();
-    throw new Error('Bạn không có quyền truy cập hoặc phiên đã bị thu hồi');
   }
 
   if (!response.ok) {
-    if ((response.status === 401 || response.status === 403) && requiresAuth) {
+    if (response.status === 401 && requiresAuth) {
       handleSessionExpired();
     }
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Lỗi HTTP: ${response.status}`);
+    const errorData: unknown = await response.json().catch(() => null);
+    const body = errorData && typeof errorData === 'object' ? errorData as Record<string, unknown> : {};
+    const fields = body.errors && typeof body.errors === 'object' && !Array.isArray(body.errors)
+      ? Object.fromEntries(Object.entries(body.errors).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : {};
+    const apiError = new ApiError(
+      response.status,
+      typeof body.code === 'string' ? body.code : null,
+      typeof body.message === 'string' ? body.message : null,
+      fields,
+    );
+    const presentation = getErrorPresentation(apiError);
+    apiError.message = presentation.message || Object.values(presentation.fields)[0] || 'Có lỗi xảy ra. Vui lòng thử lại.';
+    throw apiError;
   }
 
   const text = await response.text();

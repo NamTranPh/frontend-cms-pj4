@@ -1,2 +1,2 @@
-export * from './EpisodeFormModal';
+export * from './EpisodeFormDrawer';
 export * from './EpisodeTable';

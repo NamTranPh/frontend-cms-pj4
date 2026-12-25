@@ -22,7 +22,7 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070913] text-slate-800 dark:text-slate-100 flex transition-colors duration-200 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[var(--cms-bg)] text-slate-800 dark:text-slate-100 flex transition-colors duration-200 relative overflow-x-hidden">
       {/* Lớp phủ mờ */}
       {isMobileSidebarOpen && (
         <div
@@ -49,7 +49,7 @@ export const AdminLayout: React.FC = () => {
           onToggleSidebar={handleToggleSidebar}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-[1720px] mx-auto">
           <Outlet />
         </main>
       </div>

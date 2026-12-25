@@ -20,7 +20,7 @@ export const adminPaymentService = {
     if (params?.search) query.append('search', params.search);
     if (params?.status && params.status !== 'ALL') query.append('status', params.status);
     if (params?.gateway) query.append('gateway', params.gateway);
-    if (params?.planId) query.append('planId', params.planId);
+    if (params?.membershipPlanId) query.append('membershipPlanId', params.membershipPlanId);
     if (params?.userId) query.append('userId', params.userId);
     if (params?.fromDate) query.append('fromDate', params.fromDate);
     if (params?.toDate) query.append('toDate', params.toDate);

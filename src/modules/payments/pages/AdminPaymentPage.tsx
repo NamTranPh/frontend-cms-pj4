@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  CreditCard,
   Search,
   RefreshCw,
   X,
@@ -180,11 +179,10 @@ export const AdminPaymentPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 dark:border-slate-800 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <CreditCard className="text-[#002b80] dark:text-cyan-400 w-7 h-7" />
-            <span>Lịch Sử Mua Gói VIP (PayOS)</span>
+            Lịch Sử Mua Gói VIP
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Theo dõi dòng tiền nạp VIP PayOS, đối soát đơn hàng và thông số giao dịch của khách hàng.
@@ -215,7 +213,7 @@ export const AdminPaymentPage: React.FC = () => {
         <div className="flex-1 min-w-[200px]">
           <Input
             type="text"
-            placeholder="Tìm theo mã đơn, mã GD hoặc UID..."
+            placeholder="Tìm mã giao dịch, email hoặc tên khách hàng..."
             value={orderSearch}
             onChange={(e) => {
               setOrderSearch(e.target.value);

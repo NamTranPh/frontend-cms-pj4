@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { User, Plus, Search, RefreshCw, X } from 'lucide-react';
+import { getErrorPresentation } from '../../../api/errorMessages';
+import { Plus, Search, RefreshCw, X } from 'lucide-react';
 import { adminActorService } from '../services/adminActorService';
 import type {
   ActorItem,
@@ -75,7 +76,8 @@ export const AdminActorPage: React.FC = () => {
       setEditingActor(null);
       loadActors();
     } catch (err: any) {
-      toast.error(err?.message || 'Lưu thông tin diễn viên thất bại');
+      if (getErrorPresentation(err).message) toast.error(err?.message || 'Lưu thông tin diễn viên thất bại');
+      throw err;
     } finally {
       setIsSubmitting(false);
     }
@@ -105,11 +107,10 @@ export const AdminActorPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 dark:border-slate-800 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <User className="text-[#002b80] dark:text-cyan-400 w-7 h-7" />
-            <span>Quản Lý Diễn Viên (Actor Management)</span>
+            Quản Lý Diễn Viên
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Quản lý hồ sơ diễn viên, nghệ danh, tiểu sử và hình ảnh avatar đại diện.

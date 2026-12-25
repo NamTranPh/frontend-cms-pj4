@@ -21,6 +21,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tooltip } from '../../../components/ui/Tooltip';
 import type { MovieItem } from '../types/movie.types';
+import { movieRating } from '../utils/movieRating';
 
 const formatCount = (num: number): string => {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -148,6 +149,12 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                     Lỗi transcode
                   </Badge>
                 );
+              case 'PUBLISHED':
+                return <Badge variant="success" dot size="sm">Đã xuất bản</Badge>;
+              case 'REJECTED':
+                return <Badge variant="danger" dot size="sm">Bị từ chối</Badge>;
+              case 'BANNED':
+                return <Badge variant="danger" dot size="sm">Bị cấm</Badge>;
               case 'DRAFT':
               default:
                 return (
@@ -207,8 +214,8 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                       <span className="flex items-center gap-1">
                         <Clock size={11} /> {movie.duration} phút
                       </span>
-                    ) : isSeries && movie.totalEpisodes ? (
-                      <span>{movie.totalEpisodes} tập</span>
+                    ) : isSeries ? (
+                      <span>{movie.totalEpisodes ?? 0} tập</span>
                     ) : null}
                     {movie.ageRating && (
                       <span className="font-semibold text-slate-600 dark:text-slate-300">
@@ -225,10 +232,8 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                     </span>
                     <span className="flex items-center gap-1 font-semibold text-amber-500" title="Điểm đánh giá">
                       <Star size={12} className="fill-amber-500 text-amber-500" />
-                      {movie.rating ? `${movie.rating}` : '0'}
-                      {movie.ratingCount ? (
-                        <span className="text-[10px] text-slate-400 font-normal">({movie.ratingCount})</span>
-                      ) : null}
+                      {movieRating(movie).score}
+                      {movieRating(movie).count && <span className="text-[10px] text-slate-400 font-normal">({movieRating(movie).count})</span>}
                     </span>
                     <button
                       type="button"
@@ -287,6 +292,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                 ) : (
                   statusBadge
                 )}
+                <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{movie.visibility === 'PUBLIC' ? 'Công khai' : movie.visibility === 'MEMBERS_ONLY' ? 'Chỉ hội viên' : 'Riêng tư'}</div>
               </td>
 
               {/* Cụm Thao tác */}
@@ -323,7 +329,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                   )}
 
                   {/* Nút Xem trước Video khi đã READY */}
-                  {!isDeleted && movie.status === 'READY' && onPreviewVideo && (
+                  {!isDeleted && movie.movieType === 'SINGLE' && onPreviewVideo && (
                     <Tooltip content="Xem trước Video (HLS Player)">
                       <Button
                         type="button"

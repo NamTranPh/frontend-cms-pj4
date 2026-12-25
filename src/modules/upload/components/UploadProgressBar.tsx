@@ -49,7 +49,7 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
           {isTranscoding && (
             <>
               <Loader2 size={15} className="animate-spin text-amber-500" />
-              <span className="text-amber-600 dark:text-amber-400">Đang ghép file & kích hoạt Transcode HLS...</span>
+              <span className="text-amber-600 dark:text-amber-400">Đang ghép file video...</span>
             </>
           )}
           {isCompleted && (

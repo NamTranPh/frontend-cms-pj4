@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Crown, Plus, RefreshCw, Search } from 'lucide-react';
+import { Plus, RefreshCw, Search } from 'lucide-react';
 import { adminPlanService } from '../services/adminPlanService';
 import type {
   MembershipPlan,
@@ -14,6 +14,7 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
 import { useTableUrlParams } from '../../../hooks/useTableUrlParams';
+import { getErrorPresentation } from '../../../api/errorMessages';
 
 export const AdminPlanPage: React.FC = () => {
   const toast = useToast();
@@ -106,7 +107,9 @@ export const AdminPlanPage: React.FC = () => {
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Thao tác không thành công.';
-      toast.error(message);
+      const presentation = getErrorPresentation(err);
+      if (presentation.message) toast.error(presentation.message || message);
+      throw err;
     } finally {
       setIsSubmitting(false);
     }
@@ -143,11 +146,10 @@ export const AdminPlanPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <Crown className="text-[#002b80] dark:text-cyan-400" />
-            Quản Lý Gói VIP (Membership Management)
+            Quản Lý Gói VIP
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Thiết lập bảng giá, thời hạn và quyền lợi các gói hội viên xem phim 1080p/4K không quảng cáo.
@@ -187,7 +189,7 @@ export const AdminPlanPage: React.FC = () => {
           />
           <input
             type="text"
-            placeholder="Tìm kiếm gói VIP theo tên, slug..."
+            placeholder="Tìm kiếm gói VIP theo tên..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#002b80] dark:focus:border-cyan-400 transition-colors"

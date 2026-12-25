@@ -5,15 +5,16 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import type { GenreItem } from '../../genres/types/genre.types';
-import type { MovieType, VideoStatus, AgeRating } from '../types/movie.types';
+import type { VideoStatus, AgeRating, MovieFilterParams } from '../types/movie.types';
 
 export interface MovieFilterValues {
-  type: MovieType | 'ALL';
   status: VideoStatus | 'ALL';
   genreId: string | 'ALL';
   ageRating: AgeRating | 'ALL';
   year?: number;
   country?: string;
+  quality?: MovieFilterParams['quality'];
+  audioTrack?: MovieFilterParams['audioTrack'];
 }
 
 interface MovieFilterModalProps {
@@ -33,43 +34,47 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
   onApply,
   onReset,
 }) => {
-  const [type, setType] = useState<MovieType | 'ALL'>(initialValues.type);
   const [status, setStatus] = useState<VideoStatus | 'ALL'>(initialValues.status);
   const [genreId, setGenreId] = useState<string | 'ALL'>(initialValues.genreId);
   const [ageRating, setAgeRating] = useState<AgeRating | 'ALL'>(initialValues.ageRating);
   const [year, setYear] = useState<number | undefined>(initialValues.year);
   const [country, setCountry] = useState<string>(initialValues.country || '');
+  const [quality, setQuality] = useState<MovieFilterParams['quality']>(initialValues.quality || 'ALL');
+  const [audioTrack, setAudioTrack] = useState<MovieFilterParams['audioTrack']>(initialValues.audioTrack || 'ALL');
 
   useEffect(() => {
     if (isOpen) {
-      setType(initialValues.type);
       setStatus(initialValues.status);
       setGenreId(initialValues.genreId);
       setAgeRating(initialValues.ageRating);
       setYear(initialValues.year);
       setCountry(initialValues.country || '');
+      setQuality(initialValues.quality || 'ALL');
+      setAudioTrack(initialValues.audioTrack || 'ALL');
     }
-  }, [initialValues, isOpen]);
+  }, [initialValues.status, initialValues.genreId, initialValues.ageRating, initialValues.year, initialValues.country, initialValues.quality, initialValues.audioTrack, isOpen]);
 
   const handleApply = () => {
     onApply({
-      type,
       status,
       genreId,
       ageRating,
       year: year || undefined,
       country: country.trim() || undefined,
+      quality,
+      audioTrack,
     });
     onClose();
   };
 
   const handleResetInternal = () => {
-    setType('ALL');
     setStatus('ALL');
     setGenreId('ALL');
     setAgeRating('ALL');
     setYear(undefined);
     setCountry('');
+    setQuality('ALL');
+    setAudioTrack('ALL');
     onReset();
     onClose();
   };
@@ -88,21 +93,7 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
       description="Lựa chọn các tiêu chí để lọc danh sách phim chính xác và nhanh chóng."
     >
       <div className="space-y-4">
-        {/* Loại phim & Trạng thái */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Select
-              label="Loại phim"
-              value={type}
-              onChange={(e) => setType(e.target.value as MovieType | 'ALL')}
-              options={[
-                { value: 'ALL', label: 'Tất cả định dạng' },
-                { value: 'SINGLE', label: 'Phim Lẻ (Single Movie)' },
-                { value: 'SERIES', label: 'Phim Bộ (Series Movie)' },
-              ]}
-            />
-          </div>
-
+        <div>
           <div>
             <Select
               label="Trạng thái xử lý"
@@ -114,7 +105,9 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
                 { value: 'PROCESSING', label: 'Đang xử lý (PROCESSING)' },
                 { value: 'DRAFT', label: 'Bản nháp (DRAFT)' },
                 { value: 'FAILED', label: 'Thất bại (FAILED)' },
-                { value: 'ARCHIVED', label: 'Lưu trữ (ARCHIVED)' },
+                { value: 'PUBLISHED', label: 'Đã xuất bản' },
+                { value: 'REJECTED', label: 'Bị từ chối' },
+                { value: 'BANNED', label: 'Bị cấm' },
               ]}
             />
           </div>
@@ -177,6 +170,14 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
             value={country}
             onChange={(e) => setCountry(e.target.value)}
           />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select label="Chất lượng" value={quality || 'ALL'} onChange={(e) => setQuality(e.target.value as MovieFilterParams['quality'])} options={[
+            { value: 'ALL', label: 'Tất cả chất lượng' }, { value: 'HD', label: 'HD' }, { value: 'FULL_HD', label: 'Full HD' }, { value: 'FOUR_K', label: '4K' },
+          ]} />
+          <Select label="Âm thanh / phụ đề" value={audioTrack || 'ALL'} onChange={(e) => setAudioTrack(e.target.value as MovieFilterParams['audioTrack'])} options={[
+            { value: 'ALL', label: 'Tất cả' }, { value: 'VIETSUB', label: 'Vietsub' }, { value: 'DUBBED', label: 'Lồng tiếng' }, { value: 'VOICEOVER', label: 'Thuyết minh' }, { value: 'MULTI_AUDIO', label: 'Đa âm thanh' },
+          ]} />
         </div>
 
         {/* Footer Actions */}

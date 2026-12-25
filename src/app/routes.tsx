@@ -4,13 +4,15 @@ import { ROUTES } from '../config/routes.config';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { DashboardPage } from '../modules/dashboard/pages/DashboardPage';
 import { AdminMoviePage } from '../modules/movies/pages/AdminMoviePage';
+import { MovieFormPage } from '../modules/movies/pages/MovieFormPage';
 import { AdminGenrePage } from '../modules/genres/pages/AdminGenrePage';
-import { AdminEpisodePage } from '../modules/episodes/pages/AdminEpisodePage';
 import { AdminActorPage } from '../modules/actors/pages/AdminActorPage';
 import { AdminUserPage } from '../modules/users/pages/AdminUserPage';
 import { AdminPlanPage } from '../modules/membership/pages/AdminPlanPage';
 import { AdminPaymentPage, AdminRefundPage } from '../modules/payments';
 import { AdminProfilePage } from '../modules/profile/pages/AdminProfilePage';
+import { AdminCommentModerationPage } from '../modules/comments/pages/AdminCommentModerationPage';
+import { AdminReportPage } from '../modules/reports/pages/AdminReportPage';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import { ProtectedRoute } from '../components/feedback/ProtectedRoute';
 
@@ -36,13 +38,23 @@ export const AppRoutes: React.FC = () => {
             element={<AdminMoviePage />}
           />
           <Route
+            path={ROUTES.ADMIN.MOVIE_CREATE}
+            element={<MovieFormPage />}
+          />
+          <Route
+            path={ROUTES.ADMIN.MOVIE_EDIT}
+            element={<MovieFormPage />}
+          />
+          <Route
             path={ROUTES.ADMIN.GENRES}
             element={<AdminGenrePage />}
           />
           <Route
             path={ROUTES.ADMIN.EPISODES}
-            element={<AdminEpisodePage />}
+            element={<Navigate to={ROUTES.ADMIN.MOVIES} replace />}
           />
+          <Route path={ROUTES.ADMIN.REPORTS} element={<AdminReportPage />} />
+          <Route path={ROUTES.ADMIN.COMMENTS} element={<AdminCommentModerationPage />} />
           <Route
             path={ROUTES.ADMIN.ACTORS}
             element={<AdminActorPage />}

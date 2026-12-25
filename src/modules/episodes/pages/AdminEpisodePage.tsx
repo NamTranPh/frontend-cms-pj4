@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Video, Plus, ArrowLeft, RefreshCw, Layers } from 'lucide-react';
+import { Plus, ArrowLeft, RefreshCw, Layers } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
@@ -9,8 +9,9 @@ import { adminMovieService } from '../../movies/services/adminMovieService';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
 import type { MovieItem } from '../../movies/types/movie.types';
 import { EpisodeTable } from '../components/EpisodeTable';
-import { EpisodeFormModal } from '../components/EpisodeFormModal';
+import { EpisodeFormDrawer } from '../components/EpisodeFormDrawer';
 import { ChunkUploadModal } from '../../upload/components/ChunkUploadModal';
+import { useChunkedUpload } from '../../upload/hooks/useChunkedUpload';
 import { VideoPreviewModal } from '../../preview/components/VideoPreviewModal';
 import type { VideoPreviewTarget } from '../../preview/types/preview.types';
 import { ROUTES } from '../../../config/routes.config';
@@ -41,6 +42,10 @@ export const AdminEpisodePage: React.FC = () => {
 
   // Modal Xem trước Video (HLS Preview)
   const [previewTarget, setPreviewTarget] = useState<VideoPreviewTarget | null>(null);
+
+  // Upload video ngay trong Drawer thêm/sửa tập
+  const upload = useChunkedUpload();
+  const createdEpisodeRef = useRef<Episode | null>(null);
 
   // Confirm Xóa
   const [episodeToDelete, setEpisodeToDelete] = useState<Episode | null>(null);
@@ -83,7 +88,7 @@ export const AdminEpisodePage: React.FC = () => {
     try {
       const data = await adminEpisodeService.getEpisodesByMovie(selectedMovieId);
       // Sắp xếp theo số tập tăng dần
-      const sorted = (data || []).sort((a, b) => a.episodeNumber - b.episodeNumber);
+      const sorted = [...data.items].sort((a, b) => a.episodeNumber - b.episodeNumber);
       setEpisodes(sorted);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Không thể tải danh sách tập phim';
@@ -104,18 +109,85 @@ export const AdminEpisodePage: React.FC = () => {
     setSearchParams({ movieId });
   };
 
-  // Thêm hoặc Cập nhật tập phim
-  const handleFormSubmit = async (data: CreateEpisodeRequest | UpdateEpisodeRequest) => {
+  // Mở Drawer thêm / sửa tập
+  const openCreateDrawer = () => {
+    createdEpisodeRef.current = null;
+    upload.resetUpload();
+    setEditingEpisode(null);
+    setIsFormOpen(true);
+  };
+
+  const openEditDrawer = (episode: Episode) => {
+    createdEpisodeRef.current = null;
+    upload.resetUpload();
+    setEditingEpisode(episode);
+    setIsFormOpen(true);
+  };
+
+  const closeFormDrawer = () => {
+    if (upload.isUploading || upload.isTranscoding) {
+      upload.cancelUpload();
+    }
+    upload.resetUpload();
+    createdEpisodeRef.current = null;
+    setIsFormOpen(false);
+    setEditingEpisode(null);
+  };
+
+  // Chặn rời trang khi video đang được tải lên.
+  useEffect(() => {
+    if (!upload.isUploading && !upload.isTranscoding) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [upload.isUploading, upload.isTranscoding]);
+
+  // Thêm hoặc Cập nhật tập phim (kèm upload video nếu có)
+  const handleFormSubmit = async (
+    data: CreateEpisodeRequest | UpdateEpisodeRequest,
+    videoFile?: File | null
+  ) => {
     if (!selectedMovieId) return;
     setIsSubmitting(true);
     try {
-      if (editingEpisode) {
-        await adminEpisodeService.updateEpisode(selectedMovieId, editingEpisode.id, data as UpdateEpisodeRequest);
+      const targetEpisode = editingEpisode ?? createdEpisodeRef.current;
+      let episodeId: string;
+
+      if (targetEpisode) {
+        const updated = await adminEpisodeService.updateEpisode(
+          selectedMovieId,
+          targetEpisode.id,
+          data as UpdateEpisodeRequest
+        );
+        episodeId = updated.id;
         toast.success(`Cập nhật tập ${data.episodeNumber} thành công`);
       } else {
-        await adminEpisodeService.createEpisode(selectedMovieId, data as CreateEpisodeRequest);
+        const created = await adminEpisodeService.createEpisode(
+          selectedMovieId,
+          data as CreateEpisodeRequest
+        );
+        createdEpisodeRef.current = created;
+        episodeId = created.id;
         toast.success(`Tạo mới tập ${data.episodeNumber} thành công`);
       }
+
+      if (videoFile) {
+        const result = await upload.startEpisodeUpload(videoFile, selectedMovieId, episodeId);
+        if (!result) {
+          toast.error(
+            'Tập phim đã được lưu nhưng tải video thất bại. Bấm "Lưu thay đổi" để thử lại.'
+          );
+          fetchEpisodes();
+          return;
+        }
+        toast.success('Tải video tập phim thành công');
+      }
+
+      createdEpisodeRef.current = null;
+      upload.resetUpload();
       setIsFormOpen(false);
       setEditingEpisode(null);
       fetchEpisodes();
@@ -149,7 +221,7 @@ export const AdminEpisodePage: React.FC = () => {
     if (!selectedMovieId) return;
     try {
       await adminEpisodeService.publishEpisode(selectedMovieId, episode.id);
-      toast.success(`Đã xuất bản tập ${episode.episodeNumber}`);
+      toast.success(`Đã nhận yêu cầu xuất bản tập ${episode.episodeNumber}`);
       fetchEpisodes();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Xuất bản tập phim thất bại';
@@ -160,7 +232,7 @@ export const AdminEpisodePage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. Header Trang Quản Trị Tập Phim */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
         <div>
           <div className="flex items-center gap-2">
             <Button
@@ -173,8 +245,7 @@ export const AdminEpisodePage: React.FC = () => {
               <ArrowLeft size={18} />
             </Button>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-              <Video className="text-[#002b80] dark:text-cyan-400" />
-              Quản Lý Tập Phim (Episode Management)
+              Quản Lý Tập Phim
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 pl-8">
@@ -197,10 +268,7 @@ export const AdminEpisodePage: React.FC = () => {
           <Button
             type="button"
             variant="primary"
-            onClick={() => {
-              setEditingEpisode(null);
-              setIsFormOpen(true);
-            }}
+            onClick={openCreateDrawer}
             disabled={!selectedMovieId}
             className="flex items-center gap-2"
           >
@@ -259,30 +327,27 @@ export const AdminEpisodePage: React.FC = () => {
               contentType: 'episode',
               title: selectedMovie ? selectedMovie.title : 'Phim',
               episodeNumber: ep.episodeNumber,
-              playbackUrl: `/api/v1/movies/${selectedMovieId}/episodes/${ep.id}/stream/master.m3u8`,
+
+              movieId: selectedMovieId,
             });
           }}
-          onEdit={(ep) => {
-            setEditingEpisode(ep);
-            setIsFormOpen(true);
-          }}
+          onEdit={(ep) => openEditDrawer(ep)}
           onDelete={(ep) => setEpisodeToDelete(ep)}
           onPublish={handlePublishEpisode}
         />
       </div>
 
-      {/* Modal Thêm / Chỉnh Sửa Tập Phim */}
-      <EpisodeFormModal
+      {/* Drawer Thêm / Chỉnh Sửa Tập Phim */}
+      <EpisodeFormDrawer
         isOpen={isFormOpen}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditingEpisode(null);
-        }}
+        onClose={closeFormDrawer}
         onSubmit={handleFormSubmit}
         movieId={selectedMovieId}
         initialData={editingEpisode}
         suggestedEpisodeNumber={episodes.length + 1}
         isLoading={isSubmitting}
+        uploadState={upload}
+        onCancelUpload={upload.cancelUpload}
       />
 
       {/* Modal Upload Video Cho Tập Phim */}
@@ -304,7 +369,8 @@ export const AdminEpisodePage: React.FC = () => {
               contentType: 'episode',
               title: target.title,
               episodeNumber: target.episodeNumber,
-              playbackUrl: target.playbackUrl,
+
+              movieId: selectedMovieId,
             });
           }}
         />
@@ -315,6 +381,7 @@ export const AdminEpisodePage: React.FC = () => {
         isOpen={Boolean(previewTarget)}
         onClose={() => setPreviewTarget(null)}
         target={previewTarget}
+        onPublished={fetchEpisodes}
       />
 
       {/* Confirm Dialog Xóa Tập Phim */}

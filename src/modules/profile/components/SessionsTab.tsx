@@ -8,6 +8,7 @@ import {
 import React, { useCallback, useEffect, useState } from "react";
 import { useToast } from "../../../components/feedback";
 import { Button } from "../../../components/ui/Button";
+import { Pagination } from "../../../components/ui/Pagination";
 import { authService } from "../../auth/services/authService";
 import { profileService } from "../services/profileService";
 import type { SessionResult } from "../types/profile.types";
@@ -16,35 +17,28 @@ import { ROUTES } from "../../../config/routes.config";
 export const SessionsTab: React.FC = () => {
   const toast = useToast();
   const [sessions, setSessions] = useState<SessionResult[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const limit = 15;
   const [isLoading, setIsLoading] = useState(true);
   const [isRevokingOther, setIsRevokingOther] = useState(false);
 
   const fetchSessions = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await profileService.getSessions();
-      setSessions(Array.isArray(res) ? res : []);
-      const sessionList = Array.isArray(res) ? res : [];
+      const res = await profileService.getSessions(page, limit);
+      const sessionList = res.items;
       setSessions(sessionList);
+      setTotalItems(res.totalItems);
+      setTotalPages(res.totalPages);
 
-      // Nếu có danh sách phiên trả về mà không có phiên nào là current: true
-      // Nghĩa là phiên của thiết bị hiện tại đã bị thu hồi từ thiết bị khác!
-      if (sessionList.length > 0 && !sessionList.some((s) => s.current)) {
-        toast.warning(
-          "Phiên của thiết bị này đã bị thu hồi từ nơi khác. Đang đăng xuất...",
-          "Hết phiên",
-        );
-        setTimeout(() => {
-          localStorage.removeItem("accessToken");
-          window.location.href = "/login";
-        }, 1200);
-      }
     } catch {
       toast.error("Không thể tải danh sách phiên đăng nhập", "Lỗi");
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
 
   useEffect(() => {
     fetchSessions();
@@ -83,7 +77,7 @@ export const SessionsTab: React.FC = () => {
 
   return (
     <div className="p-6 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 dark:border-slate-800 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Thiết Bị Đang Đăng Nhập
@@ -110,7 +104,7 @@ export const SessionsTab: React.FC = () => {
             variant="danger"
             size="sm"
             onClick={handleRevokeOtherSessions}
-            disabled={isRevokingOther || sessions.length <= 1}
+            disabled={isRevokingOther || totalItems <= 1}
             className="text-xs gap-1.5 cursor-pointer"
           >
             <Trash2 size={14} />
@@ -128,7 +122,7 @@ export const SessionsTab: React.FC = () => {
         </div>
       ) : sessions.length === 0 ? (
         <div className="py-12 text-center text-slate-400 text-xs">
-          Không tìm thấy phiên đăng nhập nào khác.
+          Không tìm thấy phiên đăng nhập nào.
         </div>
       ) : (
         <div className="space-y-3">
@@ -214,6 +208,7 @@ export const SessionsTab: React.FC = () => {
           })}
         </div>
       )}
+      {totalPages > 1 && <Pagination page={page} totalPages={totalPages} totalItems={totalItems} limit={limit} onPageChange={setPage} />}
     </div>
   );
 };

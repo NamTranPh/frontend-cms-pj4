@@ -4,19 +4,20 @@ export type MovieType = 'SINGLE' | 'SERIES';
 
 export type VideoStatus =
   | 'DRAFT'
-  | 'UPLOADING'
   | 'PROCESSING'
   | 'READY'
+  | 'PUBLISHED'
   | 'FAILED'
-  | 'ARCHIVED';
+  | 'REJECTED'
+  | 'BANNED';
 
-export type VideoVisibility = 'PUBLIC' | 'PRIVATE' | 'UNLISTED';
+export type VideoVisibility = 'PUBLIC' | 'PRIVATE' | 'MEMBERS_ONLY';
 
 export type AgeRating = 'P' | 'K' | 'T13' | 'T16' | 'T18' | 'C';
 
-export type VideoQuality = 'SD' | 'HD_720P' | 'FHD_1080P' | 'QHD_2K' | 'UHD_4K';
+export type VideoQuality = 'HD' | 'FULL_HD' | 'FOUR_K';
 
-export type AudioTrackType = 'ORIGINAL' | 'DUBBED' | 'SUBTITLED' | 'VOICEOVER';
+export type AudioTrackType = 'VIETSUB' | 'DUBBED' | 'VOICEOVER' | 'MULTI_AUDIO';
 
 export interface MovieActorAssignment {
   actorId: string;
@@ -124,8 +125,8 @@ export interface MovieFilterParams {
   year?: number;
   country?: string;
   ageRating?: AgeRating | 'ALL';
-  quality?: VideoQuality | 'ALL';
-  audioTrack?: AudioTrackType | 'ALL';
+  quality?: 'HD' | 'FULL_HD' | 'FOUR_K' | 'ALL';
+  audioTrack?: 'VIETSUB' | 'DUBBED' | 'VOICEOVER' | 'MULTI_AUDIO' | 'ALL';
   page?: number;
   limit?: number;
   sortBy?: string;

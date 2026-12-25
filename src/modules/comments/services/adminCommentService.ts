@@ -31,4 +31,6 @@ export const adminCommentService = {
       method: 'PATCH',
       body: JSON.stringify({ isApproved }),
     }),
+  deleteComment: (commentId: string) =>
+    fetchClient<void>(`/comments/${commentId}`, { method: 'DELETE' }),
 };

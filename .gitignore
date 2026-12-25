@@ -27,3 +27,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.agents/
+.claude/
+agent/
+skills-lock.json
+/plan
+/docs
+
+CLAUDE.md
+AGENTS_HISTORY.md
+AGENTS.md

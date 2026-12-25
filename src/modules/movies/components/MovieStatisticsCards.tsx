@@ -43,14 +43,14 @@ export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
 
   const stats = [
     {
-      title: 'Tổng số phim',
+      title: 'Phim phù hợp bộ lọc',
       count: totalItems,
       icon: Film,
       color: 'text-cyan-500',
       bg: 'bg-cyan-500/10 border-cyan-500/20',
     },
     {
-      title: 'Sẵn sàng phát',
+      title: 'Sẵn sàng · trang này',
       count: readyCount,
       subText: `${movies.length > 0 ? Math.round((readyCount / movies.length) * 100) : 0}% danh sách`,
       icon: CheckCircle2,
@@ -58,7 +58,7 @@ export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
       bg: 'bg-emerald-500/10 border-emerald-500/20',
     },
     {
-      title: 'Tổng lượt xem',
+      title: 'Lượt xem · trang này',
       count: formatNumber(totalViews),
       subText: 'Toàn bộ trang hiện tại',
       icon: Eye,
@@ -66,7 +66,7 @@ export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
       bg: 'bg-cyan-500/10 border-cyan-500/20',
     },
     {
-      title: 'Tổng bình luận',
+      title: 'Bình luận · trang này',
       count: formatNumber(totalComments),
       subText: 'Phản hồi khán giả',
       icon: MessageSquare,
@@ -74,7 +74,7 @@ export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
       bg: 'bg-purple-500/10 border-purple-500/20',
     },
     {
-      title: 'Đang xử lý / Lỗi',
+      title: 'Xử lý / lỗi · trang này',
       count: processingCount + failedCount,
       subText: failedCount > 0 ? `${failedCount} lỗi transcode` : 'Bình thường',
       icon: failedCount > 0 ? AlertCircle : Clock,
@@ -82,7 +82,7 @@ export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
       bg: failedCount > 0 ? 'bg-rose-500/10 border-rose-500/20' : 'bg-amber-500/10 border-amber-500/20',
     },
     {
-      title: 'Bản nháp',
+      title: 'Bản nháp · trang này',
       count: draftCount,
       subText: 'Chưa xuất bản',
       icon: FileText,

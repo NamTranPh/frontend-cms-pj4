@@ -142,7 +142,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
               <td className="py-3 px-4">
                 <div className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
                   <Clock size={12} className="text-slate-400" />
-                  <span>{ep.duration || 45} phút</span>
+                  <span>{ep.duration != null ? `${ep.duration} phút` : 'Chưa cập nhật'}</span>
                 </div>
               </td>
 
@@ -165,7 +165,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                 )}
                 {!isReady && !isProcessing && !isFailed && (
                   <Badge variant="default" size="sm">
-                    {ep.status || 'Chưa có video'}
+                    {ep.status === 'PUBLISHED' ? 'Đã xuất bản' : ep.status === 'DRAFT' ? 'Bản nháp' : ep.status === 'REJECTED' ? 'Bị từ chối' : ep.status === 'BANNED' ? 'Bị cấm' : ep.status || 'Chưa có video'}
                   </Badge>
                 )}
               </td>
@@ -174,7 +174,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
               <td className="py-3 px-4 text-right">
                 <div className="flex items-center justify-end gap-1">
                   {/* Xem trước HLS Player nếu đã READY */}
-                  {isReady && (
+                  {(isReady || ep.rawFileKey) && (
                     <Tooltip content="Xem trước video tập này">
                       <Button
                         type="button"
@@ -202,8 +202,8 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                   </Tooltip>
 
                   {/* Xuất bản */}
-                  {ep.status === 'DRAFT' && (
-                    <Tooltip content="Xuất bản tập phim">
+                  {(ep.status === 'DRAFT' || ep.status === 'FAILED') && (
+                    <Tooltip content={ep.status === 'FAILED' ? 'Xử lý lại video tập' : 'Xuất bản tập phim'}>
                       <Button
                         type="button"
                         variant="ghost"

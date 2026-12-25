@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorPresentation } from '../../../api/errorMessages';
 import { Check } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -73,6 +74,7 @@ export const GenreFormModal: React.FC<GenreFormModalProps> = ({
 
     const finalIcon = hasIcon && icon.trim() ? icon.trim() : undefined;
 
+    try {
     if (isEdit) {
       await onSubmit({
         name: name.trim(),
@@ -86,6 +88,10 @@ export const GenreFormModal: React.FC<GenreFormModalProps> = ({
         icon: finalIcon,
         description: description.trim() || undefined,
       } as CreateGenreRequest);
+    }
+    } catch (error) {
+      setErrors(getErrorPresentation(error).fields);
+      document.querySelector<HTMLElement>('input[name="name"]')?.focus();
     }
   };
 
@@ -126,6 +132,7 @@ export const GenreFormModal: React.FC<GenreFormModalProps> = ({
         <div>
           <Input
             label="Tên thể loại"
+            name="name"
             required
             placeholder="Ví dụ: Hành Động, Khoa Học Viễn Tưởng, Kinh Dị..."
             value={name}

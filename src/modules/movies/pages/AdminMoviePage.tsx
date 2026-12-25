@@ -1,32 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Film, Plus, RefreshCw } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { adminMovieService } from '../services/adminMovieService';
-import { adminGenreService } from '../../genres/services/adminGenreService';
+import React, { useState, useEffect, useCallback } from "react";
+import { Plus, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { adminMovieService } from "../services/adminMovieService";
+import { adminGenreService } from "../../genres/services/adminGenreService";
 import type {
   MovieItem,
-  CreateMovieRequest,
-  UpdateMovieRequest,
   MovieType,
   VideoStatus,
   AgeRating,
-} from '../types/movie.types';
-import type { GenreItem } from '../../genres/types/genre.types';
-import { MovieFilterBar } from '../components/MovieFilterBar';
-import { MovieStatisticsCards } from '../components/MovieStatisticsCards';
-import { MovieTable } from '../components/MovieTable';
-import { MovieFormModal } from '../components/MovieFormModal';
-import { MovieDetailDrawer } from '../components/MovieDetailDrawer';
-import { MovieCommentsDrawer } from '../../comments/components/MovieCommentsDrawer';
-import { ChunkUploadModal } from '../../upload/components/ChunkUploadModal';
-import { VideoPreviewModal } from '../../preview/components/VideoPreviewModal';
-import type { VideoPreviewTarget } from '../../preview/types/preview.types';
-import { Button } from '../../../components/ui/Button';
-import { Pagination } from '../../../components/ui/Pagination';
-import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
-import { useToast } from '../../../components/feedback';
-import { useTableUrlParams } from '../../../hooks/useTableUrlParams';
-import { ROUTES } from '../../../config/routes.config';
+} from "../types/movie.types";
+import type { GenreItem } from "../../genres/types/genre.types";
+import { MovieFilterBar } from "../components/MovieFilterBar";
+import { MovieStatisticsCards } from "../components/MovieStatisticsCards";
+import { MovieTable } from "../components/MovieTable";
+import { MovieDetailDrawer } from "../components/MovieDetailDrawer";
+import { MovieCommentsDrawer } from "../../comments/components/MovieCommentsDrawer";
+import { ChunkUploadModal } from "../../upload/components/ChunkUploadModal";
+import { VideoPreviewModal } from "../../preview/components/VideoPreviewModal";
+import type { VideoPreviewTarget } from "../../preview/types/preview.types";
+import { Button } from "../../../components/ui/Button";
+import { Pagination } from "../../../components/ui/Pagination";
+import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
+import { useToast } from "../../../components/feedback";
+import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
+import { ROUTES } from "../../../config/routes.config";
 
 export const AdminMoviePage: React.FC = () => {
   const toast = useToast();
@@ -42,40 +39,55 @@ export const AdminMoviePage: React.FC = () => {
     setPage,
     setLimit,
     setParam,
+    setParams,
     getParam,
     resetFilters,
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
-  const typeFilter = (getParam('type') as MovieType | 'ALL') || 'ALL';
-  const statusFilter = (getParam('status') as VideoStatus | 'ALL') || 'ALL';
-  const genreFilter = getParam('genreId') || 'ALL';
-  const ageRatingFilter = (getParam('ageRating') as AgeRating | 'ALL') || 'ALL';
+  const typeFilter = (getParam("type") as MovieType | "ALL") || "ALL";
+  const statusFilter = (getParam("status") as VideoStatus | "ALL") || "ALL";
+  const genreFilter = getParam("genreId") || "ALL";
+  const ageRatingFilter = (getParam("ageRating") as AgeRating | "ALL") || "ALL";
+  const yearFilter = Number(getParam("year")) || undefined;
+  const countryFilter = getParam("country");
+  const qualityFilter = getParam("quality") as
+    | "HD"
+    | "FULL_HD"
+    | "FOUR_K"
+    | "ALL";
+  const audioTrackFilter = getParam("audioTrack") as
+    | "VIETSUB"
+    | "DUBBED"
+    | "VOICEOVER"
+    | "MULTI_AUDIO"
+    | "ALL";
 
   // Data states
   const [movies, setMovies] = useState<MovieItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Danh sách thể loại động để đưa vào bộ lọc
   const [genres, setGenres] = useState<GenreItem[]>([]);
 
-  // Modal Form states
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingMovie, setEditingMovie] = useState<MovieItem | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   // Drawer Detail state
-  const [selectedMovieForDetail, setSelectedMovieForDetail] = useState<MovieItem | null>(null);
+  const [selectedMovieForDetail, setSelectedMovieForDetail] =
+    useState<MovieItem | null>(null);
 
   // Modal Upload Video cho phim lẻ
   const [movieForUpload, setMovieForUpload] = useState<MovieItem | null>(null);
 
   // Drawer Quản lý Bình luận của phim
-  const [movieForComments, setMovieForComments] = useState<MovieItem | null>(null);
+  const [movieForComments, setMovieForComments] = useState<MovieItem | null>(
+    null,
+  );
 
   // Modal Xem trước Video (HLS Preview)
-  const [previewTarget, setPreviewTarget] = useState<VideoPreviewTarget | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<VideoPreviewTarget | null>(
+    null,
+  );
 
   // Confirm Dialogs state
   const [movieToDelete, setMovieToDelete] = useState<MovieItem | null>(null);
@@ -87,7 +99,10 @@ export const AdminMoviePage: React.FC = () => {
   useEffect(() => {
     const fetchGenres = async () => {
       try {
-        const res = await adminGenreService.getGenres({ limit: 100, status: 'ACTIVE' });
+        const res = await adminGenreService.getGenres({
+          limit: 100,
+          status: "ACTIVE",
+        });
         setGenres(res.items || []);
       } catch {
         // silent
@@ -99,6 +114,7 @@ export const AdminMoviePage: React.FC = () => {
   // Tải danh sách phim
   const fetchMovies = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await adminMovieService.getMovies({
         page,
@@ -108,62 +124,49 @@ export const AdminMoviePage: React.FC = () => {
         status: statusFilter,
         genreId: genreFilter,
         ageRating: ageRatingFilter,
+        year: yearFilter,
+        country: countryFilter,
+        quality: qualityFilter,
+        audioTrack: audioTrackFilter,
       });
 
       setMovies(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể tải danh sách phim.';
-      toast.error(message);
+      const message =
+        err instanceof Error ? err.message : "Không thể tải danh sách phim.";
+      setLoadError(message);
+      setMovies([]);
+      setTotalItems(0);
+      setTotalPages(1);
     } finally {
       setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, typeFilter, statusFilter, genreFilter, ageRatingFilter, toast]);
+  }, [
+    page,
+    limit,
+    debouncedSearch,
+    typeFilter,
+    statusFilter,
+    genreFilter,
+    ageRatingFilter,
+    yearFilter,
+    countryFilter,
+    qualityFilter,
+    audioTrackFilter,
+  ]);
 
   useEffect(() => {
     fetchMovies();
   }, [fetchMovies]);
 
-  // Xử lý Tạo / Cập nhật phim (kèm Video nếu có)
-  const handleFormSubmit = async (
-    data: CreateMovieRequest | UpdateMovieRequest,
-    videoFile?: File | null
-  ) => {
-    setIsSubmitting(true);
-    try {
-      let savedMovie: MovieItem | undefined;
-      if (editingMovie) {
-        savedMovie = await adminMovieService.updateMovie(editingMovie.id, data as UpdateMovieRequest);
-        toast.success(`Cập nhật phim "${data.title}" thành công.`);
-      } else {
-        savedMovie = await adminMovieService.createMovie(data as CreateMovieRequest);
-        toast.success(`Tạo mới phim "${data.title}" thành công.`);
-      }
-
-      setIsFormOpen(false);
-      setEditingMovie(null);
-      fetchMovies();
-
-      // Nếu có tệp video được chọn kèm theo trong form, tự động mở ChunkUploadModal để tải video lên
-      if (videoFile && savedMovie) {
-        setMovieForUpload(savedMovie);
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Thao tác lưu phim thất bại.';
-      toast.error(message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   // Xem trước video HLS
   const handlePreviewVideo = (movie: MovieItem) => {
     setPreviewTarget({
       contentId: movie.id,
-      contentType: 'movie',
+      contentType: "movie",
       title: movie.title,
-      playbackUrl: `/api/v1/movies/${movie.id}/stream/master.m3u8`,
     });
   };
 
@@ -182,7 +185,7 @@ export const AdminMoviePage: React.FC = () => {
       setMovieToDelete(null);
       fetchMovies();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xóa phim thất bại.';
+      const msg = err instanceof Error ? err.message : "Xóa phim thất bại.";
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -199,7 +202,8 @@ export const AdminMoviePage: React.FC = () => {
       setMovieToRestore(null);
       fetchMovies();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Khôi phục phim thất bại.';
+      const msg =
+        err instanceof Error ? err.message : "Khôi phục phim thất bại.";
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -213,14 +217,15 @@ export const AdminMoviePage: React.FC = () => {
     try {
       await adminMovieService.publishMovie(movieToPublish.id);
       toast.success(
-        movieToPublish.status === 'FAILED'
+        movieToPublish.status === "FAILED"
           ? `Đã kích hoạt xử lý lại video cho phim "${movieToPublish.title}".`
-          : `Xuất bản phim "${movieToPublish.title}" thành công!`,
+          : `Đã nhận yêu cầu xuất bản phim "${movieToPublish.title}".`,
       );
       setMovieToPublish(null);
       fetchMovies();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xuất bản phim thất bại.';
+      const msg =
+        err instanceof Error ? err.message : "Xuất bản phim thất bại.";
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -230,18 +235,26 @@ export const AdminMoviePage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. Header Trang Quản Trị Phim */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <Film className="text-[#002b80] dark:text-cyan-400" />
-            Quản Lý Phim (Movie Management)
+            Quản Lý Phim
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý kho phim của hệ thống, 
+            Quản lý kho phim của hệ thống,
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => navigate(ROUTES.ADMIN.MOVIE_CREATE)}
+            className="flex items-center gap-1.5"
+          >
+            <Plus size={16} />
+            Thêm phim mới
+          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -249,21 +262,8 @@ export const AdminMoviePage: React.FC = () => {
             disabled={isLoading}
             className="flex items-center gap-1.5"
           >
-            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
             Làm mới
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setEditingMovie(null);
-              setIsFormOpen(true);
-            }}
-            className="flex items-center gap-1.5"
-          >
-            <Plus size={16} />
-            Thêm phim mới
           </Button>
         </div>
       </div>
@@ -280,36 +280,66 @@ export const AdminMoviePage: React.FC = () => {
         search={search}
         onSearchChange={setSearch}
         typeFilter={typeFilter}
-        onTypeFilterChange={(val) => setParam('type', val)}
+        onTypeFilterChange={(val) => setParam("type", val)}
         statusFilter={statusFilter}
-        onStatusFilterChange={(val) => setParam('status', val)}
+        onStatusFilterChange={(val) => setParam("status", val)}
         genreFilter={genreFilter}
-        onGenreFilterChange={(val) => setParam('genreId', val)}
+        onGenreFilterChange={(val) => setParam("genreId", val)}
         ageRatingFilter={ageRatingFilter}
-        onAgeRatingFilterChange={(val) => setParam('ageRating', val)}
+        onAgeRatingFilterChange={(val) => setParam("ageRating", val)}
+        yearFilter={yearFilter}
+        countryFilter={countryFilter}
+        qualityFilter={qualityFilter}
+        audioTrackFilter={audioTrackFilter}
+        onAdvancedApply={(values) =>
+          setParams({
+            status: values.status,
+            genreId: values.genreId,
+            ageRating: values.ageRating,
+            year: values.year?.toString(),
+            country: values.country,
+            quality: values.quality,
+            audioTrack: values.audioTrack,
+          })
+        }
         genres={genres}
         onReset={resetFilters}
       />
 
       {/* 3. Bảng danh sách Phim */}
-      <MovieTable
-        movies={movies}
-        isLoading={isLoading}
-        onViewDetail={(m) => setSelectedMovieForDetail(m)}
-        onEdit={(m) => {
-          setEditingMovie(m);
-          setIsFormOpen(true);
-        }}
-        onDelete={(m) => setMovieToDelete(m)}
-        onRestore={(m) => setMovieToRestore(m)}
-        onPublish={(m) => setMovieToPublish(m)}
-        onNavigateToEpisodes={(m) => {
-          navigate(`${ROUTES.ADMIN.EPISODES}?movieId=${m.id}`);
-        }}
-        onPreviewVideo={handlePreviewVideo}
-        onUploadVideo={handleUploadVideo}
-        onOpenComments={(m) => setMovieForComments(m)}
-      />
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pink-500/30 bg-pink-500/10 p-4 text-sm text-pink-300"
+        >
+          <span>{loadError}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={fetchMovies}
+          >
+            Thử lại
+          </Button>
+        </div>
+      )}
+      {!loadError && (
+        <MovieTable
+          movies={movies}
+          isLoading={isLoading}
+          onViewDetail={(m) => setSelectedMovieForDetail(m)}
+          onEdit={(m) => navigate(`/admin/movies/${m.id}/edit`)}
+          onDelete={(m) => setMovieToDelete(m)}
+          onRestore={(m) => setMovieToRestore(m)}
+          onPublish={(m) => setMovieToPublish(m)}
+          onNavigateToEpisodes={(m) => {
+            navigate(`/admin/movies/${m.id}/edit#episodes`);
+          }}
+          onPreviewVideo={handlePreviewVideo}
+          onUploadVideo={handleUploadVideo}
+          onOpenComments={(m) => setMovieForComments(m)}
+        />
+      )}
 
       {/* 4. Phân trang đồng bộ URL */}
       {totalItems > 0 && (
@@ -324,27 +354,14 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
-      {/* 5. Modal Thêm / Chỉnh sửa Phim (Phim lẻ & Phim bộ) */}
-      <MovieFormModal
-        isOpen={isFormOpen}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditingMovie(null);
-        }}
-        onSubmit={handleFormSubmit}
-        initialData={editingMovie}
-        isLoading={isSubmitting}
-      />
-
-      {/* 6. Drawer Chi tiết phim */}
+      {/* 5. Drawer Chi tiết phim */}
       <MovieDetailDrawer
         isOpen={Boolean(selectedMovieForDetail)}
         onClose={() => setSelectedMovieForDetail(null)}
         movie={selectedMovieForDetail}
         onEdit={(m) => {
           setSelectedMovieForDetail(null);
-          setEditingMovie(m);
-          setIsFormOpen(true);
+          navigate(`/admin/movies/${m.id}/edit`);
         }}
         onPublish={(m) => {
           setSelectedMovieForDetail(null);
@@ -355,7 +372,7 @@ export const AdminMoviePage: React.FC = () => {
         onOpenComments={(m) => setMovieForComments(m)}
         onNavigateToEpisodes={(m) => {
           setSelectedMovieForDetail(null);
-          navigate(`${ROUTES.ADMIN.EPISODES}?movieId=${m.id}`);
+          navigate(`/admin/movies/${m.id}/edit#episodes`);
         }}
       />
 
@@ -366,7 +383,7 @@ export const AdminMoviePage: React.FC = () => {
         description={
           movieToDelete
             ? `Bạn có chắc chắn muốn xóa phim "${movieToDelete.title}"? Phim sẽ bị ẩn khỏi trang người xem và chuyển vào danh sách lưu trữ.`
-            : ''
+            : ""
         }
         confirmText="Xóa phim"
         cancelText="Hủy bỏ"
@@ -383,7 +400,7 @@ export const AdminMoviePage: React.FC = () => {
         description={
           movieToRestore
             ? `Khôi phục phim "${movieToRestore.title}" về trạng thái hoạt động trong hệ thống?`
-            : ''
+            : ""
         }
         confirmText="Khôi phục"
         cancelText="Hủy bỏ"
@@ -397,18 +414,20 @@ export const AdminMoviePage: React.FC = () => {
       <ConfirmDialog
         isOpen={Boolean(movieToPublish)}
         title={
-          movieToPublish?.status === 'FAILED'
-            ? 'Xử lý lại video transcode'
-            : 'Xác nhận xuất bản phim'
+          movieToPublish?.status === "FAILED"
+            ? "Xử lý lại video transcode"
+            : "Xác nhận xuất bản phim"
         }
         description={
           movieToPublish
-            ? movieToPublish.status === 'FAILED'
+            ? movieToPublish.status === "FAILED"
               ? `Kích hoạt tiến trình transcode lại video cho phim "${movieToPublish.title}"? Hệ thống sẽ quét lại dữ liệu và sinh luồng HLS mới.`
               : `Xuất bản phim "${movieToPublish.title}"? Khán giả trên Web Client sẽ có thể bắt đầu tìm kiếm và xem phim này.`
-            : ''
+            : ""
         }
-        confirmText={movieToPublish?.status === 'FAILED' ? 'Xử lý lại' : 'Xuất bản ngay'}
+        confirmText={
+          movieToPublish?.status === "FAILED" ? "Xử lý lại" : "Xuất bản ngay"
+        }
         cancelText="Hủy bỏ"
         variant="primary"
         isLoading={isActionLoading}
@@ -430,9 +449,8 @@ export const AdminMoviePage: React.FC = () => {
             setMovieForUpload(null);
             setPreviewTarget({
               contentId: movieForUpload.id,
-              contentType: 'movie',
+              contentType: "movie",
               title: target.title,
-              playbackUrl: target.playbackUrl,
             });
           }}
         />
@@ -443,6 +461,7 @@ export const AdminMoviePage: React.FC = () => {
         isOpen={Boolean(previewTarget)}
         onClose={() => setPreviewTarget(null)}
         target={previewTarget}
+        onPublished={fetchMovies}
       />
 
       {/* 12. Drawer Quản lý Bình luận của Phim */}
