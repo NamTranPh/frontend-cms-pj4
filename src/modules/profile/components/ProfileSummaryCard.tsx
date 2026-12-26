@@ -26,16 +26,18 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         <Avatar
           src={user?.profileUrl}
           name={user?.name}
-          size="2xl"
+          size="profile"
           shape="circle"
+          fallbackIconSize={52}
+          fallbackTextClassName="text-4xl"
           loading="eager"
-          className="w-24 h-24 text-3xl shadow-lg shadow-cyan-500/10"
+          className="shadow-lg shadow-cyan-500/10"
         />
 
         <button
           type="button"
           onClick={onEditAvatar}
-          className="absolute -bottom-1.5 -right-1.5 p-2 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-cyan-400 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-slate-700 shadow-md shadow-black/10 transition-all cursor-pointer hover:scale-110"
+          className="absolute bottom-0 right-0 grid h-9 w-9 place-items-center rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-cyan-400 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-slate-700 shadow-md shadow-black/10 transition-all cursor-pointer hover:scale-110"
           title="Chỉnh sửa ảnh đại diện"
         >
           <Camera size={15} />

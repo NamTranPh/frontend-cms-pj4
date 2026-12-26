@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { User } from "lucide-react";
 
-export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "profile";
 export type AvatarShape = "circle" | "rounded" | "square";
 
 export interface AvatarProps {
@@ -12,6 +12,8 @@ export interface AvatarProps {
   shape?: AvatarShape;
   className?: string;
   fallbackIcon?: React.ReactNode;
+  fallbackIconSize?: number;
+  fallbackTextClassName?: string;
   loading?: "eager" | "lazy";
 }
 
@@ -25,6 +27,7 @@ const sizeClasses: Record<
   lg: { container: "w-12 h-12", iconSize: 20, text: "text-base" },
   xl: { container: "w-16 h-16", iconSize: 26, text: "text-lg" },
   "2xl": { container: "w-20 h-20", iconSize: 32, text: "text-xl" },
+  profile: { container: "w-32 h-32", iconSize: 32, text: "text-xl" },
 };
 
 const shapeClasses: Record<AvatarShape, string> = {
@@ -58,6 +61,8 @@ export const Avatar: React.FC<AvatarProps> = ({
   shape = "circle",
   className = "",
   fallbackIcon,
+  fallbackIconSize,
+  fallbackTextClassName,
   loading = "lazy",
 }) => {
   const [hasError, setHasError] = useState(false);
@@ -89,7 +94,7 @@ export const Avatar: React.FC<AvatarProps> = ({
         />
       ) : (
         <div
-          className={`w-full h-full flex items-center justify-center font-bold tracking-tight bg-gradient-to-tr from-cyan-500/15 to-blue-500/20 text-[#002b80] dark:text-cyan-400 ${text}`}
+          className={`w-full h-full flex items-center justify-center font-bold tracking-tight bg-gradient-to-tr from-cyan-500/15 to-blue-500/20 text-[#002b80] dark:text-cyan-400 ${fallbackTextClassName ?? text}`}
         >
           {initials ? (
             <span>{initials}</span>
@@ -97,7 +102,7 @@ export const Avatar: React.FC<AvatarProps> = ({
             fallbackIcon
           ) : (
             <User
-              size={iconSize}
+              size={fallbackIconSize ?? iconSize}
               className="text-slate-400 dark:text-slate-500"
             />
           )}

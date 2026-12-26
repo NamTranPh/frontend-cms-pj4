@@ -114,7 +114,7 @@ Tiến độ 25/12/2026: Dashboard và Người dùng đã bắt đầu triển 
 - ✅ Có loading, error/retry, empty và unavailable state cho từng vùng dữ liệu.
 - ✅ Có focus-visible, accessible name cho icon button và thao tác được bằng keyboard.
 - ✅ Animation hover/focus ngắn khoảng 150–220ms; tôn trọng `prefers-reduced-motion`.
-- Theme ripple đổi sáng/tối dùng View Transitions: theme mới được reveal từ nút theme bằng mép nước bất quy tắc trong 3000ms; theme cũ vẫn nguyên vẹn phía ngoài mép cho tới khi reveal đi qua. Toggle được tách khỏi snapshot toàn trang để cập nhật tức thì và nhận click liên tục khi ripple đang chạy. Không phủ lớp màu lên toàn màn hình trước khi đổi theme. Tôn trọng `prefers-reduced-motion`.
+- Theme ripple đổi sáng/tối dùng View Transitions: theme mới được reveal từ nút theme trong 3000ms; theme cũ vẫn nguyên vẹn phía ngoài mép cho tới khi reveal đi qua. Lần bấm mới ngắt transition đang chạy để cập nhật theme tiếp. Công tắc bắt sự kiện pointer ngay khi bấm, kể cả khi lớp chuyển cảnh còn hiện; không phủ lớp màu lên toàn màn hình trước khi đổi theme. Tôn trọng `prefers-reduced-motion`.
 - Chuyển tiếp loading dùng skeleton giữ kích thước; nội dung success fade + translateY tối đa 8px trong 300ms, stagger tối đa 55ms cho 6 item đầu. Không trì hoãn request/nội dung, không animate error/empty như success.
 - Tiến độ: `plan/plan_theme_ripple_data_loading_motion_26_12_2026.md`.
 - Theme ripple và data loading motion theo `plan/plan_theme_ripple_data_loading_motion_26_12_2026.md`; hiệu ứng không trì hoãn request/nội dung.

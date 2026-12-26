@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Camera, Trash2, Upload, X } from "lucide-react";
-import { useToast } from "../../../components/feedback";
+import { ConfirmDialog, useToast } from "../../../components/feedback";
 import { Avatar } from "../../../components/ui/Avatar";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
 
@@ -76,7 +76,7 @@ export const AvatarEditModal: React.FC<AvatarEditModalProps> = ({
 
   return (
     <>
-      {isOpen && !selectedFile && (
+      {isOpen && !selectedFile && !confirmDelete && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
           role="dialog"
@@ -98,13 +98,15 @@ export const AvatarEditModal: React.FC<AvatarEditModalProps> = ({
               </button>
             </div>
 
-            <div className="mt-5 flex flex-col items-center gap-4 text-center">
+            <div className="mt-5 flex flex-col items-center gap-5 text-center">
               <Avatar
                 src={currentAvatarUrl}
                 alt="Ảnh đại diện hiện tại"
-                size="2xl"
+                size="profile"
                 shape="circle"
-                className="h-28 w-28 border-2 border-cyan-400 text-3xl"
+                fallbackIconSize={52}
+                fallbackTextClassName="text-4xl"
+                className="border-2 border-cyan-400"
               />
               <input
                 ref={fileInputRef}
@@ -113,47 +115,24 @@ export const AvatarEditModal: React.FC<AvatarEditModalProps> = ({
                 className="sr-only"
                 onChange={chooseFile}
               />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400"
-              >
-                <Upload size={17} /> Chọn ảnh mới
-              </button>
-
-              {currentAvatarUrl && !confirmDelete && (
+              <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:gap-3">
                 <button
                   type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-rose-500 hover:bg-rose-500/10"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1765c1] px-4 py-2 text-sm font-bold text-white hover:bg-[#12529f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1765c1] dark:bg-[#00F0FF] dark:text-[#07111f] dark:hover:bg-cyan-300 dark:focus-visible:outline-[#00F0FF]"
                 >
-                  <Trash2 size={16} /> Gỡ ảnh đại diện
+                  <Upload size={17} /> Chọn ảnh mới
                 </button>
-              )}
-              {confirmDelete && (
-                <div className="w-full rounded-xl border border-rose-400/40 bg-rose-500/10 p-4">
-                  <p className="text-sm text-slate-700 dark:text-slate-200">
-                    Xóa ảnh đại diện hiện tại?
-                  </p>
-                  <div className="mt-3 flex justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="min-h-11 rounded-xl px-4 text-sm text-slate-600 dark:text-slate-300"
-                    >
-                      Giữ ảnh
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void deleteAvatar()}
-                      disabled={busy}
-                      className="min-h-11 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      {busy ? "Đang xóa..." : "Xóa ảnh"}
-                    </button>
-                  </div>
-                </div>
-              )}
+                {currentAvatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-500 hover:bg-rose-500/10"
+                  >
+                    <Trash2 size={16} /> Gỡ ảnh đại diện
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -171,6 +150,17 @@ export const AvatarEditModal: React.FC<AvatarEditModalProps> = ({
         outputHeight={512}
         title="Cắt và chỉnh ảnh đại diện"
         description="Di chuyển, thu phóng, xoay hoặc lật ảnh trước khi lưu."
+      />
+      <ConfirmDialog
+        isOpen={isOpen && confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => void deleteAvatar()}
+        title="Gỡ ảnh đại diện?"
+        description="Ảnh đại diện hiện tại sẽ được gỡ khỏi tài khoản của bạn."
+        confirmText="Gỡ ảnh"
+        cancelText="Hủy"
+        variant="danger"
+        isLoading={busy}
       />
     </>
   );
