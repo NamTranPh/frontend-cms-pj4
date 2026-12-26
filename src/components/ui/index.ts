@@ -1,5 +1,7 @@
 export * from './Button';
 export * from './Input';
+export * from './SearchInput';
+export * from './RefreshButton';
 export * from './ThemeToggle';
 export * from './Tooltip';
 export * from './Badge';

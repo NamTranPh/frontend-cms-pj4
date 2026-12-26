@@ -1,7 +1,7 @@
-import React from 'react';
-import { Calendar, Camera, CheckCircle2, Shield } from 'lucide-react';
-import { Avatar } from '../../../components/ui/Avatar';
-import type { AdminProfile } from '../types/profile.types';
+import React from "react";
+import { Calendar, Camera, CheckCircle2, Shield } from "lucide-react";
+import { Avatar } from "../../../components/ui/Avatar";
+import type { AdminProfile } from "../types/profile.types";
 
 interface ProfileSummaryCardProps {
   user: AdminProfile | null;
@@ -13,16 +13,15 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
   onEditAvatar,
 }) => {
   const formattedDate = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
+    ? new Date(user.createdAt).toLocaleDateString("vi-VN", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
       })
-    : 'Chưa có thông tin';
+    : "Chưa có thông tin";
 
   return (
     <div className="p-6 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center text-center">
-      {/* Avatar lớn kèm nút icon máy ảnh tinh gọn ở góc */}
       <div className="relative mb-3 group">
         <Avatar
           src={user?.profileUrl}
@@ -38,7 +37,6 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
           title="Đang hoạt động"
         />
 
-        {/* Nút icon Máy ảnh ở góc dưới bên phải avatar */}
         <button
           type="button"
           onClick={onEditAvatar}
@@ -49,26 +47,24 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         </button>
       </div>
 
-      {/* Tên Quản trị viên và Email ngay bên dưới avatar */}
       <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-        {user?.name || 'Administrator'}
+        {user?.name || "Administrator"}
       </h2>
       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-        {user?.email || 'admin@admin.vn'}
+        {user?.email || "admin@admin.vn"}
       </p>
 
       {/* Badges */}
       <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
         <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">
-          {user?.role || 'ADMIN'}
+          {user?.role || "ADMIN"}
         </span>
         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
           <CheckCircle2 size={12} />
-          {user?.accountStatus || 'ACTIVE'}
+          {statusLabel(user?.accountStatus, "Hoạt động")}
         </span>
       </div>
 
-      {/* Thông tin phụ */}
       <div className="w-full mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 text-left space-y-3 text-xs text-slate-600 dark:text-slate-400">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2">
@@ -92,3 +88,4 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
     </div>
   );
 };
+import { statusLabel } from "../../../utils/statusLabels";

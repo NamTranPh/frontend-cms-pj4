@@ -1,11 +1,11 @@
 import { fetchClient } from '../../../api/fetchClient';
-import type { AdminDashboardResult } from '../types/dashboard.types';
+import type { StatisticsResult } from '../types/dashboard.types';
 
 export const dashboardService = {
-  getDashboard(params: { fromDate?: string; toDate?: string } = {}): Promise<AdminDashboardResult> {
+  getStatistics(params: { fromDate?: string; toDate?: string } = {}): Promise<StatisticsResult> {
     const query = new URLSearchParams();
     if (params.fromDate) query.set('fromDate', params.fromDate);
     if (params.toDate) query.set('toDate', params.toDate);
-    return fetchClient<AdminDashboardResult>(`/admin/dashboard${query.size ? `?${query}` : ''}`);
+    return fetchClient<StatisticsResult>(`/admin/statistics${query.size ? `?${query}` : ''}`);
   },
 };

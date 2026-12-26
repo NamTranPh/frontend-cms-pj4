@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Plus, RefreshCw, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
@@ -176,7 +177,7 @@ export function EpisodeWorkspace({ movieId, movieTitle, expectedEpisodes }: Prop
   };
 
   return <section id="episodes" className="space-y-4 rounded-2xl border border-violet-500/25 bg-white dark:bg-[#111b30] p-5 text-slate-900 dark:text-slate-100">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900 dark:text-white">Tập phim và video</h2><p className="text-xs text-slate-500 dark:text-slate-400">Đã tạo {totalItems}{expectedEpisodes ? ` / ${expectedEpisodes}` : ''} tập. Lưu phim trước, sau đó thêm tập và tải video tại đây.</p></div><div className="flex gap-2"><Button type="button" variant="secondary" size="sm" onClick={() => void load()}><RefreshCw size={14} /> Làm mới</Button><Button type="button" variant="primary" size="sm" onClick={() => open()}><Plus size={14} /> Thêm tập</Button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900 dark:text-white">Tập phim và video</h2><p className="text-xs text-slate-500 dark:text-slate-400">Đã tạo {totalItems}{expectedEpisodes ? ` / ${expectedEpisodes}` : ''} tập. Lưu phim trước, sau đó thêm tập và tải video tại đây.</p></div><div className="flex gap-2"><Button type="button" variant="primary" size="sm" onClick={() => open()}><Plus size={14} /> Thêm tập</Button><RefreshButton onClick={() => void load()} /></div></div>
     {error && <div role="alert" className="rounded-lg border border-pink-500/30 bg-pink-500/10 p-3 text-sm text-pink-700 dark:text-pink-300">{error} <button type="button" onClick={() => void load()} className="underline">Thử lại</button></div>}
     {formOpen && <form onSubmit={save} className="space-y-3 rounded-xl border border-violet-500/30 bg-slate-50 p-4 dark:bg-[#0a1223]">
       <div className="flex justify-between"><h3 className="font-semibold text-violet-700 dark:text-violet-300">{editing ? `Sửa tập ${editing.episodeNumber}` : 'Tập mới'}</h3><button type="button" aria-label="Đóng form tập" disabled={upload.isUploading || upload.isTranscoding} onClick={() => setFormOpen(false)}><X size={17} /></button></div>

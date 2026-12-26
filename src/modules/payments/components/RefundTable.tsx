@@ -93,7 +93,7 @@ export const RefundTable: React.FC<RefundTableProps> = ({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
             {refunds.map((rf) => {
               const statusCfg = statusBadgeConfig[rf.status] || {
-                label: rf.status,
+                label: statusLabel(rf.status),
                 variant: 'default',
               };
               const canProcess =
@@ -208,3 +208,4 @@ export const RefundTable: React.FC<RefundTableProps> = ({
     </div>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

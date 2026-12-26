@@ -101,10 +101,10 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
               onChange={(e) => setStatus(e.target.value as VideoStatus | 'ALL')}
               options={[
                 { value: 'ALL', label: 'Tất cả trạng thái' },
-                { value: 'READY', label: 'Sẵn sàng phát (READY)' },
-                { value: 'PROCESSING', label: 'Đang xử lý (PROCESSING)' },
-                { value: 'DRAFT', label: 'Bản nháp (DRAFT)' },
-                { value: 'FAILED', label: 'Thất bại (FAILED)' },
+                { value: 'READY', label: 'Sẵn sàng phát' },
+                { value: 'PROCESSING', label: 'Đang xử lý' },
+                { value: 'DRAFT', label: 'Bản nháp' },
+                { value: 'FAILED', label: 'Thất bại' },
                 { value: 'PUBLISHED', label: 'Đã xuất bản' },
                 { value: 'REJECTED', label: 'Bị từ chối' },
                 { value: 'BANNED', label: 'Bị cấm' },

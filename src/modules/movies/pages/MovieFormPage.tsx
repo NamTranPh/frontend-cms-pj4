@@ -217,7 +217,7 @@ export const MovieFormPage: React.FC = () => {
           <span>
             Trạng thái video:{" "}
             <strong className="text-sky-700 dark:text-cyan-300">
-              {initialData.status}
+              {statusLabel(initialData.status)}
             </strong>
             <small className="mt-1 block text-slate-500 dark:text-slate-400">
               {initialData.movieType === "SERIES"
@@ -319,3 +319,4 @@ export const MovieFormPage: React.FC = () => {
     </div>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

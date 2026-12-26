@@ -97,7 +97,7 @@ export const ProcessRefundModal: React.FC<ProcessRefundModalProps> = ({
           <div className="space-y-1">
             <p className="font-semibold">Lưu ý nghiệp vụ quan trọng:</p>
             <p className="leading-relaxed">
-              Khi bấm xác nhận, hệ thống sẽ chuyển phiếu sang <b>COMPLETED</b> và{' '}
+              Khi bấm xác nhận, hệ thống sẽ chuyển phiếu sang <b>Đã hoàn tất</b> và{' '}
               <b>tự động thu hồi / trừ lùi số ngày VIP</b> tương ứng trong tài khoản khách hàng. Hãy chắc chắn bạn đã chuyển tiền thành công qua ngân hàng!
             </p>
           </div>

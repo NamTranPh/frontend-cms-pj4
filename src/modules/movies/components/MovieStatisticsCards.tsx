@@ -1,5 +1,4 @@
-import React from 'react';
-import { Film, CheckCircle2, Clock, AlertCircle, FileText, Eye, MessageSquare } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, Film } from 'lucide-react';
 import type { MovieItem } from '../types/movie.types';
 
 interface MovieStatisticsCardsProps {
@@ -8,118 +7,43 @@ interface MovieStatisticsCardsProps {
   loading?: boolean;
 }
 
-const formatNumber = (num: number): string => {
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
-  return String(num);
-};
+const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
 
-export const MovieStatisticsCards: React.FC<MovieStatisticsCardsProps> = ({
-  movies,
-  totalItems,
-  loading = false,
-}) => {
+export function MovieStatisticsCards({ movies, totalItems, loading = false }: MovieStatisticsCardsProps) {
   if (loading) {
-    return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[...Array(6)].map((_, i) => (
-          <div
-            key={i}
-            className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800/40 animate-pulse border border-slate-200 dark:border-slate-800"
-          />
-        ))}
-      </div>
-    );
+    return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Đang tải thống kê phim">
+      {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 dark:border-[#1e293b] dark:bg-[#131c2e]" />)}
+    </div>;
   }
 
-  // Đếm nhanh số lượng theo trạng thái từ danh sách phim hiện thời
-  const readyCount = movies.filter((m) => m.status === 'READY').length;
-  const processingCount = movies.filter((m) => m.status === 'PROCESSING').length;
-  const failedCount = movies.filter((m) => m.status === 'FAILED').length;
-  const draftCount = movies.filter((m) => m.status === 'DRAFT').length;
+  const readyCount = movies.filter((movie) => movie.status === 'READY').length;
+  const processingCount = movies.filter((movie) => movie.status === 'PROCESSING' || movie.status === 'FAILED').length;
+  const failedCount = movies.filter((movie) => movie.status === 'FAILED').length;
+  const totalViews = movies.reduce((sum, movie) => sum + (movie.viewCount ?? 0), 0);
 
-  const totalViews = movies.reduce((acc, m) => acc + (m.viewCount || 0), 0);
-  const totalComments = movies.reduce((acc, m) => acc + (m.commentCount || 0), 0);
+  const cards = [
+    { label: 'Phim phù hợp bộ lọc', value: formatNumber(totalItems), note: 'Tổng kết quả từ API', icon: Film, tone: 'cyan' },
+    { label: 'Sẵn sàng · trang này', value: formatNumber(readyCount), note: `Trong ${formatNumber(movies.length)} phim đang hiển thị`, icon: CheckCircle2, tone: 'emerald' },
+    { label: 'Đang xử lý / lỗi · trang này', value: formatNumber(processingCount), note: failedCount ? `${formatNumber(failedCount)} phim cần xử lý lại` : 'Không có phim lỗi trên trang', icon: AlertCircle, tone: failedCount ? 'rose' : 'amber' },
+    { label: 'Lượt xem · trang này', value: formatNumber(totalViews), note: `Cộng từ ${formatNumber(movies.length)} phim đang hiển thị`, icon: Eye, tone: 'blue' },
+  ] as const;
 
-  const stats = [
-    {
-      title: 'Phim phù hợp bộ lọc',
-      count: totalItems,
-      icon: Film,
-      color: 'text-cyan-500',
-      bg: 'bg-cyan-500/10 border-cyan-500/20',
-    },
-    {
-      title: 'Sẵn sàng · trang này',
-      count: readyCount,
-      subText: `${movies.length > 0 ? Math.round((readyCount / movies.length) * 100) : 0}% danh sách`,
-      icon: CheckCircle2,
-      color: 'text-emerald-500',
-      bg: 'bg-emerald-500/10 border-emerald-500/20',
-    },
-    {
-      title: 'Lượt xem · trang này',
-      count: formatNumber(totalViews),
-      subText: 'Toàn bộ trang hiện tại',
-      icon: Eye,
-      color: 'text-cyan-400',
-      bg: 'bg-cyan-500/10 border-cyan-500/20',
-    },
-    {
-      title: 'Bình luận · trang này',
-      count: formatNumber(totalComments),
-      subText: 'Phản hồi khán giả',
-      icon: MessageSquare,
-      color: 'text-purple-400',
-      bg: 'bg-purple-500/10 border-purple-500/20',
-    },
-    {
-      title: 'Xử lý / lỗi · trang này',
-      count: processingCount + failedCount,
-      subText: failedCount > 0 ? `${failedCount} lỗi transcode` : 'Bình thường',
-      icon: failedCount > 0 ? AlertCircle : Clock,
-      color: failedCount > 0 ? 'text-rose-500' : 'text-amber-500',
-      bg: failedCount > 0 ? 'bg-rose-500/10 border-rose-500/20' : 'bg-amber-500/10 border-amber-500/20',
-    },
-    {
-      title: 'Bản nháp · trang này',
-      count: draftCount,
-      subText: 'Chưa xuất bản',
-      icon: FileText,
-      color: 'text-slate-400',
-      bg: 'bg-slate-500/10 border-slate-500/20',
-    },
-  ];
+  const tones = {
+    cyan: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20 dark:text-cyan-300',
+    emerald: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-300',
+    amber: 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300',
+    rose: 'bg-rose-500/10 text-rose-700 border-rose-500/20 dark:text-rose-300',
+    blue: 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-300',
+  };
 
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-      {stats.map((s, idx) => {
-        const Icon = s.icon;
-        return (
-          <div
-            key={idx}
-            className="p-3.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex items-center justify-between"
-          >
-            <div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                {s.title}
-              </p>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                {s.count}
-              </h3>
-              {s.subText && (
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
-                  {s.subText}
-                </p>
-              )}
-            </div>
-            <div className={`p-2 rounded-lg border ${s.bg} shrink-0`}>
-              <Icon className={`w-4 h-4 ${s.color}`} />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
+  return <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Thống kê phim">
+    {cards.map(({ label, value, note, icon: Icon, tone }) => <article key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 dark:border-[#1e293b] dark:bg-[#131c2e] dark:hover:border-slate-700 sm:p-5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl border ${tones[tone]}`}><Icon size={17} aria-hidden="true" /></span>
+        <p className="truncate text-sm font-medium text-slate-600 dark:text-slate-300">{label}</p>
+      </div>
+      <p className="mt-4 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</p>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{note}</p>
+    </article>)}
+  </section>;
+}

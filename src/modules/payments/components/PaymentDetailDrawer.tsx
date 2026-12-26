@@ -17,6 +17,7 @@ import type {
   RefundStatus,
 } from '../types/payment.types';
 import { formatCurrency, formatDate } from '../../../utils/formatters';
+import { statusLabel } from '../../../utils/statusLabels';
 
 interface PaymentDetailDrawerProps {
   isOpen: boolean;
@@ -98,7 +99,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 dot
                 size="md"
               >
-                {statusBadgeConfig[detail.status]?.label || detail.status}
+                {statusBadgeConfig[detail.status]?.label || statusLabel(detail.status)}
               </Badge>
               {detail.refundedAmount && detail.refundedAmount > 0 ? (
                 <div className="text-xs font-semibold text-rose-500 mt-2">

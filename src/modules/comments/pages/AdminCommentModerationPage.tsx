@@ -1,4 +1,3 @@
-import { MessageSquare } from 'lucide-react';
 import { CommentModerationList } from '../components/CommentModerationList';
 
 export function AdminCommentModerationPage() {

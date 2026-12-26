@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, RefreshCw, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { adminPlanService } from '../services/adminPlanService';
 import type {
   MembershipPlan,
@@ -10,6 +11,7 @@ import { PlanTable } from '../components/PlanTable';
 import { PlanFormModal } from '../components/PlanFormModal';
 import { PlanPreviewModal } from '../components/PlanPreviewModal';
 import { Button } from '../../../components/ui/Button';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
@@ -158,17 +160,6 @@ export const AdminPlanPage: React.FC = () => {
 
         <div className="flex items-center gap-2.5">
           <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchPlans}
-            disabled={isLoading}
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-            Làm mới
-          </Button>
-
-          <Button
             variant="primary"
             size="sm"
             onClick={handleOpenCreate}
@@ -177,22 +168,18 @@ export const AdminPlanPage: React.FC = () => {
             <Plus size={16} />
             Tạo gói VIP
           </Button>
+          <RefreshButton onClick={fetchPlans} loading={isLoading} />
         </div>
       </div>
 
       {/* Thanh tìm kiếm & Bộ lọc */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="relative flex-1 max-w-md">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="text"
+        <div className="min-w-0 flex-1 max-w-md">
+          <SearchInput
             placeholder="Tìm kiếm gói VIP theo tên..."
+            aria-label="Tìm gói VIP"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#002b80] dark:focus:border-cyan-400 transition-colors"
+            onChange={setSearch}
           />
         </div>
 

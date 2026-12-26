@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { useNavigate } from "react-router-dom";
 import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
@@ -233,15 +234,15 @@ export const AdminMoviePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* 1. Header Trang Quản Trị Phim */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            Quản Lý Phim
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-[28px]">
+            Quản lý phim
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý kho phim của hệ thống,
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            Theo dõi kho phim, trạng thái phát hành và video.
           </p>
         </div>
 
@@ -255,16 +256,7 @@ export const AdminMoviePage: React.FC = () => {
             <Plus size={16} />
             Thêm phim mới
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchMovies}
-            disabled={isLoading}
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
-            Làm mới
-          </Button>
+          <RefreshButton onClick={fetchMovies} loading={isLoading} />
         </div>
       </div>
 

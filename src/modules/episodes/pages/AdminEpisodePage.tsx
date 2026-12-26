@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, ArrowLeft, RefreshCw, Layers } from 'lucide-react';
+import { Plus, ArrowLeft, Layers } from 'lucide-react';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
@@ -256,17 +257,6 @@ export const AdminEpisodePage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Button
             type="button"
-            variant="ghost"
-            onClick={fetchEpisodes}
-            disabled={isLoading || !selectedMovieId}
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
-            Làm mới
-          </Button>
-
-          <Button
-            type="button"
             variant="primary"
             onClick={openCreateDrawer}
             disabled={!selectedMovieId}
@@ -275,6 +265,7 @@ export const AdminEpisodePage: React.FC = () => {
             <Plus size={16} />
             Thêm tập mới
           </Button>
+          <RefreshButton onClick={fetchEpisodes} loading={isLoading} disabled={!selectedMovieId} />
         </div>
       </div>
 

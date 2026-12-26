@@ -1,10 +1,13 @@
-import { Mail, MapPin, Phone, Save, Shield, User } from 'lucide-react';
-import React, { useState } from 'react';
-import { useToast } from '../../../components/feedback';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import type { AdminProfile, UpdateProfileRequest } from '../types/profile.types';
-import { getErrorPresentation } from '../../../api/errorMessages';
+import { Mail, MapPin, Phone, Save, Shield, User } from "lucide-react";
+import React, { useState } from "react";
+import { useToast } from "../../../components/feedback";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import type {
+  AdminProfile,
+  UpdateProfileRequest,
+} from "../types/profile.types";
+import { getErrorPresentation } from "../../../api/errorMessages";
 
 interface GeneralProfileTabProps {
   user: AdminProfile | null;
@@ -16,9 +19,9 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
   onUpdate,
 }) => {
   const toast = useToast();
-  const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [address, setAddress] = useState(user?.address || '');
+  const [name, setName] = useState(user?.name || "");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [address, setAddress] = useState(user?.address || "");
   const [isSaving, setIsSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -26,7 +29,7 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
     e.preventDefault();
     setFieldErrors({});
     if (!name.trim()) {
-      toast.warning('Họ và tên không được để trống', 'Cảnh báo');
+      toast.warning("Họ và tên không được để trống", "Cảnh báo");
       return;
     }
 
@@ -37,11 +40,14 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
         phone: phone.trim() || undefined,
         address: address.trim() || undefined,
       });
-      toast.success('Cập nhật thông tin quản trị viên thành công!', 'Thành công');
+      toast.success(
+        "Cập nhật thông tin quản trị viên thành công!",
+        "Thành công",
+      );
     } catch (err: unknown) {
       const presentation = getErrorPresentation(err);
       setFieldErrors(presentation.fields);
-      if (presentation.message) toast.error(presentation.message, 'Lỗi');
+      if (presentation.message) toast.error(presentation.message, "Lỗi");
     } finally {
       setIsSaving(false);
     }
@@ -69,7 +75,7 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
           <Input
             label="Địa chỉ Email"
             type="email"
-            value={user?.email || 'admin@admin.vn'}
+            value={user?.email || "admin@admin.vn"}
             disabled
             leftIcon={<Mail size={16} />}
           />
@@ -87,7 +93,7 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
 
           <Input
             label="Vai trò hệ thống"
-            value="Quản trị viên cấp cao (ADMIN)"
+            value="Quản trị viên"
             disabled
             leftIcon={<Shield size={16} />}
           />
@@ -111,7 +117,7 @@ export const GeneralProfileTab: React.FC<GeneralProfileTabProps> = ({
             className="px-5 py-2.5 font-bold text-xs gap-2 cursor-pointer"
           >
             <Save size={16} />
-            <span>{isSaving ? 'Đang lưu...' : 'Lưu Thay Đổi'}</span>
+            <span>{isSaving ? "Đang lưu..." : "Lưu Thay Đổi"}</span>
           </Button>
         </div>
       </form>

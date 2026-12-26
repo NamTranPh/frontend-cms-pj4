@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getErrorPresentation } from '../../../api/errorMessages';
-import { Plus, Search, RefreshCw, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { adminActorService } from '../services/adminActorService';
 import type {
   ActorItem,
@@ -11,6 +12,7 @@ import { ActorTable } from '../components/ActorTable';
 import { ActorFormModal } from '../components/ActorFormModal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback/useToast';
@@ -119,17 +121,6 @@ export const AdminActorPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <Button
-            variant="secondary"
-            size="sm"
-            onClick={loadActors}
-            className="gap-1.5"
-            title="Làm mới"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Làm mới</span>
-          </Button>
-
-          <Button
             variant="primary"
             size="sm"
             onClick={() => {
@@ -141,21 +132,21 @@ export const AdminActorPage: React.FC = () => {
             <Plus className="w-4 h-4" />
             <span>Thêm diễn viên</span>
           </Button>
+          <RefreshButton onClick={loadActors} />
         </div>
       </div>
 
       {/* Bộ Lọc Tìm Kiếm */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[220px]">
-          <Input
-            type="text"
+          <SearchInput
             placeholder="Tìm theo tên diễn viên, tên gốc..."
+            aria-label="Tìm diễn viên"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            onChange={(value) => {
+              setSearch(value);
               setPage(1);
             }}
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
           />
         </div>
 

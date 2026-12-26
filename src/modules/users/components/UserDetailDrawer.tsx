@@ -142,7 +142,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
             </Badge>
 
             <Badge variant={user.isBanned ? 'danger' : 'success'} size="sm" dot>
-              <span>{user.isBanned ? 'BANNED' : user.accountStatus || 'ACTIVE'}</span>
+              <span>{user.isBanned ? 'Đã khóa' : statusLabel(user.accountStatus, 'Hoạt động')}</span>
             </Badge>
 
             {user.isVip ? (
@@ -256,3 +256,4 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
     </Drawer>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

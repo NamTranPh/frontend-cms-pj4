@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Users, RefreshCw } from "lucide-react";
+import { UserPageHeading } from "../components/UserPageHeading";
+import { UserOverview } from "../components/UserOverview";
 import { adminUserService } from "../services/adminUserService";
 import type { AdminUser } from "../types/user.types";
 import { UserTable } from "../components/UserTable";
 import { UserFilterBar } from "../components/UserFilterBar";
 import { UserDetailDrawer } from "../components/UserDetailDrawer";
 import { Pagination } from "../../../components/ui/Pagination";
-import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
 import { useProfile } from "../../profile/hooks/useProfile";
@@ -195,39 +195,13 @@ export const AdminUserPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header Trang Quản Trị Người Dùng */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Quản Lý Người Dùng
-            </h1>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Danh sách tài khoản, thông tin hội viên và quản trị hệ thống.
-          </p>
-        </div>
-
-        {/* Nút Làm mới */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {totalItems} tài khoản
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={fetchUsers}
-            disabled={isLoading}
-            className="flex items-center gap-1.5"
-            title="Tải lại danh sách"
-          >
-            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
-            <span>Làm mới</span>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-5 sm:space-y-6">
+      <UserPageHeading
+        totalItems={totalItems}
+        loading={isLoading}
+        onRefresh={fetchUsers}
+      />
+      <UserOverview users={users} totalItems={totalItems} loading={isLoading} />
 
       {/* 2. Thanh lọc & Tìm kiếm */}
       <UserFilterBar
@@ -242,7 +216,7 @@ export const AdminUserPage: React.FC = () => {
       />
 
       {/* 3. Bảng Dữ Liệu Người Dùng */}
-      <div className="space-y-4">
+      <section aria-label="Danh sách tài khoản" className="space-y-4">
         <UserTable
           users={users}
           isLoading={isLoading}
@@ -260,7 +234,7 @@ export const AdminUserPage: React.FC = () => {
           onPageChange={setPage}
           onLimitChange={setLimit}
         />
-      </div>
+      </section>
 
       {/* 5. Drawer Xem Chi Tiết Người Dùng */}
       <UserDetailDrawer

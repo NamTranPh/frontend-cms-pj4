@@ -6,6 +6,7 @@ import {
   Trash2,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../components/feedback";
 import { Button } from "../../../components/ui/Button";
 import { Pagination } from "../../../components/ui/Pagination";
@@ -89,15 +90,7 @@ export const SessionsTab: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={fetchSessions}
-            disabled={isLoading}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
-            title="Làm mới"
-          >
-            <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
-          </button>
+          <RefreshButton onClick={fetchSessions} loading={isLoading} />
 
           <Button
             type="button"

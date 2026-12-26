@@ -1,4 +1,4 @@
-export interface AdminDashboardResult {
+export interface StatisticsResult {
   users: number;
   movies: number;
   episodes: number;

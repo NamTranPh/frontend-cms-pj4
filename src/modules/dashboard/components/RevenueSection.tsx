@@ -15,7 +15,7 @@ export function RevenueSection({ stats, loading, error, onRetry }: {
   error: string;
   onRetry: () => void;
 }) {
-  return <DashboardSection title="Doanh thu" detail="Giao dịch trong khoảng ngày đã chọn" className="xl:col-span-7" action={<Link to={ROUTES.ADMIN.PAYMENTS} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-700 hover:underline dark:text-sky-300">Lịch sử giao dịch <ArrowUpRight size={14} /></Link>}>
+  return <DashboardSection title="Doanh thu" detail="Giao dịch trong khoảng ngày đã chọn" action={<Link to={ROUTES.ADMIN.PAYMENTS} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-700 hover:underline dark:text-sky-300">Lịch sử giao dịch <ArrowUpRight size={14} /></Link>}>
     <SectionState loading={loading} error={error} onRetry={onRetry}>{stats ? <>
       <div className="grid grid-cols-3 gap-3 border-b border-[var(--cms-border)] pb-4">
         <Metric label="Doanh thu gộp" value={stats.grossRevenue} />

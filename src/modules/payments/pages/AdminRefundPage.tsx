@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Search,
-  RefreshCw,
   X,
 } from 'lucide-react';
 import { adminPaymentService } from '../services/adminPaymentService';
@@ -15,7 +13,9 @@ import {
   ProcessRefundModal,
 } from '../components';
 import { Button } from '../../../components/ui/Button';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Input } from '../../../components/ui/Input';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { Select } from '../../../components/ui/Select';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
@@ -122,30 +122,21 @@ export const AdminRefundPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={loadRefunds}
-            className="gap-1.5"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Làm mới</span>
-          </Button>
+          <RefreshButton onClick={loadRefunds} />
         </div>
       </div>
 
       {/* Thanh Tìm Kiếm & Bộ Lọc Tiêu Chí */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[200px]">
-          <Input
-            type="text"
+          <SearchInput
             placeholder="Tìm theo mã phiếu, mã đơn, lý do..."
+            aria-label="Tìm phiếu hoàn tiền"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            onChange={(value) => {
+              setSearch(value);
               setPage(1);
             }}
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
           />
         </div>
 
@@ -158,11 +149,11 @@ export const AdminRefundPage: React.FC = () => {
             }}
             options={[
               { value: 'ALL', label: 'Tất cả trạng thái' },
-              { value: 'REQUESTED', label: 'Chờ xử lý (REQUESTED)' },
-              { value: 'PROCESSING', label: 'Đang xử lý (PROCESSING)' },
-              { value: 'COMPLETED', label: 'Đã hoàn tất (COMPLETED)' },
-              { value: 'CANCELLED', label: 'Đã hủy (CANCELLED)' },
-              { value: 'REJECTED', label: 'Bị từ chối (REJECTED)' },
+              { value: 'REQUESTED', label: 'Chờ xử lý' },
+              { value: 'PROCESSING', label: 'Đang xử lý' },
+              { value: 'COMPLETED', label: 'Đã hoàn tất' },
+              { value: 'CANCELLED', label: 'Đã hủy' },
+              { value: 'REJECTED', label: 'Bị từ chối' },
             ]}
           />
         </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, RefreshCw } from "lucide-react";
+import { CalendarDays } from "lucide-react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { adminPaymentService } from "../../payments/services/adminPaymentService";
 import type { AdminPaymentStatistics } from "../../payments/types/payment.types";
@@ -7,19 +8,21 @@ import { adminUserService } from "../../users/services/adminUserService";
 import type { AdminUser } from "../../users/types/user.types";
 import { DashboardMetrics } from "../components/DashboardMetrics";
 import { DashboardDateRangePicker } from "../components/DashboardDateRangePicker";
-import { OperationsSection } from "../components/OperationsSection";
 import { RecentUsersSection } from "../components/RecentUsersSection";
 import { RevenueSection } from "../components/RevenueSection";
 import { ViewsSection } from "../components/ViewsSection";
+import { ContentStatusSection } from "../components/ContentStatusSection";
+import { RecentReportsSection } from "../components/RecentReportsSection";
+import { TopMoviesSection } from "../components/TopMoviesSection";
 import { dashboardService } from "../services/dashboardService";
-import type { AdminDashboardResult } from "../types/dashboard.types";
+import type { StatisticsResult } from "../types/dashboard.types";
 
 type DateRange = { fromDate?: string; toDate?: string };
 
 export const DashboardPage = () => {
   const { profile } = useProfile();
   const [applied, setApplied] = useState<DateRange>({});
-  const [summary, setSummary] = useState<AdminDashboardResult | null>(null);
+  const [summary, setSummary] = useState<StatisticsResult | null>(null);
   const [payments, setPayments] = useState<AdminPaymentStatistics | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -28,7 +31,6 @@ export const DashboardPage = () => {
   const [summaryError, setSummaryError] = useState("");
   const [paymentsError, setPaymentsError] = useState("");
   const [usersError, setUsersError] = useState("");
-  const [dateError, setDateError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const todayLabel = new Intl.DateTimeFormat("vi-VN", {
     weekday: "long",
@@ -41,7 +43,7 @@ export const DashboardPage = () => {
     setSummaryLoading(true);
     setSummaryError("");
     try {
-      setSummary(await dashboardService.getDashboard(applied));
+      setSummary(await dashboardService.getStatistics(applied));
     } catch (error) {
       setSummaryError(
         error instanceof Error
@@ -82,7 +84,7 @@ export const DashboardPage = () => {
       setUsers(
         [...(result.items || [])]
           .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-          .slice(0, 5),
+          .slice(0, 30),
       );
     } catch (error) {
       setUsersError(
@@ -106,8 +108,8 @@ export const DashboardPage = () => {
   }, [loadUsers]);
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-col gap-4 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="space-y-6">
+      <div className="hidden lg:flex lg:flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
             Chào mừng{" "}
@@ -125,34 +127,20 @@ export const DashboardPage = () => {
             {todayLabel}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <DashboardDateRangePicker
             value={applied}
             onChange={(range) => {
-              setDateError("");
               setApplied(range);
             }}
           />
-          <button
-            type="button"
-            onClick={() => setRefreshKey((value) => value + 1)}
-            title="Làm mới"
-            aria-label="Làm mới dashboard"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:border-violet-500 hover:bg-violet-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-violet-950/30"
-          >
-            <RefreshCw size={16} />
-          </button>
+          <RefreshButton onClick={() => setRefreshKey((value) => value + 1)} aria-label="Làm mới dashboard" />
         </div>
-      </header>
-      {dateError && (
-        <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
-          {dateError}
-        </p>
-      )}
+      </div>
       {summaryError && (
         <p
           role="alert"
-          className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+          className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200 hover:cursor-pointer"
         >
           {summaryError}
           <button
@@ -160,28 +148,32 @@ export const DashboardPage = () => {
             onClick={() => void loadSummary()}
             className="ml-2 underline"
           >
-            Tải lại tổng quan
+            Tải lại trang
           </button>
         </p>
       )}
 
       <DashboardMetrics data={summary} loading={summaryLoading} />
-      <div className="grid min-w-0 gap-4 xl:grid-cols-12">
-        <RevenueSection
-          stats={payments}
-          loading={paymentsLoading}
-          error={paymentsError}
-          onRetry={() => void loadPayments()}
-        />
+      <div id="views" className="grid min-w-0 scroll-mt-24 gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <ViewsSection data={summary} loading={summaryLoading} />
+        <ContentStatusSection />
+      </div>
+      <TopMoviesSection />
+      <RevenueSection
+        stats={payments}
+        loading={paymentsLoading}
+        error={paymentsError}
+        onRetry={() => void loadPayments()}
+      />
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <RecentUsersSection
           users={users}
           loading={usersLoading}
           error={usersError}
           onRetry={() => void loadUsers()}
         />
-        <OperationsSection data={summary} loading={summaryLoading} />
+        <RecentReportsSection />
       </div>
-    </main>
+    </div>
   );
 };

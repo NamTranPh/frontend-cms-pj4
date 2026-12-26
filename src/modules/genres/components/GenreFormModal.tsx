@@ -238,7 +238,7 @@ export const GenreFormModal: React.FC<GenreFormModalProps> = ({
                   className="accent-[#002b80] dark:accent-cyan-500 cursor-pointer"
                 />
                 <span className="text-xs text-slate-800 dark:text-slate-200 font-medium">
-                  Hoạt động (ACTIVE)
+                  Hoạt động
                 </span>
               </label>
 
@@ -252,7 +252,7 @@ export const GenreFormModal: React.FC<GenreFormModalProps> = ({
                   className="accent-[#002b80] dark:accent-cyan-500 cursor-pointer"
                 />
                 <span className="text-xs text-slate-800 dark:text-slate-200 font-medium">
-                  Ngừng hoạt động (INACTIVE)
+                  Ngừng hoạt động
                 </span>
               </label>
             </div>

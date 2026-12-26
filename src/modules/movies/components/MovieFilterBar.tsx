@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Search, SlidersHorizontal, RotateCcw, X, Tag, ShieldAlert } from 'lucide-react';
+import { SlidersHorizontal, RotateCcw, X, Tag, ShieldAlert } from 'lucide-react';
 import type { GenreItem } from '../../genres/types/genre.types';
 import type { MovieType, VideoStatus, AgeRating, MovieFilterParams } from '../types/movie.types';
 import { Button } from '../../../components/ui/Button';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { MovieFilterModal, type MovieFilterValues } from './MovieFilterModal';
 
 export interface MovieFilterBarProps {
@@ -65,32 +66,29 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--cms-border)] bg-white dark:bg-[#111b30] p-4 shadow-[0_12px_28px_rgba(31,76,140,.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,.14)]">
-      {/* Hàng 1: Ô tìm kiếm chính & Nút mở Modal Bộ lọc */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* Ô Tìm Kiếm */}
-        <div className="relative flex-1">
-          <Search
-            size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-          />
-          <input
-            type="text"
+    <div className="space-y-3 rounded-2xl border border-[var(--cms-border)] bg-white p-4 shadow-sm dark:bg-[#111b30] sm:p-5">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+          <SearchInput
             placeholder="Tìm theo tên phim tiếng Việt, tên gốc tiếng Anh..."
+            aria-label="Tìm phim"
             value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#314264] bg-slate-50 dark:bg-[#0a1223] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-colors"
+            onChange={onSearchChange}
           />
+          </div>
+          <div className="flex shrink-0 gap-2" role="group" aria-label="Loại phim">
+            {([['ALL', 'Tất cả'], ['SINGLE', 'Phim lẻ'], ['SERIES', 'Phim bộ']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => onTypeFilterChange(value)} aria-pressed={typeFilter === value} className={`min-h-10 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500 ${typeFilter === value ? 'border-cyan-400 bg-cyan-400/15 text-sky-700 dark:text-cyan-300' : 'border-slate-300 text-slate-600 hover:border-violet-400 dark:border-[#314264] dark:text-slate-300'}`}>{label}</button>)}
+          </div>
         </div>
 
-        {/* Nút Mở Modal Bộ Lọc & Nút Đặt Lại */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
             variant={activeFilterCount > 0 ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setIsFilterModalOpen(true)}
-            className="gap-2 h-9 text-xs"
+            className="h-10 gap-2 text-xs"
           >
             <SlidersHorizontal size={14} />
             <span>Bộ lọc nâng cao</span>
@@ -117,9 +115,6 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Loại phim">
-        {([['ALL', 'Tất cả'], ['SINGLE', 'Phim lẻ'], ['SERIES', 'Phim bộ']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => onTypeFilterChange(value)} aria-pressed={typeFilter === value} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${typeFilter === value ? 'border-cyan-400 bg-cyan-400/15 text-sky-700 dark:text-cyan-300' : 'border-slate-300 dark:border-[#314264] text-slate-600 dark:text-slate-300 hover:border-violet-400'}`}>{label}</button>)}
-      </div>
       {/* Hàng 2: Các tag chip thể hiện tiêu chí đang lọc (Nếu có) */}
       {activeFilterCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
@@ -128,7 +123,7 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
           {/* Tag Trạng thái */}
           {statusFilter !== 'ALL' && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
-              <span>Trạng thái: {statusFilter}</span>
+              <span>Trạng thái: {statusLabel(statusFilter)}</span>
               <button
                 type="button"
                 onClick={() => onStatusFilterChange('ALL')}
@@ -191,3 +186,4 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
     </div>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

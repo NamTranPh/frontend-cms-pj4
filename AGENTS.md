@@ -166,15 +166,17 @@ src/
 
 ## 5. Thiết kế UI/UX & Hệ màu Dashboard Quản trị
 
+Quy chuẩn màu, typography, layout và responsive chuẩn nằm trong DESIGN.md. Nếu nội dung dưới đây khác DESIGN.md, dùng DESIGN.md làm nguồn thiết kế duy nhất.
+
 Tuân thủ nguyên tắc: **Giao diện hài hòa, thân thiện, dễ nhìn, không quá tối và không quá sáng**.
 
-### 5.1. Bảng màu chuẩn cho CMS (Đồng bộ theo COLOR_PALETTE.md)
+### 5.1. Áp dụng Design System
 
 - **Nền chính (Workspace Background):** `bg-[#090d16]` hoặc `bg-slate-950` (#020617) ở Dark Mode; `#f8fafc` ở Light Mode (`bg-[#f8fafc] dark:bg-[#090d16]`).
   - ❌ **Tránh:** Màu đen tuyệt đối `#000000` (làm mất độ phân cấp giữa Sidebar, Header và Bảng dữ liệu).
   - ❌ **Tránh:** Nền trắng toát `#ffffff` (gây chói lóa mắt khi quản trị viên làm việc liên tục nhiều giờ).
 - **Khung chứa Bảng & Thẻ thống kê (Cards & Tables):** `bg-white dark:bg-[#131c2e]` kết hợp viền mờ `border-slate-200 dark:border-[#1e293b]`.
-- **Màu chữ chuẩn hóa (Đa Giao diện Sáng / Tối theo COLOR_PALETTE.md):**
+- **Màu chữ chuẩn hóa theo `DESIGN.md`:**
   - **Tiêu đề (Headings):** `text-slate-900 dark:text-slate-100` (Sáng: `#0f172a`, Tối: `#f8fafc`).
   - **Nội dung chính & Bảng biểu (Body / Table Data):** `text-slate-700 dark:text-slate-300` (Sáng: `#334155`, Tối: `#cbd5e1` - chuẩn dịu mắt, tránh tương phản gắt).
   - **Nhãn Form (Labels):** `text-slate-600 dark:text-slate-400` (Sáng: `#475569`, Tối: `#94a3b8`).
@@ -389,6 +391,9 @@ Mọi dự án CMS phải có các UI Primitives chuẩn trong `src/components/u
    - Bắt buộc gắn `credentials: 'include'` để trao đổi HttpOnly Refresh Token Cookie.
    - Bắt mã lỗi `401 Unauthorized` $\rightarrow$ Tự động gọi endpoint `/auth/refresh-token` $\rightarrow$ Lưu `accessToken` mới và gửi lại request cũ.
    - Nếu refresh thất bại $\rightarrow$ Đăng xuất, xóa storage và chuyển hướng về trang đăng nhập.
+   - Khi API trả lỗi, tạo `ApiError` chứa `status` (HTTP status), `code`, `originalMessage` (message gốc từ backend) và `fieldErrors` (từ `errors`). Thuộc tính `message` là thông báo tiếng Việt dành cho giao diện.
+   - Khi không kết nối được backend, tạo `ApiError` với code nội bộ `network_error`.
+   - Với 401, chỉ thử refresh token theo cơ chế ở trên. Với 403, giữ nguyên `code` từ backend để phân biệt thiếu quyền và tài khoản bị khóa.
 
 ---
 
@@ -413,8 +418,15 @@ export interface ApiResponse<T> {
 }
 ```
 
-- Mọi hàm trong `service` phải unwrap dữ liệu và trả về kiểu dữ liệu đích (`Promise<T>` hoặc `Promise<ApiResponse<T>>`).
-- Xử lý mã lỗi chuẩn hóa theo `code` (ví dụ: `ADMIN_UNAUTHORIZED`, `MOVIE_NOT_FOUND`).
+- Backend trả `code` dạng `snake_case`, `message` tiếng Anh và `errors` theo trường. Ví dụ: `admin_unauthorized`, `movie_not_found`, `email_already_exists`.
+- Mọi hàm trong `service` unwrap dữ liệu thành công và trả về kiểu đích (`Promise<T>` hoặc `Promise<ApiResponse<T>>`). Khi thất bại, để `fetchClient` tạo và ném `ApiError`; không tự dịch lỗi rải rác trong service.
+
+### 19.1. Dịch và trình bày lỗi API
+
+- `errorMessages.ts` ánh xạ `code` sang thông báo tiếng Việt. Code chưa có bản dịch phải dùng câu tiếng Việt an toàn, không hiển thị nguyên văn thông báo tiếng Anh từ backend.
+- Form dùng `getErrorPresentation(err)` để lấy `fields` và `message`. Thứ tự chọn lỗi: `errors[field]` từ backend → mã nghiệp vụ gắn với trường (ví dụ `email_already_exists` → `email`) → thông báo chung.
+- Các màn không có form có thể đọc `err.message` từ `fetchClient` để nhận thông báo tiếng Việt.
+- Kiểm chứng khi thay đổi xử lý lỗi: `node --experimental-strip-types --test tests/apiError.test.mjs` và `npx.cmd tsc -b --pretty false`.
 
 ---
 
@@ -461,10 +473,14 @@ export interface ApiResponse<T> {
 
 ## 23. Xử lý Lỗi, Confirm Dialog & Thông báo Hệ thống
 
+Các mã trạng thái (ví dụ `ACTIVE`, `PENDING`, `READY`) chỉ dùng trong logic và API. Khi render giao diện phải dùng nhãn tiếng Việt thống nhất; `ACTIVE` là **Hoạt động**. Không đưa mã tiếng Anh vào badge, bộ lọc, drawer hay toast. Thông điệp văn bản do backend trả được xử lý theo quy ước lỗi tại mục 19.
+
 1. **Xác nhận Hành động Nguy hiểm:** Các thao tác Xóa phim, Khóa tài khoản, Hủy gói bắt buộc phải qua `ConfirmDialog` (nút xác nhận màu đỏ `variant="danger"`).
-2. **Toast Thông báo Rõ Ràng:** Hiển thị Toast thông báo ở góc trên bên phải màn hình:
-   - Thành công: Màu xanh ngọc `emerald-500`.
-   - Thất bại: Màu đỏ hoa hồng `rose-500` kèm nội dung lỗi cụ thể từ Backend.
+2. **Hiển thị lỗi không trùng lặp:**
+   - Lỗi gắn với trường nhập hiển thị dưới ô tương ứng.
+   - Lỗi không thuộc trường nào hiển thị bằng toast hoặc khối thông báo.
+   - Form dùng `getErrorPresentation(err)`; không hiện thêm toast cho cùng lỗi đã hiển thị dưới ô.
+   - Nội dung hiển thị cho người dùng phải là tiếng Việt; không lấy trực tiếp `originalMessage` của backend để hiển thị.
 
 ---
 
@@ -508,7 +524,7 @@ Trước khi hoàn thành bất kỳ chức năng CMS nào, phải xác nhận:
 - [ ] Không có cảnh báo linter (`oxlint` hoặc `tsc -b`) và không còn kiểu `any`?
 - [ ] Đã thêm entry mới vào `AGENTS_HISTORY.md` cho thay đổi vừa thực hiện chưa?
 - [ ] Đã tạo/cập nhật file `plan/plan_<tên_feature>_<ngày>_<tháng>_<năm>.md` theo `plan/PLAN_TEMPLATE.md` chưa?
-- [ ] Nếu thay đổi màu/token, đã đồng bộ `COLOR_PALETTE.md` chưa?
+- [ ] Nếu thay đổi màu/token, đã đồng bộ `DESIGN.md` và `src/index.css` chưa?
 
 ---
 
@@ -607,7 +623,7 @@ Mọi thay đổi mã nguồn phải đi kèm tài liệu theo dõi để ngư�
 - **Code xong** → bắt buộc:
   - Thêm entry mới vào `AGENTS_HISTORY.md`.
   - Đánh dấu plan tương ứng là `COMPLETED`.
-  - Cập nhật `COLOR_PALETTE.md` nếu có thay đổi màu/token.
+  - Cập nhật token trong `DESIGN.md` và `src/index.css` nếu đổi màu/token.
   - Cập nhật chính `AGENTS.md` nếu thay đổi cấu trúc thư mục, quy ước đặt tên hoặc design tokens.
 
 **Không được coi feature là hoàn thành nếu chưa cập nhật đầy đủ `AGENTS_HISTORY.md` và file `plan/` tương ứng.**

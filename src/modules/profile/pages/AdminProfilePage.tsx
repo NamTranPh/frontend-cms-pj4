@@ -1,4 +1,4 @@
-import { KeyRound, Laptop } from 'lucide-react';
+import { KeyRound, Laptop, User } from 'lucide-react';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../components/feedback';

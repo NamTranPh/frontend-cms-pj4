@@ -19,6 +19,7 @@ import {
 import { Badge } from '../../../components/ui/Badge';
 import { Avatar } from '../../../components/ui/Avatar';
 import type { AdminUser } from '../types/user.types';
+import { statusLabel } from '../../../utils/statusLabels';
 
 export interface UserTableProps {
   users: AdminUser[];
@@ -105,7 +106,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                     size="sm"
                   >
                     <Shield size={11} />
-                    <span>{user.role}</span>
+                    <span>{user.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'}</span>
                   </Badge>
                 </TableCell>
 
@@ -118,7 +119,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                     </Badge>
                   ) : (
                     <span className="text-xs text-slate-400 dark:text-slate-500">
-                      Free
+                      Miễn phí
                     </span>
                   )}
                 </TableCell>
@@ -130,7 +131,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                     size="sm"
                     dot
                   >
-                    <span>{user.isBanned ? 'BANNED' : user.accountStatus || 'ACTIVE'}</span>
+                    <span>{user.isBanned ? 'Đã khóa' : statusLabel(user.accountStatus, 'Hoạt động')}</span>
                   </Badge>
                 </TableCell>
 
@@ -150,6 +151,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                       onClick={() => onViewDetail(user)}
                       className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       title="Xem chi tiết"
+                      aria-label={`Xem chi tiết ${user.name || user.email}`}
                     >
                       <Eye size={16} />
                     </button>
@@ -165,6 +167,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                             : 'text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10'
                         }`}
                         title={user.isBanned ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
+                        aria-label={`${user.isBanned ? 'Mở khóa' : 'Khóa'} tài khoản ${user.name || user.email}`}
                       >
                         {user.isBanned ? <Unlock size={16} /> : <Lock size={16} />}
                       </button>

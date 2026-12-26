@@ -1,7 +1,6 @@
+import { statusLabel } from '../../../utils/statusLabels';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Search,
-  RefreshCw,
   X,
 } from 'lucide-react';
 import { adminPaymentService } from '../services/adminPaymentService';
@@ -19,7 +18,9 @@ import {
   CreateRefundModal,
 } from '../components';
 import { Button } from '../../../components/ui/Button';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Input } from '../../../components/ui/Input';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { Select } from '../../../components/ui/Select';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
@@ -125,7 +126,7 @@ export const AdminPaymentPage: React.FC = () => {
     try {
       const updated = await adminPaymentService.syncPaymentStatus(order.id);
       toast.success(
-        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${updated.status}]`
+        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${statusLabel(updated.status)}]`
       );
       loadOrders();
       loadStatistics();
@@ -190,18 +191,12 @@ export const AdminPaymentPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
+          <RefreshButton
             onClick={() => {
               loadStatistics();
               loadOrders();
             }}
-            className="gap-1.5"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Làm mới</span>
-          </Button>
+          />
         </div>
       </div>
 
@@ -211,15 +206,14 @@ export const AdminPaymentPage: React.FC = () => {
       {/* Thanh Tìm Kiếm & Bộ Lọc Tiêu Chí */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[200px]">
-          <Input
-            type="text"
+          <SearchInput
             placeholder="Tìm mã giao dịch, email hoặc tên khách hàng..."
+            aria-label="Tìm giao dịch"
             value={orderSearch}
-            onChange={(e) => {
-              setOrderSearch(e.target.value);
+            onChange={(value) => {
+              setOrderSearch(value);
               setOrderPage(1);
             }}
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
           />
         </div>
 
@@ -232,10 +226,10 @@ export const AdminPaymentPage: React.FC = () => {
             }}
             options={[
               { value: 'ALL', label: 'Tất cả trạng thái' },
-              { value: 'COMPLETED', label: 'Thành công (COMPLETED)' },
-              { value: 'PENDING', label: 'Đang chờ (PENDING)' },
-              { value: 'FAILED', label: 'Thất bại (FAILED)' },
-              { value: 'CANCELLED', label: 'Đã hủy (CANCELLED)' },
+              { value: 'COMPLETED', label: 'Thành công' },
+              { value: 'PENDING', label: 'Đang chờ' },
+              { value: 'FAILED', label: 'Thất bại' },
+              { value: 'CANCELLED', label: 'Đã hủy' },
               { value: 'REFUNDED', label: 'Đã hoàn tiền (REFUNDED)' },
             ]}
           />

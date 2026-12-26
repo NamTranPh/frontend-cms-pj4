@@ -1,6 +1,7 @@
-import React from 'react';
-import { Search, X, RotateCcw } from 'lucide-react';
-import { Select } from '../../../components/ui/Select';
+import React from "react";
+import { RotateCcw } from "lucide-react";
+import { Select } from "../../../components/ui/Select";
+import { SearchInput } from "../../../components/ui/SearchInput";
 
 export interface UserFilterBarProps {
   search: string;
@@ -14,15 +15,15 @@ export interface UserFilterBarProps {
 }
 
 const roleOptions = [
-  { value: 'ALL', label: 'Tất cả vai trò' },
-  { value: 'ADMIN', label: 'Quản trị viên (ADMIN)' },
-  { value: 'USER', label: 'Người dùng (USER)' },
+  { value: "ALL", label: "Tất cả vai trò" },
+  { value: "ADMIN", label: "Quản trị viên" },
+  { value: "USER", label: "Người dùng" },
 ];
 
 const statusOptions = [
-  { value: 'ALL', label: 'Tất cả trạng thái' },
-  { value: 'ACTIVE', label: 'Đang hoạt động' },
-  { value: 'BANNED', label: 'Đã bị khóa' },
+  { value: "ALL", label: "Tất cả trạng thái" },
+  { value: "ACTIVE", label: "Đang hoạt động" },
+  { value: "BANNED", label: "Đã bị khóa" },
 ];
 
 export const UserFilterBar: React.FC<UserFilterBarProps> = ({
@@ -36,34 +37,18 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
   hasActiveFilters,
 }) => {
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
-      {/* Ô tìm kiếm */}
-      <div className="relative flex-1 max-w-md">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-          <Search size={16} />
-        </div>
-        <input
-          type="text"
+    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--cms-border)] bg-[var(--cms-surface)] p-4 shadow-sm transition-colors lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex-1">
+        <SearchInput
           value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Tìm theo tên hoặc email người dùng..."
-          className="w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-[#002b80] dark:focus:border-cyan-400 transition-all"
+          onChange={onSearchChange}
+          placeholder="Tìm tên hoặc email người dùng..."
+          aria-label="Tìm tên hoặc email người dùng"
         />
-        {search && (
-          <button
-            type="button"
-            onClick={() => onSearchChange('')}
-            className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-            title="Xóa tìm kiếm"
-          >
-            <X size={15} />
-          </button>
-        )}
       </div>
 
-      {/* Cụm Dropdown bộ lọc & Reset */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="w-40 sm:w-44">
+        <div className="min-w-36 flex-1 sm:flex-none sm:w-44">
           <Select
             options={roleOptions}
             value={roleFilter}
@@ -71,7 +56,7 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
           />
         </div>
 
-        <div className="w-36 sm:w-40">
+        <div className="min-w-36 flex-1 sm:flex-none sm:w-40">
           <Select
             options={statusOptions}
             value={statusFilter}

@@ -97,7 +97,7 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
             {orders.map((order) => {
               const statusCfg = statusBadgeConfig[order.status] || {
-                label: order.status,
+                label: statusLabel(order.status),
                 variant: 'default',
               };
               const isSyncing = syncingId === order.id;
@@ -238,3 +238,4 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
     </div>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

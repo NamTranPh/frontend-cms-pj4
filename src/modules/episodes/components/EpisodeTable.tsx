@@ -165,7 +165,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                 )}
                 {!isReady && !isProcessing && !isFailed && (
                   <Badge variant="default" size="sm">
-                    {ep.status === 'PUBLISHED' ? 'Đã xuất bản' : ep.status === 'DRAFT' ? 'Bản nháp' : ep.status === 'REJECTED' ? 'Bị từ chối' : ep.status === 'BANNED' ? 'Bị cấm' : ep.status || 'Chưa có video'}
+                    {statusLabel(ep.status, 'Chưa có video')}
                   </Badge>
                 )}
               </td>
@@ -248,3 +248,4 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
     </Table>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

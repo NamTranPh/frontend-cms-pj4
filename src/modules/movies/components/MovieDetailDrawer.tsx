@@ -111,7 +111,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             )}
             <div className="flex items-center gap-2 mt-2">
               <Badge variant={movie.status === 'READY' ? 'success' : 'default'} dot size="sm">
-                {movie.status}
+                {statusLabel(movie.status)}
               </Badge>
               {movie.ageRating && (
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
@@ -367,3 +367,4 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
     </Drawer>
   );
 };
+import { statusLabel } from '../../../utils/statusLabels';

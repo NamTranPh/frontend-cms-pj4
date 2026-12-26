@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { breadcrumbForPath } from './breadcrumbs';
 import { Menu, LogOut, User, Bell, ChevronDown, KeyRound } from "lucide-react";
 import { ROUTES } from "../../config/routes.config";
 import { useAuth } from "../../modules/auth/hooks/useAuth";
@@ -9,6 +10,7 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Avatar } from "../ui/Avatar";
 import { NotificationDropdown } from "../../modules/notifications/components/NotificationDropdown";
 import { notificationService } from "../../modules/notifications/services/notificationService";
+import { statusLabel } from '../../utils/statusLabels';
 
 interface AdminHeaderProps {
   isSidebarCollapsed: boolean;
@@ -19,6 +21,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onToggleSidebar,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const { logout } = useAuth();
   const { profile: user } = useProfile();
@@ -94,11 +97,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <Menu size={20} />
         </button>
 
-        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
           <span>Hệ thống</span>
           <span>/</span>
           <span className="text-[#00A6FF] dark:text-[#00F0FF] font-semibold">
-            CMS Management
+            {breadcrumbForPath(location.pathname)}
           </span>
         </div>
       </div>
@@ -188,7 +191,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     {user?.role || "ADMIN"}
                   </span>
                   <span className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    {user?.accountStatus || "ACTIVE"}
+                    {statusLabel(user?.accountStatus, 'Hoạt động')}
                   </span>
                 </div>
               </div>

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Heart, MessageSquare, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Heart, MessageSquare, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { RefreshButton } from '../../../components/ui/RefreshButton';
+import { SearchInput } from '../../../components/ui/SearchInput';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
 import { adminCommentService } from '../services/adminCommentService';
@@ -79,9 +81,9 @@ export function CommentModerationList({ movieId, onChanged, active = true }: Pro
 
   return <div className="space-y-4 text-slate-900 dark:text-slate-100">
     <div className="flex flex-wrap items-center gap-2">
-      <form onSubmit={submitSearch} className="flex min-w-55 flex-1 items-center gap-2 rounded-lg border border-slate-300 dark:border-[#314264] bg-slate-50 dark:bg-[#0a1223] px-3"><Search size={15} className="text-cyan-400" /><input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Tìm nội dung bình luận" aria-label="Tìm bình luận" className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500" /><button type="submit" className="text-xs font-semibold text-sky-700 dark:text-cyan-300">Tìm</button></form>
+      <form onSubmit={submitSearch} className="flex min-w-55 flex-1 items-center gap-2"><SearchInput value={searchInput} onChange={setSearchInput} placeholder="Tìm nội dung bình luận" aria-label="Tìm bình luận" /><Button type="submit" variant="secondary" size="sm">Tìm</Button></form>
       <Button type="button" variant="secondary" size="sm" onClick={() => setFilterOpen((value) => !value)}><SlidersHorizontal size={14} /> Bộ lọc nâng cao{approval !== 'all' ? ' · 1' : ''}</Button>
-      <Button type="button" variant="secondary" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> Làm mới</Button>
+      <RefreshButton onClick={() => void load()} loading={loading} />
     </div>
     {filterOpen && <div className="flex flex-wrap gap-3 rounded-xl border border-violet-500/30 bg-violet-500/5 p-3"><label className="text-xs text-slate-600 dark:text-slate-300">Trạng thái duyệt<select value={approval} onChange={(event) => { setApproval(event.target.value as typeof approval); setPage(1); }} className="mt-1 block w-full min-w-44 rounded-lg border border-slate-300 dark:border-[#314264] bg-slate-50 dark:bg-[#0a1223] p-2 text-sm text-slate-900 dark:text-white"><option value="all">Tất cả</option><option value="visible">Đang hiển thị</option><option value="hidden">Đã ẩn</option></select></label>{!movieId && <label className="text-xs text-slate-600 dark:text-slate-300">ID phim<input value={movieFilter} onChange={(event) => { setMovieFilter(event.target.value); setPage(1); }} placeholder="Lọc theo ID phim" className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-[#314264] bg-slate-50 dark:bg-[#0a1223] p-2 text-sm text-slate-900 dark:text-white" /></label>}<button type="button" className="self-end text-xs text-sky-700 dark:text-cyan-300 underline" onClick={() => { setApproval('all'); setMovieFilter(''); setPage(1); }}>Đặt lại bộ lọc</button></div>}
     {error && <div role="alert" className="rounded-lg border border-pink-500/30 bg-pink-500/10 p-3 text-sm text-pink-700 dark:text-pink-300">{error} <button type="button" onClick={() => void load()} className="underline">Thử lại</button></div>}
