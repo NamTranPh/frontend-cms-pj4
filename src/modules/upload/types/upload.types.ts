@@ -5,7 +5,7 @@ export interface StartUploadRequest {
 
 export interface PresignedUrlResult {
   partNumber: number;
-  url: string;
+  uploadUrl: string;
 }
 
 export interface RecordPartRequest {

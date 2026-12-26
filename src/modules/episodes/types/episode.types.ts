@@ -1,10 +1,11 @@
 export type VideoStatus =
   | "READY"
   | "PROCESSING"
-  | "PENDING"
   | "DRAFT"
   | "FAILED"
-  | "ARCHIVED";
+  | "PUBLISHED"
+  | "REJECTED"
+  | "BANNED";
 
 export interface Episode {
   id: string;
@@ -27,4 +28,22 @@ export interface EpisodeFilterParams {
   search?: string;
   page?: number;
   limit?: number;
+}
+
+export interface CreateEpisodeRequest {
+  episodeNumber: number;
+  title?: string;
+  description?: string;
+  duration?: number;
+  airDate?: string;
+  thumbnailUrl?: string;
+}
+
+export interface UpdateEpisodeRequest {
+  episodeNumber?: number;
+  title?: string;
+  description?: string;
+  duration?: number;
+  airDate?: string;
+  thumbnailUrl?: string;
 }

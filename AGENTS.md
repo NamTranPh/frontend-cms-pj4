@@ -1,4 +1,4 @@
-# AGENTS.md - Web CMS Admin & Management Rulebook (React 19 & Tailwind CSS v4)
+# AGENTS.md - Web CMS Admin & Management Rulebook (React 19 & Tailwind CSS)
 
 ## Mục lục
 
@@ -28,6 +28,9 @@
 24. [Quy tắc Đặt tên (Naming Conventions)](#24-quy-tắc-đặt-tên-naming-conventions)
 25. [CẤM TUYỆT ĐỐI TRONG CMS ADMIN](#25-cấm-tuyệt-đối-trong-cms-admin)
 26. [Checklist Tự kiểm tra trước khi hoàn thành](#26-checklist-tự-kiểm-tra-trước-khi-hoàn-thành)
+27. [Quy chuẩn Thiết kế Đáp ứng (Responsive Design & 4 Breakpoints)](#27-quy-chuẩn-thiết-kế-đáp-ứng-responsive-design--4-breakpoints)
+28. [Quy chuẩn áp dụng UI/UX Agent Skills (`impeccable` & `design-taste-frontend`)](#28-quy-chuẩn-áp-dụng-UI/UX-agent-skill)
+29. [Quy tắc Tài liệu Lịch sử & Plan theo dõi tiến độ](#29-quy-tắc-tài-liệu-lịch-sử--plan-theo-dõi-tiến-độ)
 
 ---
 
@@ -163,15 +166,17 @@ src/
 
 ## 5. Thiết kế UI/UX & Hệ màu Dashboard Quản trị
 
+Quy chuẩn màu, typography, layout và responsive chuẩn nằm trong DESIGN.md. Nếu nội dung dưới đây khác DESIGN.md, dùng DESIGN.md làm nguồn thiết kế duy nhất.
+
 Tuân thủ nguyên tắc: **Giao diện hài hòa, thân thiện, dễ nhìn, không quá tối và không quá sáng**.
 
-### 5.1. Bảng màu chuẩn cho CMS (Đồng bộ theo COLOR_PALETTE.md)
+### 5.1. Áp dụng Design System
 
 - **Nền chính (Workspace Background):** `bg-[#090d16]` hoặc `bg-slate-950` (#020617) ở Dark Mode; `#f8fafc` ở Light Mode (`bg-[#f8fafc] dark:bg-[#090d16]`).
   - ❌ **Tránh:** Màu đen tuyệt đối `#000000` (làm mất độ phân cấp giữa Sidebar, Header và Bảng dữ liệu).
   - ❌ **Tránh:** Nền trắng toát `#ffffff` (gây chói lóa mắt khi quản trị viên làm việc liên tục nhiều giờ).
 - **Khung chứa Bảng & Thẻ thống kê (Cards & Tables):** `bg-white dark:bg-[#131c2e]` kết hợp viền mờ `border-slate-200 dark:border-[#1e293b]`.
-- **Màu chữ chuẩn hóa (Đa Giao diện Sáng / Tối theo COLOR_PALETTE.md):**
+- **Màu chữ chuẩn hóa theo `DESIGN.md`:**
   - **Tiêu đề (Headings):** `text-slate-900 dark:text-slate-100` (Sáng: `#0f172a`, Tối: `#f8fafc`).
   - **Nội dung chính & Bảng biểu (Body / Table Data):** `text-slate-700 dark:text-slate-300` (Sáng: `#334155`, Tối: `#cbd5e1` - chuẩn dịu mắt, tránh tương phản gắt).
   - **Nhãn Form (Labels):** `text-slate-600 dark:text-slate-400` (Sáng: `#475569`, Tối: `#94a3b8`).
@@ -386,6 +391,9 @@ Mọi dự án CMS phải có các UI Primitives chuẩn trong `src/components/u
    - Bắt buộc gắn `credentials: 'include'` để trao đổi HttpOnly Refresh Token Cookie.
    - Bắt mã lỗi `401 Unauthorized` $\rightarrow$ Tự động gọi endpoint `/auth/refresh-token` $\rightarrow$ Lưu `accessToken` mới và gửi lại request cũ.
    - Nếu refresh thất bại $\rightarrow$ Đăng xuất, xóa storage và chuyển hướng về trang đăng nhập.
+   - Khi API trả lỗi, tạo `ApiError` chứa `status` (HTTP status), `code`, `originalMessage` (message gốc từ backend) và `fieldErrors` (từ `errors`). Thuộc tính `message` là thông báo tiếng Việt dành cho giao diện.
+   - Khi không kết nối được backend, tạo `ApiError` với code nội bộ `network_error`.
+   - Với 401, chỉ thử refresh token theo cơ chế ở trên. Với 403, giữ nguyên `code` từ backend để phân biệt thiếu quyền và tài khoản bị khóa.
 
 ---
 
@@ -410,8 +418,15 @@ export interface ApiResponse<T> {
 }
 ```
 
-- Mọi hàm trong `service` phải unwrap dữ liệu và trả về kiểu dữ liệu đích (`Promise<T>` hoặc `Promise<ApiResponse<T>>`).
-- Xử lý mã lỗi chuẩn hóa theo `code` (ví dụ: `ADMIN_UNAUTHORIZED`, `MOVIE_NOT_FOUND`).
+- Backend trả `code` dạng `snake_case`, `message` tiếng Anh và `errors` theo trường. Ví dụ: `admin_unauthorized`, `movie_not_found`, `email_already_exists`.
+- Mọi hàm trong `service` unwrap dữ liệu thành công và trả về kiểu đích (`Promise<T>` hoặc `Promise<ApiResponse<T>>`). Khi thất bại, để `fetchClient` tạo và ném `ApiError`; không tự dịch lỗi rải rác trong service.
+
+### 19.1. Dịch và trình bày lỗi API
+
+- `errorMessages.ts` ánh xạ `code` sang thông báo tiếng Việt. Code chưa có bản dịch phải dùng câu tiếng Việt an toàn, không hiển thị nguyên văn thông báo tiếng Anh từ backend.
+- Form dùng `getErrorPresentation(err)` để lấy `fields` và `message`. Thứ tự chọn lỗi: `errors[field]` từ backend → mã nghiệp vụ gắn với trường (ví dụ `email_already_exists` → `email`) → thông báo chung.
+- Các màn không có form có thể đọc `err.message` từ `fetchClient` để nhận thông báo tiếng Việt.
+- Kiểm chứng khi thay đổi xử lý lỗi: `node --experimental-strip-types --test tests/apiError.test.mjs` và `npx.cmd tsc -b --pretty false`.
 
 ---
 
@@ -458,10 +473,14 @@ export interface ApiResponse<T> {
 
 ## 23. Xử lý Lỗi, Confirm Dialog & Thông báo Hệ thống
 
+Các mã trạng thái (ví dụ `ACTIVE`, `PENDING`, `READY`) chỉ dùng trong logic và API. Khi render giao diện phải dùng nhãn tiếng Việt thống nhất; `ACTIVE` là **Hoạt động**. Không đưa mã tiếng Anh vào badge, bộ lọc, drawer hay toast. Thông điệp văn bản do backend trả được xử lý theo quy ước lỗi tại mục 19.
+
 1. **Xác nhận Hành động Nguy hiểm:** Các thao tác Xóa phim, Khóa tài khoản, Hủy gói bắt buộc phải qua `ConfirmDialog` (nút xác nhận màu đỏ `variant="danger"`).
-2. **Toast Thông báo Rõ Ràng:** Hiển thị Toast thông báo ở góc trên bên phải màn hình:
-   - Thành công: Màu xanh ngọc `emerald-500`.
-   - Thất bại: Màu đỏ hoa hồng `rose-500` kèm nội dung lỗi cụ thể từ Backend.
+2. **Hiển thị lỗi không trùng lặp:**
+   - Lỗi gắn với trường nhập hiển thị dưới ô tương ứng.
+   - Lỗi không thuộc trường nào hiển thị bằng toast hoặc khối thông báo.
+   - Form dùng `getErrorPresentation(err)`; không hiện thêm toast cho cùng lỗi đã hiển thị dưới ô.
+   - Nội dung hiển thị cho người dùng phải là tiếng Việt; không lấy trực tiếp `originalMessage` của backend để hiển thị.
 
 ---
 
@@ -503,3 +522,108 @@ Trước khi hoàn thành bất kỳ chức năng CMS nào, phải xác nhận:
 - [ ] Các hành động xóa / khóa có hộp thoại xác nhận `ConfirmDialog` chưa?
 - [ ] Đã kiểm tra hiển thị responsive bảng dữ liệu trên desktop và tablet chưa?
 - [ ] Không có cảnh báo linter (`oxlint` hoặc `tsc -b`) và không còn kiểu `any`?
+- [ ] Đã thêm entry mới vào `AGENTS_HISTORY.md` cho thay đổi vừa thực hiện chưa?
+- [ ] Đã tạo/cập nhật file `plan/plan_<tên_feature>_<ngày>_<tháng>_<năm>.md` theo `plan/PLAN_TEMPLATE.md` chưa?
+- [ ] Nếu thay đổi màu/token, đã đồng bộ `DESIGN.md` và `src/index.css` chưa?
+
+---
+
+## 27. Quy chuẩn Thiết kế Đáp ứng (Responsive Design & 4 Breakpoints)
+
+Mọi màn hình và component trong hệ thống CMS Admin bắt buộc phải được thiết kế và kiểm thử đáp ứng trên **4 nhóm thiết bị tiêu chuẩn**, sử dụng các utility class của Tailwind CSS (tuyệt đối không hardcode kích thước pixel cố định):
+
+### 27.1. Bảng 4 Nhóm Breakpoints Tiêu Chuẩn
+
+| Nhóm Thiết Bị           | Kích Thước Màn Hình | Tiền Tố Tailwind                 | Mục Tiêu Bố Cục CMS                                                                                                                                                                              |
+| :---------------------- | :------------------ | :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Phone (Mobile)**   | `< 640px`           | `base` (không có tiền tố)        | Layout 1 cột (`grid-cols-1`). Sidebar dạng **Off-canvas Drawer** trượt đè lên trên, có lớp phủ mờ Backdrop. Table cuộn ngang `overflow-x-auto`. Padding nhỏ gọn `p-4`.                           |
+| **2. Tablet**           | `640px` – `1023px`  | `sm:` (640px) & `md:` (768px)    | Bố cục 1–2 cột (`sm:grid-cols-2`). Sidebar **vẫn là Off-canvas Drawer** nổi đè với lớp phủ mờ (tuyệt đối không đẩy layout). Bảng dữ liệu và thanh lọc mở rộng vừa vặn. Padding `p-5` hoặc `p-6`. |
+| **3. Laptop**           | `1024px` – `1279px` | `lg:` (1024px)                   | Chuyển sang bố cục CMS tiêu chuẩn. Sidebar cố định bên trái, đẩy lề nội dung chính (`lg:ml-64` hoặc `lg:ml-20`). Grid 2–3 cột.                                                                   |
+| **4. PC / Desktop Lớn** | `≥ 1280px`          | `xl:` (1280px) & `2xl:` (1536px) | Hiển thị trọn vẹn nhất. Sidebar mở rộng mặc định, Grid 3–4 cột (`xl:grid-cols-4`). Padding thông thoáng `xl:p-8`.                                                                                |
+
+### 27.2. Quy Chuẩn Cơ Chế Bố Cục Layout & Sidebar (AdminLayout & AdminSidebar)
+
+1. **Trên màn hình Tablet & Mobile (`< lg` / `< 1024px`):**
+   - **Nội dung chính (`main` container):** Luôn chiếm trọn 100% chiều rộng (`ml-0`, không có `margin-left` cố định). Tuyệt đối **không được đẩy nội dung** sang bên phải khi mở Sidebar vì sẽ làm vỡ giao diện.
+   - **Sidebar (Off-canvas Drawer):**
+     - Mặc định ẩn ra khỏi màn hình bằng class `-translate-x-full lg:translate-x-0`.
+     - Khi mở: Trượt mượt mà vào màn hình bằng class `translate-x-0`, nằm nổi đè lên trên toàn bộ nội dung với `z-50`.
+   - **Lớp phủ mờ (Backdrop Blur Overlay - BẮT BUỘC):**
+     - Khi Sidebar mở trên Tablet/Mobile, bắt buộc kích hoạt lớp phủ mờ toàn màn hình:
+       `fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 transition-opacity`
+     - Người dùng bấm vào lớp phủ mờ hoặc bấm vào bất kỳ liên kết chuyển trang (`NavLink`) nào trong Sidebar thì hệ thống **tự động đóng Sidebar**.
+2. **Trên màn hình Laptop & PC (`≥ 1024px` / `lg:` trở lên):**
+   - Lớp phủ mờ tự động ẩn (`hidden lg:hidden`).
+   - Sidebar cố định bên trái, điều khiển thu gọn (`w-20`) hoặc mở rộng (`w-64`).
+   - Nội dung chính đẩy lề mượt mà theo trạng thái: `lg:ml-64` hoặc `lg:ml-20`.
+
+### 27.3. Quy Tắc Kỹ Thuật Viết Code Responsive Bắt Buộc
+
+1. **Hạn chế tối đa hardcode kích thước pixel:**
+   - ❌ **CẤM:** Dùng kích thước cứng như `w-[600px]`, `w-[350px]`, `ml-[256px]` cho container hoặc layout chính.
+   - ✅ **ĐÚNG:** Dùng các class linh hoạt: `w-full`, `max-w-md`, `max-w-xl`, `max-w-7xl`, `flex-1`, responsive grid.
+2. **Responsive Grid & Flexbox:**
+   - Luôn áp dụng tư duy Mobile-First:
+     ```tsx
+     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+     ```
+3. **Responsive Padding & Spacing:**
+   - Vùng làm việc chính: `p-4 sm:p-6 lg:p-8`.
+   - Thanh bộ lọc & tìm kiếm: `flex flex-col sm:flex-row sm:items-center justify-between gap-3`.
+4. **Bảng Dữ Liệu (Table Responsive):**
+   - Tất cả bảng dữ liệu phải được bọc trong container có class `w-full overflow-x-auto` để đảm bảo có thể cuộn ngang nhẹ nhàng trên Tablet và Mobile mà không làm biến dạng cấu trúc trang.
+5. **Nút Thao Tác (Actions):**
+   - Trên mobile: Ưu tiên hiển thị icon hoặc thu gọn chữ dài bằng `hidden sm:inline`. Giữ diện tích chạm (touch target) tối thiểu 36x36px để người dùng dễ thao tác bằng ngón tay.
+
+---
+
+## 28. Quy chuẩn áp dụng UI/UX Agent Skills (`impeccable` & `design-taste-frontend`)
+
+- Khi dựng mới hoặc nâng cấp giao diện Client, bắt buộc áp dụng tư duy bố cục, phân cấp thị giác (visual hierarchy), spacing và micro-interactions từ `.agents/skills/design-taste-frontend/SKILL.md` và `.agents/skills/impeccable/SKILL.md`.
+- **Nguyên tắc bất di bất dịch:** Tuyệt đối tuân thủ bảng màu Cyberpunk GenZ, `sweetalert2`, `fetchClient.ts` (cấm Axios) và 4 breakpoints đã quy định ở trên; không ghi đè bằng màu sắc hay thư viện mặc định của skill.
+
+---
+
+## 29. Quy tắc Tài liệu Lịch sử & Plan theo dõi tiến độ
+
+Mọi thay đổi mã nguồn phải đi kèm tài liệu theo dõi để người sau đọc lại hiểu được **đã làm gì** và **đang làm tới đâu**. Áp dụng cùng cơ chế với backend-pj4.
+
+### 29.1. `AGENTS_HISTORY.md` — Nhật ký thay đổi
+
+- Ghi lại lịch sử thay đổi do AI/người thực hiện, **sắp xếp mới nhất → cũ nhất**.
+- Mỗi entry theo mẫu:
+
+  ```markdown
+  ### YYYY-MM-DD - vX.Y - Tiêu đề ngắn gọn
+
+  **Thực hiện:** 1-2 câu mô tả mục tiêu.
+
+  **File thay đổi:** N files (liệt kê hoặc tóm tắt).
+
+  #### Chi tiết thay đổi:
+
+  1. **Nhóm thay đổi 1:** mô tả + đường dẫn file.
+  2. **Nhóm thay đổi 2:** ...
+  ```
+
+- Nêu rõ lý do với thay đổi lớn (quyết định kiến trúc, đánh đổi).
+
+### 29.2. `plan/` — Kế hoạch triển khai & theo dõi tiến độ
+
+- Tên file: `plan_<ten_chuc_nang_ngan_gon>_<ngay>_<thang>_<nam>.md`
+  (ví dụ: `plan_movie_filter_06_12_2026.md`).
+- Nội dung theo template `plan/PLAN_TEMPLATE.md`.
+- Vòng đời trạng thái: `DRAFT → APPROVED → IN PROGRESS → COMPLETED`.
+- Trong lúc làm, tick dần checklist trong plan để phản ánh tiến độ thực tế.
+
+### 29.3. Khi nào bắt buộc tạo/cập nhật
+
+- Người dùng **chốt phương án** triển khai → tạo file plan mới từ template.
+- Đang triển khai → cập nhật checklist/trạng thái trong plan.
+- **Code xong** → bắt buộc:
+  - Thêm entry mới vào `AGENTS_HISTORY.md`.
+  - Đánh dấu plan tương ứng là `COMPLETED`.
+  - Cập nhật token trong `DESIGN.md` và `src/index.css` nếu đổi màu/token.
+  - Cập nhật chính `AGENTS.md` nếu thay đổi cấu trúc thư mục, quy ước đặt tên hoặc design tokens.
+
+**Không được coi feature là hoàn thành nếu chưa cập nhật đầy đủ `AGENTS_HISTORY.md` và file `plan/` tương ứng.**

@@ -4,7 +4,7 @@ export type Theme = 'dark' | 'light';
 
 export interface ThemeContextType {
   theme: Theme;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: { x: number; y: number }) => void;
   setTheme: (theme: Theme) => void;
 }
 

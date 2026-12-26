@@ -1,49 +1,88 @@
-import React from 'react';
+import React from "react";
 import {
   LayoutDashboard,
   Film,
-  Video,
+  ShieldCheck,
+  Tags,
   Users,
   Crown,
   CreditCard,
-} from 'lucide-react';
-import { ROUTES } from '../../config/routes.config';
+  UserCheck,
+} from "lucide-react";
+import { ROUTES } from "../../config/routes.config";
 
-export interface NavItem {
+export interface NavSubItem {
   title: string;
   path: string;
-  icon: React.ComponentType<{ className?: string; size?: number | string }>;
 }
 
-export const SIDEBAR_NAV_ITEMS: NavItem[] = [
+export interface NavGroup {
+  id: string;
+  title: string;
+  icon: React.ComponentType<{ className?: string; size?: number | string }>;
+  path?: string; // Nếu là direct link
+  children?: NavSubItem[]; // Nếu là collapsible group
+}
+
+export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
   {
-    title: 'Dashboard',
+    id: "dashboard",
+    title: "Tổng quan",
     path: ROUTES.ADMIN.DASHBOARD,
     icon: LayoutDashboard,
   },
   {
-    title: 'Quản lý Phim',
-    path: ROUTES.ADMIN.MOVIES,
-    icon: Film,
-  },
-  {
-    title: 'Tập phim & Video',
-    path: ROUTES.ADMIN.EPISODES,
-    icon: Video,
-  },
-  {
-    title: 'Người dùng',
+    id: "users",
+    title: "Người dùng",
     path: ROUTES.ADMIN.USERS,
     icon: Users,
   },
   {
-    title: 'Gói VIP',
+    id: "movies",
+    title: "Quản lý Phim",
+    icon: Film,
+    path: ROUTES.ADMIN.MOVIES,
+  },
+  {
+    id: "moderation",
+    title: "Kiểm duyệt",
+    icon: ShieldCheck,
+    children: [
+      { title: "Báo cáo vi phạm", path: ROUTES.ADMIN.REPORTS },
+      { title: "Bình luận", path: ROUTES.ADMIN.COMMENTS },
+    ],
+  },
+  {
+    id: "genres",
+    title: "Thể loại",
+    path: ROUTES.ADMIN.GENRES,
+    icon: Tags,
+  },
+  {
+    id: "actors",
+    title: "Diễn viên",
+    path: ROUTES.ADMIN.ACTORS,
+    icon: UserCheck,
+  },
+  {
+    id: "membership",
+    title: "Gói VIP",
     path: ROUTES.ADMIN.MEMBERSHIP,
     icon: Crown,
   },
   {
-    title: 'Giao dịch PayOS',
-    path: ROUTES.ADMIN.PAYMENTS,
+    id: "finance-group",
+    title: "Giao dịch",
     icon: CreditCard,
+    children: [
+      {
+        title: "Lịch sử mua gói",
+        path: ROUTES.ADMIN.PAYMENTS,
+      },
+      {
+        title: "Lịch sử hoàn tiền",
+        path: ROUTES.ADMIN.REFUNDS,
+      },
+    ],
   },
 ];

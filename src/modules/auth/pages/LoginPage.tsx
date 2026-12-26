@@ -6,6 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../../../components/feedback";
 import { Button } from "../../../components/ui/Button";
 import { ThemeToggle } from "../../../components/ui/ThemeToggle";
+import { getErrorPresentation } from "../../../api/errorMessages";
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,13 +18,18 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+    setFieldErrors({});
 
     if (!email || !password) {
-      setErrorMsg("Vui lòng nhập đầy đủ email và mật khẩu");
+      setFieldErrors({
+        ...(!email ? { email: 'Vui lòng nhập email.' } : {}),
+        ...(!password ? { password: 'Vui lòng nhập mật khẩu.' } : {}),
+      });
       return;
     }
 
@@ -38,11 +44,11 @@ export const LoginPage: React.FC = () => {
       setTimeout(() => {
         navigate(ROUTES.ADMIN.DASHBOARD);
       }, 1000);
-    } catch (err: any) {
-      const msg =
-        err.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản.";
-      setErrorMsg(msg);
-      toast.error(msg, "Error:");
+    } catch (err: unknown) {
+      const presentation = getErrorPresentation(err);
+      setFieldErrors(presentation.fields);
+      if (presentation.message) setErrorMsg(presentation.message);
+      else document.querySelector<HTMLInputElement>(presentation.fields.email ? 'input[type="email"]' : 'input[type="password"]')?.focus();
     } finally {
       setIsLoading(false);
     }
@@ -91,6 +97,7 @@ export const LoginPage: React.FC = () => {
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-sm outline-none focus:border-[#002b80] dark:focus:border-cyan-400 focus:ring-1 focus:ring-[#002b80] dark:focus:ring-cyan-400 transition-all"
               />
             </div>
+            {fieldErrors.email && <p role="alert" className="mt-1 text-xs text-rose-500">{fieldErrors.email}</p>}
           </div>
 
           {/* Ô nhập Mật khẩu */}
@@ -119,6 +126,7 @@ export const LoginPage: React.FC = () => {
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            {fieldErrors.password && <p role="alert" className="mt-1 text-xs text-rose-500">{fieldErrors.password}</p>}
           </div>
 
           {/* Thông báo lỗi nếu có */}
@@ -146,7 +154,7 @@ export const LoginPage: React.FC = () => {
           <p>
             Số điện thoại:{" "}
             <span className="text-[#002b80] dark:text-cyan-400 font-semibold">
-              0961507110
+              0869295732
             </span>
           </p>
         </div>
@@ -154,7 +162,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Footer bản quyền */}
       <footer className="mt-8 text-center text-xs text-slate-400 dark:text-slate-500 font-medium transition-colors">
-        Bản quyền © 2026 Hệ Thống Admin. Bảo lưu mọi quyền.
+        Bản quyền © {new Date().getFullYear()} Fuseflix. Bảo lưu mọi quyền.
       </footer>
     </div>
   );
