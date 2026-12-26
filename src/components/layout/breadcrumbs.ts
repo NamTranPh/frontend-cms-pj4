@@ -11,7 +11,7 @@ const labels: Record<string, string> = {
   [ROUTES.ADMIN.MEMBERSHIP]: "Gói dịch vụ",
   [ROUTES.ADMIN.PAYMENTS]: "Lịch sử mua gói",
   [ROUTES.ADMIN.REFUNDS]: "Lịch sử hoàn tiền",
-  [ROUTES.ADMIN.PROFILE]: "Hồ sơ",
+  [ROUTES.ADMIN.PROFILE]: "Hồ sơ cá nhân",
   [ROUTES.ADMIN.EPISODES]: "Tập phim",
 };
 

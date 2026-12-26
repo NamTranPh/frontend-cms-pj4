@@ -78,7 +78,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                       src={user.profileUrl}
                       name={user.name}
                       size="md"
-                      shape="rounded"
+                      shape="circle"
                     />
 
                     <div className="space-y-0.5 min-w-0">

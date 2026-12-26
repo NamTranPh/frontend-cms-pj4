@@ -27,20 +27,15 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
           src={user?.profileUrl}
           name={user?.name}
           size="2xl"
-          shape="rounded"
+          shape="circle"
+          loading="eager"
           className="w-24 h-24 text-3xl shadow-lg shadow-cyan-500/10"
-        />
-
-        {/* Chấm trạng thái hoạt động ở góc trên */}
-        <span
-          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-[#131c2e]"
-          title="Đang hoạt động"
         />
 
         <button
           type="button"
           onClick={onEditAvatar}
-          className="absolute -bottom-1.5 -right-1.5 p-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-cyan-400 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-slate-700 shadow-md shadow-black/10 transition-all cursor-pointer hover:scale-110"
+          className="absolute -bottom-1.5 -right-1.5 p-2 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-cyan-400 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-slate-700 shadow-md shadow-black/10 transition-all cursor-pointer hover:scale-110"
           title="Chỉnh sửa ảnh đại diện"
         >
           <Camera size={15} />

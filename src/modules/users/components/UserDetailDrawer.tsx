@@ -116,7 +116,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
               src={user.profileUrl}
               name={user.name}
               size="2xl"
-              shape="rounded"
+              shape="circle"
               className="shadow-md shadow-cyan-500/15"
             />
             <span

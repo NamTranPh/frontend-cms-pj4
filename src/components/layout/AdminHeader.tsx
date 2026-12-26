@@ -145,14 +145,15 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             type="button"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition-all cursor-pointer group"
+            className="flex items-center gap-2.5 p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition-all cursor-pointer group"
             aria-expanded={isDropdownOpen}
           >
             <Avatar
               src={user?.profileUrl}
               name={user?.name || "Administrator"}
               size="md"
-              shape="rounded"
+              shape="circle"
+              loading="eager"
               className="shadow-md shadow-cyan-500/10"
             />
 
