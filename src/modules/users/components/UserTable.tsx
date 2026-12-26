@@ -59,7 +59,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             description="Không có tài khoản nào khớp với từ khóa tìm kiếm hoặc bộ lọc hiện tại."
           />
         ) : (
-          users.map((user) => {
+          users.map((user, index) => {
             const isSelf = user.id === currentAdminId;
             const formattedDate = user.createdAt
               ? new Date(user.createdAt).toLocaleDateString('vi-VN', {
@@ -70,7 +70,7 @@ export const UserTable: React.FC<UserTableProps> = ({
               : '—';
 
             return (
-              <TableRow key={user.id}>
+              <TableRow key={user.id} className="cms-data-enter" style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}>
                 {/* Người dùng: Avatar + Tên + Email */}
                 <TableCell>
                   <div className="flex items-center gap-3">

@@ -6,6 +6,7 @@
 .switch {
   position: relative;
   display: inline-block;
+  view-transition-name: theme-toggle;
   width: 60px;
   height: 34px;
   transform: scale(0.8);
@@ -13,6 +14,8 @@
   margin: -3px -6px;
   flex-shrink: 0;
   user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
 .switch .input {

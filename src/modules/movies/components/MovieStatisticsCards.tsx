@@ -37,7 +37,7 @@ export function MovieStatisticsCards({ movies, totalItems, loading = false }: Mo
   };
 
   return <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Thống kê phim">
-    {cards.map(({ label, value, note, icon: Icon, tone }) => <article key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 dark:border-[#1e293b] dark:bg-[#131c2e] dark:hover:border-slate-700 sm:p-5">
+    {cards.map(({ label, value, note, icon: Icon, tone }, index) => <article key={label} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className="cms-data-enter min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 dark:border-[#1e293b] dark:bg-[#131c2e] dark:hover:border-slate-700 sm:p-5">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl border ${tones[tone]}`}><Icon size={17} aria-hidden="true" /></span>
         <p className="truncate text-sm font-medium text-slate-600 dark:text-slate-300">{label}</p>

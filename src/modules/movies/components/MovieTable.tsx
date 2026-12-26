@@ -123,7 +123,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
-        {movies.map((movie) => {
+        {movies.map((movie, index) => {
           const isSeries = movie.movieType === 'SERIES';
           const isDeleted = Boolean(movie.deletedAt);
 
@@ -168,7 +168,8 @@ export const MovieTable: React.FC<MovieTableProps> = ({
           return (
             <tr
               key={movie.id}
-              className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+              style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+              className={`cms-data-enter hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
                 isDeleted ? 'opacity-60 bg-rose-50/20 dark:bg-rose-950/10' : ''
               }`}
             >

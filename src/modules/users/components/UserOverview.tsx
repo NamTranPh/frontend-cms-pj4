@@ -63,10 +63,11 @@ export function UserOverview({
       aria-label="Tổng quan tài khoản"
       className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
-      {cards.map((card) => (
+      {cards.map((card, index) => (
         <article
           key={card.label}
-          className={`flex min-h-30 flex-col rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${card.tone} to-transparent bg-[var(--cms-surface)] p-4 shadow-sm transition-colors hover:border-cyan-400/40 sm:p-5`}
+          style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+          className={`${loading ? '' : 'cms-data-enter'} flex min-h-30 flex-col rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${card.tone} to-transparent bg-[var(--cms-surface)] p-4 shadow-sm transition-colors hover:border-cyan-400/40 sm:p-5`}
         >
           <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
             {card.label}

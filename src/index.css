@@ -23,6 +23,55 @@
   outline-offset: 2px;
 }
 
+@keyframes cms-data-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cms-data-enter {
+  animation: cms-data-enter 300ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+@keyframes cms-theme-water-reveal {
+  from { clip-path: circle(0 at var(--theme-ripple-x, 50vw) var(--theme-ripple-y, 50vh)); }
+  to { clip-path: circle(160vmax at var(--theme-ripple-x, 50vw) var(--theme-ripple-y, 50vh)); }
+}
+
+@supports (view-transition-name: root) {
+  :root { view-transition-name: root; }
+  ::view-transition,
+  ::view-transition-group(root) { animation: none; }
+  ::view-transition,
+  ::view-transition-group(root),
+  ::view-transition-image-pair(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(theme-toggle),
+  ::view-transition-old(theme-toggle),
+  ::view-transition-new(theme-toggle) { pointer-events: none; }
+  ::view-transition-image-pair(root) { isolation: isolate; }
+  ::view-transition-old(root) {
+    animation: none;
+    opacity: 1;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: cms-theme-water-reveal 3000ms cubic-bezier(.18,.72,.18,1) both;
+    filter: url(#cms-water-ripple);
+    mix-blend-mode: normal;
+  }
+  ::view-transition-group(theme-toggle),
+  ::view-transition-old(theme-toggle),
+  ::view-transition-new(theme-toggle) {
+    animation: none;
+  }
+  ::view-transition-old(theme-toggle) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
 @theme {
   /* Font chữ chính thức */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

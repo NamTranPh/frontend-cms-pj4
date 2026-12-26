@@ -89,8 +89,8 @@ export function DashboardMetrics({
       className="pt-1 grid gap-3 sm:grid-cols-2 lg:pt-2 xl:grid-cols-5"
     >
       {metrics.map(
-        ({ label, value, note, href, tone, icon: Icon, iconTone }) => {
-          return <article key={label} className={`flex min-h-36 min-w-0 flex-col rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${tone} bg-[var(--cms-surface)] p-5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-cyan-400/50 hover:shadow-lg`}>
+        ({ label, value, note, href, tone, icon: Icon, iconTone }, index) => {
+          return <article key={label} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className={`${loading ? '' : 'cms-data-enter'} flex min-h-36 min-w-0 flex-col rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${tone} bg-[var(--cms-surface)] p-5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-cyan-400/50 hover:shadow-lg`}>
               <div className="flex items-center gap-2">
                 <span
                   className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconTone}`}

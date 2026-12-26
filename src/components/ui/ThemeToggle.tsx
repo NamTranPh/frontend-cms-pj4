@@ -2,7 +2,7 @@
  * From Uiverse.io by RiccardoRapelli - https://uiverse.io/RiccardoRapelli/jolly-chicken-91
  * MIT License, Copyright (c) RiccardoRapelli (Riccardo Rapelli)
  */
-import React, { useId } from 'react';
+import React, { useId, useRef } from 'react';
 import { useTheme } from '../../context/useTheme';
 import styles from './ThemeToggle.module.css';
 
@@ -14,12 +14,23 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
   const inputId = useId();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
+  const originRef = useRef<{ x: number; y: number } | undefined>(undefined);
 
   return (
     <label
       htmlFor={inputId}
       className={`${styles.switch} ${className}`}
       title={isDark ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối'}
+      onClick={(event) => {
+        if (event.detail > 0) {
+          event.preventDefault();
+          toggleTheme({ x: event.clientX, y: event.clientY });
+          return;
+        }
+
+        const bounds = event.currentTarget.getBoundingClientRect();
+        originRef.current = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+      }}
     >
       <input
         id={inputId}
@@ -28,7 +39,10 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
         aria-label="Chuyển đổi giao diện Sáng / Tối"
         aria-checked={isDark}
         checked={isDark}
-        onChange={toggleTheme}
+        onChange={() => {
+          toggleTheme(originRef.current);
+          originRef.current = undefined;
+        }}
         className={styles.input}
       />
       <div className={styles.slider}>

@@ -29,5 +29,5 @@ export function SectionState({ loading, error, onRetry, children }: {
 }) {
   if (loading) return <div className="space-y-3" role="status" aria-label="Đang tải"><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-slate-800" /><div className="h-4 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800" /></div>;
   if (error) return <div role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}<button type="button" onClick={onRetry} className="ml-2 inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-2"><RefreshCw size={13} /> Thử lại</button></div>;
-  return <>{children}</>;
+  return <div className="cms-data-enter">{children}</div>;
 }
