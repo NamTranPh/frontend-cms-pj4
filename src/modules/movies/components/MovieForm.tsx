@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { getErrorPresentation } from '../../../api/errorMessages';
+import React, { useState, useEffect } from "react";
+import { getErrorPresentation } from "../../../api/errorMessages";
 import {
   Upload,
   UploadCloud,
@@ -10,14 +10,14 @@ import {
   Crown,
   Sparkles,
   Loader2,
-} from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { ImageCropModal } from '../../../components/ui/ImageCropModal';
-import { adminMovieService } from '../services/adminMovieService';
-import { adminGenreService } from '../../genres/services/adminGenreService';
-import { useToast } from '../../../components/feedback';
-import type { GenreItem } from '../../genres/types/genre.types';
+} from "lucide-react";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { ImageCropModal } from "../../../components/ui/ImageCropModal";
+import { adminMovieService } from "../services/adminMovieService";
+import { adminGenreService } from "../../genres/services/adminGenreService";
+import { useToast } from "../../../components/feedback";
+import type { GenreItem } from "../../genres/types/genre.types";
 import type {
   MovieItem,
   CreateMovieRequest,
@@ -28,13 +28,16 @@ import type {
   VideoVisibility,
   VideoQuality,
   AudioTrackType,
-} from '../types/movie.types';
-import { GenreMultiSelect } from './GenreMultiSelect';
-import { MovieActorManager } from './MovieActorManager';
+} from "../types/movie.types";
+import { GenreMultiSelect } from "./GenreMultiSelect";
+import { MovieActorManager } from "./MovieActorManager";
 
 export interface MovieFormProps {
   initialData?: MovieItem | null;
-  onSubmit: (data: CreateMovieRequest | UpdateMovieRequest, videoFile?: File | null) => Promise<void>;
+  onSubmit: (
+    data: CreateMovieRequest | UpdateMovieRequest,
+    videoFile?: File | null,
+  ) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -52,31 +55,33 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   const [availableGenres, setAvailableGenres] = useState<GenreItem[]>([]);
 
   // Form states
-  const [movieType, setMovieType] = useState<MovieType>('SINGLE');
-  const [title, setTitle] = useState('');
-  const [originalTitle, setOriginalTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [releaseYear, setReleaseYear] = useState<number>(new Date().getFullYear());
+  const [movieType, setMovieType] = useState<MovieType>("SINGLE");
+  const [title, setTitle] = useState("");
+  const [originalTitle, setOriginalTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [releaseYear, setReleaseYear] = useState<number>(
+    new Date().getFullYear(),
+  );
   const [duration, setDuration] = useState<number | string>(120);
   const [totalEpisodes, setTotalEpisodes] = useState<number | string>(16);
-  const [director, setDirector] = useState('');
-  const [country, setCountry] = useState('Việt Nam');
-  const [language, setLanguage] = useState('Tiếng Việt');
-  const [trailerUrl, setTrailerUrl] = useState('');
-  const [ageRating, setAgeRating] = useState<AgeRating>('P');
+  const [director, setDirector] = useState("");
+  const [country, setCountry] = useState("Việt Nam");
+  const [language, setLanguage] = useState("Tiếng Việt");
+  const [trailerUrl, setTrailerUrl] = useState("");
+  const [ageRating, setAgeRating] = useState<AgeRating>("P");
   const [isPremium, setIsPremium] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
-  const [visibility, setVisibility] = useState<VideoVisibility>('PRIVATE');
+  const [visibility, setVisibility] = useState<VideoVisibility>("PRIVATE");
   const [videoQualities, setVideoQualities] = useState<VideoQuality[]>([]);
   const [audioTracks, setAudioTracks] = useState<AudioTrackType[]>([]);
 
   // Media states
-  const [posterUrl, setPosterUrl] = useState('');
-  const [backdropUrl, setBackdropUrl] = useState('');
+  const [posterUrl, setPosterUrl] = useState("");
+  const [backdropUrl, setBackdropUrl] = useState("");
   const [isUploadingPoster, setIsUploadingPoster] = useState(false);
   const [isUploadingBackdrop, setIsUploadingBackdrop] = useState(false);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
-  const [cropType, setCropType] = useState<'poster' | 'backdrop' | null>(null);
+  const [cropType, setCropType] = useState<"poster" | "backdrop" | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
 
@@ -115,59 +120,61 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   // 2. Điền form theo dữ liệu ban đầu
   useEffect(() => {
     if (initialData) {
-      setMovieType(initialData.movieType || 'SINGLE');
-      setTitle(initialData.title || '');
-      setOriginalTitle(initialData.originalTitle || '');
-      setDescription(initialData.description || '');
+      setMovieType(initialData.movieType || "SINGLE");
+      setTitle(initialData.title || "");
+      setOriginalTitle(initialData.originalTitle || "");
+      setDescription(initialData.description || "");
       setReleaseYear(initialData.releaseYear || new Date().getFullYear());
       setDuration(initialData.duration || 120);
       setTotalEpisodes(initialData.totalEpisodes || 16);
-      setDirector(initialData.director || '');
-      setCountry(initialData.country || 'Việt Nam');
-      setLanguage(initialData.language || 'Tiếng Việt');
-      setTrailerUrl(initialData.trailerUrl || '');
-      setAgeRating(initialData.ageRating || 'P');
+      setDirector(initialData.director || "");
+      setCountry(initialData.country || "Việt Nam");
+      setLanguage(initialData.language || "Tiếng Việt");
+      setTrailerUrl(initialData.trailerUrl || "");
+      setAgeRating(initialData.ageRating || "P");
       setIsPremium(Boolean(initialData.isPremium));
       setIsFeatured(Boolean(initialData.isFeatured));
-      setVisibility(initialData.visibility || 'PRIVATE');
+      setVisibility(initialData.visibility || "PRIVATE");
       setVideoQualities(initialData.videoQualities || []);
       setAudioTracks(initialData.audioTracks || []);
-      setPosterUrl(initialData.posterUrl || '');
-      setBackdropUrl(initialData.backdropUrl || '');
-      setSelectedGenreIds(initialData.genres ? initialData.genres.map((g) => g.id) : []);
+      setPosterUrl(initialData.posterUrl || "");
+      setBackdropUrl(initialData.backdropUrl || "");
+      setSelectedGenreIds(
+        initialData.genres ? initialData.genres.map((g) => g.id) : [],
+      );
 
       // Diễn viên
       if (initialData.movieActors && initialData.movieActors.length > 0) {
         setMovieActors(
           initialData.movieActors.map((ma) => ({
             actorId: ma.actorId,
-            characterName: ma.characterName || '',
+            characterName: ma.characterName || "",
             orderIndex: ma.orderIndex || 1,
-          }))
+          })),
         );
       } else {
         setMovieActors([]);
       }
     } else {
-      setMovieType('SINGLE');
-      setTitle('');
-      setOriginalTitle('');
-      setDescription('');
+      setMovieType("SINGLE");
+      setTitle("");
+      setOriginalTitle("");
+      setDescription("");
       setReleaseYear(new Date().getFullYear());
       setDuration(120);
       setTotalEpisodes(16);
-      setDirector('');
-      setCountry('Việt Nam');
-      setLanguage('Tiếng Việt');
-      setTrailerUrl('');
-      setAgeRating('P');
+      setDirector("");
+      setCountry("Việt Nam");
+      setLanguage("Tiếng Việt");
+      setTrailerUrl("");
+      setAgeRating("P");
       setIsPremium(false);
       setIsFeatured(false);
-      setVisibility('PRIVATE');
+      setVisibility("PRIVATE");
       setVideoQualities([]);
       setAudioTracks([]);
-      setPosterUrl('');
-      setBackdropUrl('');
+      setPosterUrl("");
+      setBackdropUrl("");
       setSelectedGenreIds([]);
       setMovieActors([]);
     }
@@ -180,20 +187,20 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.warning('Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)');
+    if (!file.type.startsWith("image/")) {
+      toast.warning("Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)");
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.warning('Kích thước ảnh tối đa là 10MB');
+      toast.warning("Kích thước ảnh tối đa là 10MB");
       return;
     }
 
-    setCropType('poster');
+    setCropType("poster");
     setCropFile(file);
     setIsCropOpen(true);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   // Chọn ảnh Backdrop (Tỷ lệ 16:9) để mở Modal cắt ảnh
@@ -201,54 +208,56 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.warning('Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)');
+    if (!file.type.startsWith("image/")) {
+      toast.warning("Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)");
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.warning('Kích thước ảnh tối đa là 10MB');
+      toast.warning("Kích thước ảnh tối đa là 10MB");
       return;
     }
 
-    setCropType('backdrop');
+    setCropType("backdrop");
     setCropFile(file);
     setIsCropOpen(true);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   // Xử lý sau khi cắt ảnh thành công
   const handleCropComplete = async (croppedFile: File) => {
-    if (cropType === 'poster') {
+    if (cropType === "poster") {
       setIsUploadingPoster(true);
       try {
         const res = await adminMovieService.uploadPoster(croppedFile);
         const url = res.previewUrl || res.objectKey || res.url;
         if (url) {
           setPosterUrl(url);
-          toast.success('Tải lên ảnh Poster chuẩn 2:3 thành công');
+          toast.success("Tải lên ảnh Poster chuẩn 2:3 thành công");
         } else {
-          toast.error('Không nhận được URL ảnh từ máy chủ');
+          toast.error("Không nhận được URL ảnh từ máy chủ");
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Upload Poster thất bại';
+        const msg =
+          err instanceof Error ? err.message : "Upload Poster thất bại";
         toast.error(msg);
       } finally {
         setIsUploadingPoster(false);
       }
-    } else if (cropType === 'backdrop') {
+    } else if (cropType === "backdrop") {
       setIsUploadingBackdrop(true);
       try {
         const res = await adminMovieService.uploadBackdrop(croppedFile);
         const url = res.previewUrl || res.objectKey || res.url;
         if (url) {
           setBackdropUrl(url);
-          toast.success('Tải lên ảnh Backdrop chuẩn 16:9 thành công');
+          toast.success("Tải lên ảnh Backdrop chuẩn 16:9 thành công");
         } else {
-          toast.error('Không nhận được URL ảnh từ máy chủ');
+          toast.error("Không nhận được URL ảnh từ máy chủ");
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Upload Backdrop thất bại';
+        const msg =
+          err instanceof Error ? err.message : "Upload Backdrop thất bại";
         toast.error(msg);
       } finally {
         setIsUploadingBackdrop(false);
@@ -260,17 +269,18 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     e.preventDefault();
 
     const newErrors: typeof errors = {};
-    if (!title.trim()) newErrors.title = 'Tên phim tiếng Việt không được để trống.';
+    if (!title.trim())
+      newErrors.title = "Tên phim tiếng Việt không được để trống.";
 
-    if (movieType === 'SINGLE') {
+    if (movieType === "SINGLE") {
       const numDur = Number(duration);
       if (isNaN(numDur) || numDur <= 0) {
-        newErrors.duration = 'Thời lượng phim lẻ phải lớn hơn 0 phút.';
+        newErrors.duration = "Thời lượng phim lẻ phải lớn hơn 0 phút.";
       }
     } else {
       const numEp = Number(totalEpisodes);
       if (isNaN(numEp) || numEp <= 0) {
-        newErrors.totalEpisodes = 'Tổng số tập phim bộ phải lớn hơn 0.';
+        newErrors.totalEpisodes = "Tổng số tập phim bộ phải lớn hơn 0.";
       }
     }
 
@@ -286,8 +296,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
       originalTitle: originalTitle.trim() || undefined,
       description: description.trim() || undefined,
       releaseYear: Number(releaseYear) || undefined,
-      duration: movieType === 'SINGLE' ? Number(duration) : undefined,
-      totalEpisodes: movieType === 'SERIES' ? Number(totalEpisodes) : undefined,
+      duration: movieType === "SINGLE" ? Number(duration) : undefined,
+      totalEpisodes: movieType === "SERIES" ? Number(totalEpisodes) : undefined,
       director: director.trim() || undefined,
       country: country.trim() || undefined,
       language: language.trim() || undefined,
@@ -302,49 +312,55 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     };
 
     try {
-    if (isEdit) {
-      // Dirty check actors: Chỉ gửi movieActors khi danh sách thực sự thay đổi
-      const initialActors = initialData?.movieActors || [];
-      const isActorsChanged =
-        movieActors.length !== initialActors.length ||
-        movieActors.some(
-          (ma, i) =>
-            ma.actorId !== initialActors[i]?.actorId ||
-            ma.characterName !== (initialActors[i]?.characterName || '')
-        );
+      if (isEdit) {
+        // Dirty check actors: Chỉ gửi movieActors khi danh sách thực sự thay đổi
+        const initialActors = initialData?.movieActors || [];
+        const isActorsChanged =
+          movieActors.length !== initialActors.length ||
+          movieActors.some(
+            (ma, i) =>
+              ma.actorId !== initialActors[i]?.actorId ||
+              ma.characterName !== (initialActors[i]?.characterName || ""),
+          );
 
-      await onSubmit(
-        {
-          ...commonPayload,
-          movieActors: isActorsChanged ? (movieActors.length > 0 ? movieActors : []) : undefined,
-          isFeatured,
-          isPremium,
-          visibility,
-        } as UpdateMovieRequest,
-        selectedVideoFile
-      );
-    } else {
-      await onSubmit(
-        {
-          ...commonPayload,
-          movieActors: movieActors.length > 0 ? movieActors : undefined,
-        } as CreateMovieRequest,
-        selectedVideoFile
-      );
-    }
+        await onSubmit(
+          {
+            ...commonPayload,
+            movieActors: isActorsChanged
+              ? movieActors.length > 0
+                ? movieActors
+                : []
+              : undefined,
+            isFeatured,
+            isPremium,
+            visibility,
+          } as UpdateMovieRequest,
+          selectedVideoFile,
+        );
+      } else {
+        await onSubmit(
+          {
+            ...commonPayload,
+            movieActors: movieActors.length > 0 ? movieActors : undefined,
+          } as CreateMovieRequest,
+          selectedVideoFile,
+        );
+      }
     } catch (error) {
       const presentation = getErrorPresentation(error);
       setErrors(presentation.fields);
       const first = Object.keys(presentation.fields)[0];
-      if (first) document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      if (first)
+        document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     }
   };
 
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-5">
-        <h2 className="border-b border-cyan-500/20 pb-2 text-base font-bold text-cyan-600 dark:text-cyan-300">1. Thông tin phim</h2>
-        {/* 1. Lựa chọn Loại Phim: SINGLE vs SERIES */}
+        <h2 className="text-base font-bold text-cyan-600 dark:text-cyan-300">
+          1. Thông tin chung
+        </h2>
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 select-none">
             Phân loại phim <span className="text-rose-500">*</span>
@@ -352,62 +368,51 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => setMovieType('SINGLE')}
+              onClick={() => setMovieType("SINGLE")}
               className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                movieType === 'SINGLE'
-                  ? 'border-cyan-500 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 ring-2 ring-cyan-500/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                movieType === "SINGLE"
+                  ? "border-cyan-500 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 ring-2 ring-cyan-500/20"
+                  : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:border-slate-300"
               }`}
             >
               <div
                 className={`p-2.5 rounded-xl ${
-                  movieType === 'SINGLE'
-                    ? 'bg-cyan-500 text-slate-950 font-bold'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                  movieType === "SINGLE"
+                    ? "bg-cyan-500 text-slate-950 font-bold"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-500"
                 }`}
               >
                 <Film size={20} />
               </div>
-              <div>
-                <div className="font-bold text-sm">Phim Lẻ (Single Movie)</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  1 tập duy nhất, yêu cầu thời lượng phim (phút)
-                </div>
-              </div>
+              <div className="font-extrabold text-md">Phim Lẻ</div>
             </button>
 
             <button
               type="button"
-              onClick={() => setMovieType('SERIES')}
+              onClick={() => setMovieType("SERIES")}
               className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                movieType === 'SERIES'
-                  ? 'border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                movieType === "SERIES"
+                  ? "border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20"
+                  : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:border-slate-300"
               }`}
             >
               <div
                 className={`p-2.5 rounded-xl ${
-                  movieType === 'SERIES'
-                    ? 'bg-purple-500 text-white font-bold'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                  movieType === "SERIES"
+                    ? "bg-purple-500 text-white font-bold"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-500"
                 }`}
               >
                 <Tv size={20} />
               </div>
-              <div>
-                <div className="font-bold text-sm">Phim Bộ (Series)</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Nhiều tập con, quản lý video theo từng tập phim
-                </div>
-              </div>
+              <div className="font-bold text-sm">Phim Bộ</div>
             </button>
           </div>
         </div>
 
-        {/* 2. Tiêu đề Phim */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="Tên phim (Tiếng Việt)"
+            label="Tên phim"
             name="title"
             required
             placeholder="Ví dụ: Đất Rừng Phương Nam, Kẻ Hủy Diệt..."
@@ -417,7 +422,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             disabled={isLoading}
           />
           <Input
-            label="Tên phim gốc (Tiếng Anh/Bản xứ)"
+            label="Tên phim gốc (Nếu có)"
             placeholder="Ví dụ: Song of the South, The Terminator..."
             value={originalTitle}
             onChange={(e) => setOriginalTitle(e.target.value)}
@@ -425,10 +430,9 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           />
         </div>
 
-        {/* Mô tả tóm tắt */}
         <Input
           as="textarea"
-          label="Mô tả tóm tắt nội dung phim"
+          label="Mô tả nội dung phim"
           rows={3}
           maxLength={1000}
           showCharCount
@@ -438,9 +442,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           disabled={isLoading}
         />
 
-        {/* 3. Thông số kỹ thuật */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          {movieType === 'SINGLE' ? (
+          {movieType === "SINGLE" ? (
             <div className="sm:col-span-3">
               <Input
                 type="number"
@@ -482,7 +485,11 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               min={1900}
               max={2100}
               value={releaseYear}
-              onChange={(e) => setReleaseYear(Number(e.target.value) || new Date().getFullYear())}
+              onChange={(e) =>
+                setReleaseYear(
+                  Number(e.target.value) || new Date().getFullYear(),
+                )
+              }
               disabled={isLoading}
             />
           </div>
@@ -517,15 +524,89 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           </div>
         </div>
 
-        {/* 4. Chọn Thể Loại: Multi-select Dropdown Combobox Hiện Đại */}
         <div className="grid gap-4 sm:grid-cols-3">
-          <fieldset className="rounded-xl border border-cyan-500/20 p-3"><legend className="px-1 text-xs font-semibold text-cyan-600 dark:text-cyan-300">Chất lượng video</legend>{([['HD', 'HD'], ['FULL_HD', 'Full HD'], ['FOUR_K', '4K']] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"><input type="checkbox" checked={videoQualities.includes(value)} onChange={(event) => setVideoQualities((current) => event.target.checked ? [...current, value] : current.filter((item) => item !== value))} />{label}</label>)}</fieldset>
-          <fieldset className="rounded-xl border border-violet-500/20 p-3"><legend className="px-1 text-xs font-semibold text-violet-600 dark:text-violet-300">Âm thanh / phụ đề</legend>{([['VIETSUB', 'Vietsub'], ['DUBBED', 'Lồng tiếng'], ['VOICEOVER', 'Thuyết minh'], ['MULTI_AUDIO', 'Đa âm thanh']] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"><input type="checkbox" checked={audioTracks.includes(value)} onChange={(event) => setAudioTracks((current) => event.target.checked ? [...current, value] : current.filter((item) => item !== value))} />{label}</label>)}</fieldset>
-          {isEdit && <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Quyền hiển thị<select value={visibility} onChange={(event) => setVisibility(event.target.value as VideoVisibility)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"><option value="PRIVATE">Riêng tư</option><option value="MEMBERS_ONLY">Chỉ hội viên</option><option value="PUBLIC">Công khai</option></select></label>}
+          <fieldset className="rounded-xl border border-cyan-500/20 p-3">
+            <legend className="px-1 text-xs font-semibold text-cyan-600 dark:text-cyan-300">
+              Chất lượng video
+            </legend>
+            {(
+              [
+                ["HD", "HD"],
+                ["FULL_HD", "Full HD"],
+                ["FOUR_K", "4K"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
+              >
+                <input
+                  type="checkbox"
+                  checked={videoQualities.includes(value)}
+                  onChange={(event) =>
+                    setVideoQualities((current) =>
+                      event.target.checked
+                        ? [...current, value]
+                        : current.filter((item) => item !== value),
+                    )
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="rounded-xl border border-violet-500/20 p-3">
+            <legend className="px-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
+              Âm thanh / phụ đề
+            </legend>
+            {(
+              [
+                ["VIETSUB", "Vietsub"],
+                ["DUBBED", "Lồng tiếng"],
+                ["VOICEOVER", "Thuyết minh"],
+                ["MULTI_AUDIO", "Đa âm thanh"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
+              >
+                <input
+                  type="checkbox"
+                  checked={audioTracks.includes(value)}
+                  onChange={(event) =>
+                    setAudioTracks((current) =>
+                      event.target.checked
+                        ? [...current, value]
+                        : current.filter((item) => item !== value),
+                    )
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          {isEdit && (
+            <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Quyền hiển thị
+              <select
+                value={visibility}
+                onChange={(event) =>
+                  setVisibility(event.target.value as VideoVisibility)
+                }
+                className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              >
+                <option value="PRIVATE">Riêng tư</option>
+                <option value="MEMBERS_ONLY">Chỉ hội viên</option>
+                <option value="PUBLIC">Công khai</option>
+              </select>
+            </label>
+          )}
         </div>
 
-        {/* 4. Chọn Thể Loại: Multi-select Dropdown Combobox Hiện Đại */}
-        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">2. Phân loại và diễn viên</h2>
+        <h2 className="text-base font-bold text-violet-600 dark:text-violet-300">
+          2. Thể loại và danh sách diễn viên
+        </h2>
         <GenreMultiSelect
           genres={availableGenres}
           selectedIds={selectedGenreIds}
@@ -533,11 +614,11 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           error={errors.genreIds}
         />
 
-        {/* 5. Quản lý Gán Diễn Viên & Vai Diễn */}
         <MovieActorManager value={movieActors} onChange={setMovieActors} />
 
-        {/* 6. Tải ảnh Poster (2:3) & Backdrop (16:9) */}
-        <h2 className="border-b border-cyan-500/20 pb-2 text-base font-bold text-cyan-600 dark:text-cyan-300">3. Hình ảnh và trailer</h2>
+        <h2 className="text-base font-bold text-cyan-600 dark:text-cyan-300">
+          3. Hình ảnh và trailer
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           {/* Upload Poster (2:3) */}
           <div className="sm:col-span-5 space-y-2">
@@ -555,7 +636,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
                   <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPosterUrl('')}
+                      onClick={() => setPosterUrl("")}
                       className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
                       title="Xóa poster"
                     >
@@ -566,12 +647,17 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               ) : (
                 <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
                   {isUploadingPoster ? (
-                    <Loader2 size={24} className="animate-spin text-cyan-500 mb-2" />
+                    <Loader2
+                      size={24}
+                      className="animate-spin text-cyan-500 mb-2"
+                    />
                   ) : (
                     <Upload size={24} className="text-slate-400 mb-2" />
                   )}
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isUploadingPoster ? 'Đang tải lên...' : 'Chọn file ảnh Poster'}
+                    {isUploadingPoster
+                      ? "Đang tải lên..."
+                      : "Chọn file ảnh Poster"}
                   </span>
                   <span className="text-[10px] text-slate-400 mt-0.5">
                     JPG, PNG, WebP (Max 10MB)
@@ -604,7 +690,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
                   <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setBackdropUrl('')}
+                      onClick={() => setBackdropUrl("")}
                       className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
                       title="Xóa backdrop"
                     >
@@ -615,12 +701,17 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               ) : (
                 <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
                   {isUploadingBackdrop ? (
-                    <Loader2 size={24} className="animate-spin text-cyan-500 mb-2" />
+                    <Loader2
+                      size={24}
+                      className="animate-spin text-cyan-500 mb-2"
+                    />
                   ) : (
                     <ImageIcon size={24} className="text-slate-400 mb-2" />
                   )}
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isUploadingBackdrop ? 'Đang tải lên...' : 'Chọn file ảnh Backdrop'}
+                    {isUploadingBackdrop
+                      ? "Đang tải lên..."
+                      : "Chọn file ảnh Backdrop"}
                   </span>
                   <span className="text-[10px] text-slate-400 mt-0.5">
                     Tỷ lệ 16:9 hiển thị trang chủ
@@ -662,8 +753,10 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         </div>
 
         {/* 8. Nội dung Video (Dành cho Phim lẻ) hoặc Hướng dẫn Tập phim (Phim bộ) */}
-        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">4. Video {movieType === 'SINGLE' ? 'phim lẻ' : 'phim bộ'}</h2>
-        {movieType === 'SINGLE' ? (
+        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">
+          4. Video {movieType === "SINGLE" ? "phim lẻ" : "phim bộ"}
+        </h2>
+        {movieType === "SINGLE" ? (
           <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
@@ -700,12 +793,13 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:border-cyan-500/60 cursor-pointer bg-white/50 dark:bg-slate-900/20 transition-all text-center">
                 <UploadCloud size={22} className="text-slate-400 mb-1" />
                 <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  {isEdit && initialData?.status === 'READY'
-                    ? 'Bấm vào đây nếu muốn tải tệp video mới để thay thế'
-                    : 'Bấm để chọn tệp Video (.mp4, .mkv, .webm)'}
+                  {isEdit && initialData?.status === "READY"
+                    ? "Bấm vào đây nếu muốn tải tệp video mới để thay thế"
+                    : "Bấm để chọn tệp Video (.mp4, .mkv, .webm)"}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-0.5">
-                  Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu thông tin phim.
+                  Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu
+                  thông tin phim.
                 </span>
                 <input
                   type="file"
@@ -729,7 +823,9 @@ export const MovieForm: React.FC<MovieFormProps> = ({
                 Phim bộ (Series): Video được quản lý theo từng tập phim
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Lưu thông tin phim để mở phần quản lý tập ngay bên dưới form này. Tại đó bạn có thể thêm tập, tải video, xem trước và xuất bản.
+                Lưu thông tin phim để mở phần quản lý tập ngay bên dưới form
+                này. Tại đó bạn có thể thêm tập, tải video, xem trước và xuất
+                bản.
               </p>
             </div>
           </div>
@@ -778,7 +874,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             isLoading={isLoading}
             disabled={isLoading || isUploadingPoster || isUploadingBackdrop}
           >
-            {isEdit ? 'Lưu thay đổi' : 'Tạo phim mới'}
+            {isEdit ? "Lưu thay đổi" : "Tạo phim mới"}
           </Button>
         </div>
       </form>
@@ -792,18 +888,26 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         }}
         imageFile={cropFile}
         shape="rect"
-        aspectRatio={cropType === 'poster' ? 2 / 3 : 16 / 9}
-        aspectRatioLabel={cropType === 'poster' ? '2:3 (Poster Dọc)' : '16:9 (Backdrop Banner)'}
-        title={cropType === 'poster' ? 'Căn Chỉnh & Cắt Ảnh Poster Phim' : 'Căn Chỉnh & Cắt Ảnh Backdrop Banner'}
-        description={
-          cropType === 'poster'
-            ? 'Cắt theo tỷ lệ chuẩn 2:3 để poster hiển thị sắc nét, không bị méo trên danh sách phim.'
-            : 'Cắt theo tỷ lệ chuẩn 16:9 để banner hiển thị chuẩn trên trang chủ và trình phát.'
+        aspectRatio={cropType === "poster" ? 2 / 3 : 16 / 9}
+        aspectRatioLabel={
+          cropType === "poster" ? "2:3 (Poster Dọc)" : "16:9 (Backdrop Banner)"
         }
-        outputWidth={cropType === 'poster' ? 800 : 1920}
-        outputHeight={cropType === 'poster' ? 1200 : 1080}
+        title={
+          cropType === "poster"
+            ? "Căn Chỉnh & Cắt Ảnh Poster Phim"
+            : "Căn Chỉnh & Cắt Ảnh Backdrop Banner"
+        }
+        description={
+          cropType === "poster"
+            ? "Cắt theo tỷ lệ chuẩn 2:3 để poster hiển thị sắc nét, không bị méo trên danh sách phim."
+            : "Cắt theo tỷ lệ chuẩn 16:9 để banner hiển thị chuẩn trên trang chủ và trình phát."
+        }
+        outputWidth={cropType === "poster" ? 800 : 1920}
+        outputHeight={cropType === "poster" ? 1200 : 1080}
         onCropComplete={handleCropComplete}
-        isSubmitting={cropType === 'poster' ? isUploadingPoster : isUploadingBackdrop}
+        isSubmitting={
+          cropType === "poster" ? isUploadingPoster : isUploadingBackdrop
+        }
       />
     </>
   );

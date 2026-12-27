@@ -17,6 +17,8 @@ export const adminUserService = {
     if (params?.page) query.append('page', String(params.page));
     if (params?.limit) query.append('limit', String(params.limit));
     if (params?.search) query.append('search', params.search);
+    if (params?.sortBy) query.append('sortBy', params.sortBy);
+    if (params?.sortDir) query.append('sortDir', params.sortDir);
     const queryString = query.toString();
     return fetchClient<PageResult<AdminUser>>(`/admin/users${queryString ? `?${queryString}` : ''}`);
   },

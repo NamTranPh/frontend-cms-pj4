@@ -13,6 +13,7 @@ type Metric = {
   note: string;
   tone: string;
   icon: LucideIcon;
+  iconTone: string;
 };
 
 export function UserOverview({
@@ -31,6 +32,7 @@ export function UserOverview({
       note: "Tổng tài khoản trong hệ thống",
       tone: "from-cyan-500/10",
       icon: Users,
+      iconTone: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
     },
     {
       label: "Hoạt động",
@@ -40,6 +42,7 @@ export function UserOverview({
       note: `Trong ${users.length} tài khoản đang hiển thị`,
       tone: "from-emerald-500/10",
       icon: ClockFading,
+      iconTone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
     },
     {
       label: "Hội viên VIP",
@@ -47,6 +50,7 @@ export function UserOverview({
       note: "Trong trang dữ liệu hiện tại",
       tone: "from-violet-500/10",
       icon: SquareUser,
+      iconTone: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
     },
     {
       label: "Đã khóa",
@@ -56,6 +60,7 @@ export function UserOverview({
       note: "Trong trang dữ liệu hiện tại",
       tone: "from-rose-500/10",
       icon: Lock,
+      iconTone: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
     },
   ];
   return (
@@ -67,11 +72,9 @@ export function UserOverview({
         <article
           key={card.label}
           style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
-          className={`${loading ? '' : 'cms-data-enter'} flex min-h-30 flex-col rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${card.tone} to-transparent bg-[var(--cms-surface)] p-4 shadow-sm transition-colors hover:border-cyan-400/40 sm:p-5`}
+          className={`${loading ? '' : 'cms-data-enter'} relative isolate flex min-h-36 min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--cms-border)] bg-gradient-to-br ${card.tone} to-transparent bg-[var(--cms-surface)] p-4 shadow-sm before:pointer-events-none before:absolute before:-right-8 before:-top-12 before:-z-10 before:size-36 before:rounded-full before:bg-white/5 before:blur-2xl sm:p-5`}
         >
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            {card.label}
-          </span>
+          <div className="flex items-center gap-2"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${card.iconTone}`}><card.icon size={20} aria-hidden="true" /></span><span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{card.label}</span></div>
           <strong className="mt-auto block pt-3 text-3xl font-bold tabular-nums text-slate-950 dark:text-white">
             {loading ? "…" : card.value}
           </strong>

@@ -144,7 +144,7 @@ export const Input: React.FC<InputProps> = (props) => {
           ref={ref}
           type={type}
           disabled={disabled}
-          className={`w-full rounded-xl border bg-white dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-all text-sm py-2.5 outline-none
+          className={`h-11 sm:h-10 w-full rounded-xl border bg-white dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-colors text-sm outline-none
             ${leftIcon ? 'pl-10' : 'pl-3.5'}
             ${rightIcon ? 'pr-10' : 'pr-3.5'}
             ${numberNoSpinClass}

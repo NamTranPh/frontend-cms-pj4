@@ -31,7 +31,7 @@ export const Select: React.FC<SelectProps> = ({
       {label && (
         <label
           htmlFor={selectId}
-          className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
         >
           {label}
         </label>
@@ -41,7 +41,7 @@ export const Select: React.FC<SelectProps> = ({
           ref={ref}
           id={selectId}
           disabled={disabled}
-          className={`w-full appearance-none rounded-xl border px-3.5 py-2 text-sm transition-all focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 pr-9 cursor-pointer
+          className={`h-11 sm:h-10 w-full appearance-none rounded-xl border px-3.5 text-sm transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 pr-9 cursor-pointer [color-scheme:light] dark:[color-scheme:dark]
             ${
               error
                 ? 'border-rose-500 bg-rose-50/20 text-rose-900 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500 dark:bg-rose-500/5 dark:text-rose-200'

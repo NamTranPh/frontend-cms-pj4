@@ -1,22 +1,24 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Plus } from 'lucide-react';
-import { RefreshButton } from '../../../components/ui/RefreshButton';
-import { adminPlanService } from '../services/adminPlanService';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Plus, RotateCcw } from "lucide-react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { adminPlanService } from "../services/adminPlanService";
 import type {
   MembershipPlan,
   CreatePlanRequest,
   UpdatePlanRequest,
-} from '../types/plan.types';
-import { PlanTable } from '../components/PlanTable';
-import { PlanFormModal } from '../components/PlanFormModal';
-import { PlanPreviewModal } from '../components/PlanPreviewModal';
-import { Button } from '../../../components/ui/Button';
-import { SearchInput } from '../../../components/ui/SearchInput';
-import { Pagination } from '../../../components/ui/Pagination';
-import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
-import { useToast } from '../../../components/feedback';
-import { useTableUrlParams } from '../../../hooks/useTableUrlParams';
-import { getErrorPresentation } from '../../../api/errorMessages';
+} from "../types/plan.types";
+import { PlanTable } from "../components/PlanTable";
+import { PlanFormModal } from "../components/PlanFormModal";
+import { PlanPreviewModal } from "../components/PlanPreviewModal";
+import { Button } from "../../../components/ui/Button";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { Select } from "../../../components/ui/Select";
+import { Pagination } from "../../../components/ui/Pagination";
+import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
+import { useToast } from "../../../components/feedback";
+import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
+import { CreatedAtSort, type CreatedAtSortValue } from '../../../components/ui/Sort';
+import { getErrorPresentation } from "../../../api/errorMessages";
 
 export const AdminPlanPage: React.FC = () => {
   const toast = useToast();
@@ -31,15 +33,18 @@ export const AdminPlanPage: React.FC = () => {
     setLimit,
     setParam,
     getParam,
+    resetFilters,
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
-  const activeFilter = getParam('isActive') || 'ALL';
+  const activeFilter = getParam("isActive") || "ALL";
+  const sort = (getParam('sortDir') || '') as CreatedAtSortValue;
 
   // Data states
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestId = useRef(0);
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -55,12 +60,13 @@ export const AdminPlanPage: React.FC = () => {
 
   // Tải danh sách gói VIP
   const fetchPlans = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     try {
       const isActiveParam =
-        activeFilter === 'TRUE'
+        activeFilter === "TRUE"
           ? true
-          : activeFilter === 'FALSE'
+          : activeFilter === "FALSE"
             ? false
             : undefined;
 
@@ -69,22 +75,28 @@ export const AdminPlanPage: React.FC = () => {
         limit,
         search: debouncedSearch || undefined,
         isActive: isActiveParam,
+        sortBy: sort ? 'createdAt' : undefined,
+        sortDir: sort || undefined,
       });
+
+      if (currentRequest !== requestId.current) return;
 
       setPlans(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
+      if (currentRequest !== requestId.current) return;
       const message =
-        err instanceof Error ? err.message : 'Không thể tải danh sách gói VIP.';
+        err instanceof Error ? err.message : "Không thể tải danh sách gói VIP.";
       toast.error(message);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, activeFilter, toast]);
+  }, [page, limit, debouncedSearch, activeFilter, sort, toast]);
 
   useEffect(() => {
-    fetchPlans();
+    void fetchPlans();
+    return () => { requestId.current += 1; };
   }, [fetchPlans]);
 
   // Xử lý tạo mới hoặc sửa gói
@@ -108,7 +120,7 @@ export const AdminPlanPage: React.FC = () => {
       fetchPlans();
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Thao tác không thành công.';
+        err instanceof Error ? err.message : "Thao tác không thành công.";
       const presentation = getErrorPresentation(err);
       if (presentation.message) toast.error(presentation.message || message);
       throw err;
@@ -128,7 +140,7 @@ export const AdminPlanPage: React.FC = () => {
       fetchPlans();
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Không thể xóa gói VIP.';
+        err instanceof Error ? err.message : "Không thể xóa gói VIP.";
       toast.error(message);
     } finally {
       setIsDeleting(false);
@@ -154,7 +166,8 @@ export const AdminPlanPage: React.FC = () => {
             Quản Lý Gói VIP
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Thiết lập bảng giá, thời hạn và quyền lợi các gói hội viên xem phim 1080p/4K không quảng cáo.
+            Thiết lập bảng giá, thời hạn và quyền lợi các gói hội viên xem phim
+            1080p/4K không quảng cáo.
           </p>
         </div>
 
@@ -173,8 +186,8 @@ export const AdminPlanPage: React.FC = () => {
       </div>
 
       {/* Thanh tìm kiếm & Bộ lọc */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="min-w-0 flex-1 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="min-w-0 flex-1">
           <SearchInput
             placeholder="Tìm kiếm gói VIP theo tên..."
             aria-label="Tìm gói VIP"
@@ -183,20 +196,24 @@ export const AdminPlanPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Trạng thái hiển thị:
-          </span>
-          <select
+        <CreatedAtSort value={sort} onChange={(value) => setParam('sortDir', value)} />
+        <div className="w-full sm:w-52 sm:shrink-0">
+          <Select
             value={activeFilter}
-            onChange={(e) => setParam('isActive', e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#002b80] dark:focus:border-cyan-400"
-          >
-            <option value="ALL">Tất cả gói</option>
-            <option value="TRUE">Đang hiển thị (Active)</option>
-            <option value="FALSE">Đang tạm ẩn (Inactive)</option>
-          </select>
+            onChange={(e) => setParam("isActive", e.target.value)}
+            aria-label="Lọc trạng thái gói VIP"
+            options={[
+              { value: "ALL", label: "Tất cả gói" },
+              { value: "TRUE", label: "Đang hiển thị" },
+              { value: "FALSE", label: "Đang tạm ẩn" },
+            ]}
+          />
         </div>
+        {(search || activeFilter !== "ALL" || sort) && (
+          <Button type="button" variant="ghost" size="md" onClick={resetFilters}>
+            <RotateCcw size={15} /> Đặt lại
+          </Button>
+        )}
       </div>
 
       {/* Bảng danh sách gói */}
@@ -248,7 +265,7 @@ export const AdminPlanPage: React.FC = () => {
         description={
           planToDelete
             ? `Bạn có chắc chắn muốn vô hiệu hóa gói "${planToDelete.name}"? Gói này sẽ bị ẩn khỏi trang người xem và hệ thống sẽ xử lý thông báo hoàn tiền cho các thành viên đăng ký (nếu có).`
-            : ''
+            : ""
         }
         confirmText="Vô hiệu hóa gói"
         cancelText="Hủy bỏ"

@@ -1,7 +1,11 @@
-import React from 'react';
-import { DollarSign, ArrowDownRight, TrendingUp, CheckCircle2 } from 'lucide-react';
-import type { AdminPaymentStatistics } from '../types/payment.types';
-import { formatCurrency } from '../../../utils/formatters';
+import React from "react";
+import {
+  DollarSign,
+  TrendingUp,
+  CheckCircle2,
+} from "lucide-react";
+import type { AdminPaymentStatistics } from "../types/payment.types";
+import { formatCurrency } from "../../../utils/formatters";
 
 interface PaymentStatisticsCardsProps {
   stats: AdminPaymentStatistics | null;
@@ -29,36 +33,40 @@ export const PaymentStatisticsCards: React.FC<PaymentStatisticsCardsProps> = ({
 
   const cards = [
     {
-      title: 'Doanh thu gộp (Gross)',
+      title: "Tổng doanh thu",
       value: formatCurrency(stats.grossRevenue),
       subText: `${stats.completedOrders} đơn thanh toán thành công`,
       icon: TrendingUp,
-      colorClass: 'text-cyan-500 bg-cyan-500/10 border-cyan-500/20',
-      iconColor: 'text-cyan-500',
+      colorClass: "text-cyan-500 bg-cyan-500/10 border-cyan-500/20",
+      iconColor: "text-cyan-500",
+      overlay: "from-cyan-500/12",
     },
     {
-      title: 'Tổng tiền hoàn (Refunded)',
+      title: "Tổng tiền hoàn trả",
       value: formatCurrency(stats.totalRefunded),
       subText: `${stats.refundedOrders} đơn đã hoàn tiền`,
-      icon: ArrowDownRight,
-      colorClass: 'text-rose-500 bg-rose-500/10 border-rose-500/20',
-      iconColor: 'text-rose-500',
-    },
-    {
-      title: 'Doanh thu thực thu (Net)',
-      value: formatCurrency(stats.netRevenue),
-      subText: 'Sau khi trừ toàn bộ tiền hoàn',
       icon: DollarSign,
-      colorClass: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20',
-      iconColor: 'text-emerald-500',
+      colorClass: "text-rose-500 bg-rose-500/10 border-rose-500/20",
+      iconColor: "text-rose-500",
+      overlay: "from-rose-500/12",
     },
     {
-      title: 'Tỷ lệ thành công',
+      title: "Doanh thu thực thu",
+      value: formatCurrency(stats.netRevenue),
+      subText: "Sau khi trừ toàn bộ tiền hoàn",
+      icon: DollarSign,
+      colorClass: "text-orange-500 bg-orange-500/10 border-orange-500/20",
+      iconColor: "text-orange-500",
+      overlay: "from-orange-500/12",
+    },
+    {
+      title: "Tỷ lệ thành công",
       value: `${stats.successRate.toFixed(1)}%`,
       subText: `Tổng ${stats.totalOrders} đơn phát sinh`,
       icon: CheckCircle2,
-      colorClass: 'text-purple-500 bg-purple-500/10 border-purple-500/20',
-      iconColor: 'text-purple-500',
+      colorClass: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+      iconColor: "text-emerald-500",
+      overlay: "from-emerald-500/12",
     },
   ];
 
@@ -69,7 +77,7 @@ export const PaymentStatisticsCards: React.FC<PaymentStatisticsCardsProps> = ({
         return (
           <div
             key={idx}
-            className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex items-start justify-between"
+            className={`relative isolate flex items-start justify-between overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br ${c.overlay} via-transparent to-transparent bg-white p-4 shadow-xs before:pointer-events-none before:absolute before:-right-8 before:-top-12 before:-z-10 before:size-36 before:rounded-full before:bg-white/5 before:blur-2xl dark:border-[#1e293b] dark:bg-[#131c2e]`}
           >
             <div>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">

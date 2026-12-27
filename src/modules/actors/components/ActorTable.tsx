@@ -3,6 +3,8 @@ import { User, Pencil, Trash2, Calendar, Globe } from 'lucide-react';
 import type { ActorItem } from '../types/actor.types';
 import { Button } from '../../../components/ui/Button';
 import { Avatar } from '../../../components/ui/Avatar';
+import { TableSkeleton } from '../../../components/ui/Table';
+import { Tooltip } from '../../../components/ui/Tooltip';
 import { formatDateOnly, formatDate } from '../../../utils/formatters';
 
 interface ActorTableProps {
@@ -21,8 +23,13 @@ export const ActorTable: React.FC<ActorTableProps> = ({
   if (loading) {
     return (
       <div className="w-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] rounded-xl overflow-hidden shadow-xs">
-        <div className="p-8 text-center text-slate-400 dark:text-slate-500 animate-pulse">
-          Đang tải danh sách diễn viên...
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
+              {['Diễn viên', 'Tên gốc / Nghệ danh', 'Quốc tịch & Ngày sinh', 'Tiểu sử tóm tắt', 'Ngày tạo', 'Thao tác'].map((title) => <th key={title} className="px-4 py-3">{title}</th>)}
+            </tr></thead>
+            <tbody><TableSkeleton rows={5} cols={6} /></tbody>
+          </table>
         </div>
       </div>
     );
@@ -135,24 +142,17 @@ export const ActorTable: React.FC<ActorTableProps> = ({
                 {/* Thao tác */}
                 <td className="py-3 px-4 text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="Chỉnh sửa diễn viên"
-                      onClick={() => onEdit(actor)}
-                    >
-                      <Pencil className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-                    </Button>
+                    <Tooltip content="Chỉnh sửa diễn viên" position="top-end">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Chỉnh sửa diễn viên" onClick={() => onEdit(actor)}>
+                        <Pencil size={15} />
+                      </Button>
+                    </Tooltip>
 
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                      title="Xóa diễn viên"
-                      onClick={() => onDelete(actor)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <Tooltip content="Xóa diễn viên" position="top-end">
+                      <Button type="button" variant="danger" size="icon-sm" aria-label="Xóa diễn viên" onClick={() => onDelete(actor)}>
+                        <Trash2 size={15} />
+                      </Button>
+                    </Tooltip>
                   </div>
                 </td>
               </tr>

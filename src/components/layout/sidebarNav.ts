@@ -76,7 +76,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
     icon: CreditCard,
     children: [
       {
-        title: "Lịch sử mua gói",
+        title: "Lịch sử giao dịch",
         path: ROUTES.ADMIN.PAYMENTS,
       },
       {

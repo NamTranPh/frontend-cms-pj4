@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  X,
+  RotateCcw,
 } from 'lucide-react';
 import { adminPaymentService } from '../services/adminPaymentService';
 import type {
@@ -16,6 +16,9 @@ import { Button } from '../../../components/ui/Button';
 import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Input } from '../../../components/ui/Input';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { DateRangePicker } from '../../../components/ui/DateRangePicker';
+import { CreatedAtSort, type CreatedAtSortValue } from '../../../components/ui/Sort';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { Select } from '../../../components/ui/Select';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
@@ -31,6 +34,9 @@ export const AdminRefundPage: React.FC = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search);
+  const [sort, setSort] = useState<CreatedAtSortValue>('');
+  const requestId = useRef(0);
   const [status, setStatus] = useState<RefundStatus | 'ALL'>('ALL');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -45,29 +51,34 @@ export const AdminRefundPage: React.FC = () => {
   const [isCancelling, setIsCancelling] = useState(false);
 
   const loadRefunds = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     try {
       const res = await adminPaymentService.getRefunds({
         page,
         limit,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
+        sortBy: sort ? 'createdAt' : undefined,
+        sortDir: sort || undefined,
         status,
         fromDate: fromDate || undefined,
         toDate: toDate || undefined,
       });
+      if (currentRequest !== requestId.current) return;
       setRefunds(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: any) {
+      if (currentRequest !== requestId.current) return;
       toast.error(err?.message || 'Không thể tải danh sách phiếu hoàn tiền');
-      setRefunds([]);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, search, status, fromDate, toDate, toast]);
+  }, [page, limit, debouncedSearch, status, fromDate, toDate, sort, toast]);
 
   useEffect(() => {
     loadRefunds();
+    return () => { requestId.current += 1; };
   }, [loadRefunds]);
 
   const handleProcessRefundSubmit = async (refundId: string, data: ProcessRefundRequest) => {
@@ -102,6 +113,7 @@ export const AdminRefundPage: React.FC = () => {
 
   const handleResetFilters = () => {
     setSearch('');
+    setSort('');
     setStatus('ALL');
     setFromDate('');
     setToDate('');
@@ -128,7 +140,7 @@ export const AdminRefundPage: React.FC = () => {
 
       {/* Thanh Tìm Kiếm & Bộ Lọc Tiêu Chí */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
-        <div className="flex-1 min-w-[200px]">
+        <div className="min-w-0 flex-1">
           <SearchInput
             placeholder="Tìm theo mã phiếu, mã đơn, lý do..."
             aria-label="Tìm phiếu hoàn tiền"
@@ -139,6 +151,8 @@ export const AdminRefundPage: React.FC = () => {
             }}
           />
         </div>
+
+        <CreatedAtSort value={sort} onChange={(value) => { setSort(value); setPage(1); }} />
 
         <div className="w-48">
           <Select
@@ -158,38 +172,23 @@ export const AdminRefundPage: React.FC = () => {
           />
         </div>
 
-        <div className="w-40">
-          <Input
-            type="date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value);
-              setPage(1);
-            }}
-            title="Từ ngày"
-          />
-        </div>
+        <DateRangePicker
+          value={{ fromDate, toDate }}
+          onChange={({ fromDate: nextFrom, toDate: nextTo }) => {
+            setFromDate(nextFrom || '');
+            setToDate(nextTo || '');
+            setPage(1);
+          }}
+        />
 
-        <div className="w-40">
-          <Input
-            type="date"
-            value={toDate}
-            onChange={(e) => {
-              setToDate(e.target.value);
-              setPage(1);
-            }}
-            title="Đến ngày"
-          />
-        </div>
-
-        {(search || status !== 'ALL' || fromDate || toDate) && (
+        {(search || status !== 'ALL' || fromDate || toDate || sort) && (
           <Button
             variant="ghost"
             size="sm"
             onClick={handleResetFilters}
             className="text-slate-500 hover:text-slate-700"
           >
-            <X className="w-4 h-4 mr-1" />
+            <RotateCcw size={15} />
             <span>Đặt lại</span>
           </Button>
         )}

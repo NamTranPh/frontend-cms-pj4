@@ -1,22 +1,28 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { getErrorPresentation } from '../../../api/errorMessages';
-import { Plus } from 'lucide-react';
-import { RefreshButton } from '../../../components/ui/RefreshButton';
-import { adminGenreService } from '../services/adminGenreService';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { getErrorPresentation } from "../../../api/errorMessages";
+import { Plus, RotateCcw } from "lucide-react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
+import { adminGenreService } from "../services/adminGenreService";
 import type {
   GenreItem,
   CreateGenreRequest,
   UpdateGenreRequest,
   GenreStatus,
-} from '../types/genre.types';
-import { GenreTable } from '../components/GenreTable';
-import { GenreFormModal } from '../components/GenreFormModal';
-import { Button } from '../../../components/ui/Button';
-import { SearchInput } from '../../../components/ui/SearchInput';
-import { Pagination } from '../../../components/ui/Pagination';
-import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
-import { useToast } from '../../../components/feedback';
-import { useTableUrlParams } from '../../../hooks/useTableUrlParams';
+} from "../types/genre.types";
+import { GenreTable } from "../components/GenreTable";
+import { GenreFormModal } from "../components/GenreFormModal";
+import { Button } from "../../../components/ui/Button";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { Select } from "../../../components/ui/Select";
+import { Pagination } from "../../../components/ui/Pagination";
+import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
+import { useToast } from "../../../components/feedback";
+import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
+import {
+  CreatedAtSort,
+  type CreatedAtSortValue,
+} from "../../../components/ui/Sort";
 
 export const AdminGenrePage: React.FC = () => {
   const toast = useToast();
@@ -31,15 +37,18 @@ export const AdminGenrePage: React.FC = () => {
     setLimit,
     setParam,
     getParam,
+    resetFilters,
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
-  const statusFilter = (getParam('status') as GenreStatus | 'ALL') || 'ALL';
+  const statusFilter = (getParam("status") as GenreStatus | "ALL") || "ALL";
+  const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
 
   // State dữ liệu
   const [genres, setGenres] = useState<GenreItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestId = useRef(0);
 
   // State Modal Form & Confirm Delete
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -50,6 +59,7 @@ export const AdminGenrePage: React.FC = () => {
 
   // Tải danh sách thể loại
   const fetchGenres = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     try {
       const res = await adminGenreService.getGenres({
@@ -57,22 +67,32 @@ export const AdminGenrePage: React.FC = () => {
         limit,
         search: debouncedSearch || undefined,
         status: statusFilter,
+        sortBy: sort ? "createdAt" : undefined,
+        sortDir: sort || undefined,
       });
+
+      if (currentRequest !== requestId.current) return;
 
       setGenres(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
+      if (currentRequest !== requestId.current) return;
       const message =
-        err instanceof Error ? err.message : 'Không thể tải danh sách thể loại.';
+        err instanceof Error
+          ? err.message
+          : "Không thể tải danh sách thể loại.";
       toast.error(message);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, statusFilter, toast]);
+  }, [page, limit, debouncedSearch, statusFilter, sort, toast]);
 
   useEffect(() => {
-    fetchGenres();
+    void fetchGenres();
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchGenres]);
 
   // Xử lý tạo mới hoặc cập nhật
@@ -96,7 +116,7 @@ export const AdminGenrePage: React.FC = () => {
       fetchGenres();
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Thao tác không thành công.';
+        err instanceof Error ? err.message : "Thao tác không thành công.";
       if (getErrorPresentation(err).message) toast.error(message);
       throw err;
     } finally {
@@ -115,7 +135,7 @@ export const AdminGenrePage: React.FC = () => {
       fetchGenres();
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Không thể xóa thể loại.';
+        err instanceof Error ? err.message : "Không thể xóa thể loại.";
       toast.error(message);
     } finally {
       setIsDeleting(false);
@@ -141,14 +161,15 @@ export const AdminGenrePage: React.FC = () => {
             Quản Lý Thể Loại Phim
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý danh mục các thể loại, gán icon trực quan để phim lựa chọn và hiển thị trên Web Client.
+            Quản lý danh mục các thể loại, gán icon trực quan để phim lựa chọn
+            và hiển thị trên Web Client.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Button
             variant="primary"
-            size="sm"
+            size="md"
             onClick={handleOpenCreate}
             className="flex items-center gap-1.5"
           >
@@ -160,8 +181,8 @@ export const AdminGenrePage: React.FC = () => {
       </div>
 
       {/* Thanh bộ lọc & Tìm kiếm */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="min-w-0 flex-1 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="min-w-0 flex-1">
           <SearchInput
             placeholder="Tìm theo tên thể loại, slug..."
             aria-label="Tìm thể loại"
@@ -170,29 +191,48 @@ export const AdminGenrePage: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Trạng thái:
-          </span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setParam('status', e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#002b80] dark:focus:border-cyan-400"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang hoạt động</option>
-            <option value="INACTIVE">Ngừng hoạt động</option>
-          </select>
+        <CreatedAtSort
+          value={sort}
+          onChange={(value) => setParam("sortDir", value)}
+        />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="min-w-44 flex-1 sm:w-48 sm:flex-none">
+            <Select
+              value={statusFilter}
+              onChange={(e) => setParam("status", e.target.value)}
+              aria-label="Lọc trạng thái thể loại"
+              options={[
+                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "ACTIVE", label: "Hoạt động" },
+                { value: "INACTIVE", label: "Ngừng hoạt động" },
+              ]}
+            />
+          </div>
         </div>
+        {(search || statusFilter !== "ALL" || sort) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            onClick={resetFilters}
+          >
+            <RotateCcw size={15} /> Đặt lại
+          </Button>
+        )}
       </div>
 
       {/* Bảng dữ liệu thể loại */}
-      <GenreTable
-        genres={genres}
-        isLoading={isLoading}
-        onEdit={handleOpenEdit}
-        onDelete={(genre) => setGenreToDelete(genre)}
-      />
+      <div aria-busy={isLoading} className="relative">
+        {isLoading && genres.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật thể loại" />
+        )}
+        <GenreTable
+          genres={genres}
+          isLoading={isLoading && genres.length === 0}
+          onEdit={handleOpenEdit}
+          onDelete={(genre) => setGenreToDelete(genre)}
+        />
+      </div>
 
       {/* Phân trang */}
       {totalItems > 0 && (
@@ -226,7 +266,7 @@ export const AdminGenrePage: React.FC = () => {
         description={
           genreToDelete
             ? `Bạn có chắc chắn muốn xóa thể loại "${genreToDelete.name}"? Hành động này sẽ chuyển trạng thái thể loại sang đã xóa.`
-            : ''
+            : ""
         }
         confirmText="Xóa thể loại"
         cancelText="Hủy bỏ"

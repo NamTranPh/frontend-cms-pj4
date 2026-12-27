@@ -189,7 +189,7 @@ export const MovieFormPage: React.FC = () => {
   return (
     <div className="mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <Button
             type="button"
@@ -200,16 +200,9 @@ export const MovieFormPage: React.FC = () => {
           >
             <ArrowLeft size={18} />
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {isEdit ? "Chỉnh Sửa Phim" : "Thêm Mới Phim"}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Điền thông tin chi tiết, tải lên poster/backdrop, gán diễn viên và
-              thể loại cho phim. Sau khi lưu, bạn có thể tiếp tục quản lý video
-              và xuất bản ngay tại trang này.
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            {isEdit ? "Chỉnh Sửa Thông Tin Phim" : "Thêm Mới Nội Dung Phim"}
+          </h1>
         </div>
       </div>
       {initialData && (
@@ -319,4 +312,4 @@ export const MovieFormPage: React.FC = () => {
     </div>
   );
 };
-import { statusLabel } from '../../../utils/statusLabels';
+import { statusLabel } from "../../../utils/statusLabels";

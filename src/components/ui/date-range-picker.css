@@ -1,16 +1,16 @@
 .dashboard-date-popover .rdp-root {
   --rdp-accent-color: #2563eb;
   --rdp-accent-background-color: #dbeafe;
-  --rdp-day-width: 2.25rem;
-  --rdp-day-height: 2.25rem;
-  --rdp-day_button-width: 2.25rem;
-  --rdp-day_button-height: 2.25rem;
-  --rdp-day_button-border-radius: 0.55rem;
+  --rdp-day-width: 2rem;
+  --rdp-day-height: 2rem;
+  --rdp-day_button-width: 2rem;
+  --rdp-day_button-height: 2rem;
+  --rdp-day_button-border-radius: 0.45rem;
   --rdp-day_button-border: 2px solid transparent;
   --rdp-selected-border: 2px solid transparent;
-  --rdp-nav_button-width: 2rem;
-  --rdp-nav_button-height: 2rem;
-  --rdp-nav-height: 2.5rem;
+  --rdp-nav_button-width: 1.5rem;
+  --rdp-nav_button-height: 1.5rem;
+  --rdp-nav-height: 2rem;
   --rdp-months-gap: 1.25rem;
   --rdp-range_middle-background-color: #dbeafe;
   --rdp-range_middle-color: #1e293b;
@@ -29,10 +29,10 @@
 }
 
 .dashboard-date-popover .rdp-month_caption {
-  height: 2.5rem;
+  height: 2rem;
   justify-content: center;
   color: #172033;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 650;
 }
 
@@ -46,6 +46,31 @@
   color: #475569;
   border-radius: 0.5rem;
   transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dashboard-date-popover .rdp-chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.dashboard-date-popover .rdp-dropdown {
+  color: inherit;
+  font-size: 0.8125rem;
+  color-scheme: light;
+}
+
+.dashboard-date-popover .rdp-dropdown option {
+  background: #fff;
+  color: #172033;
+}
+
+.dark .dashboard-date-popover .rdp-dropdown {
+  color-scheme: dark;
+}
+
+.dark .dashboard-date-popover .rdp-dropdown option {
+  background: #0f172a;
+  color: #e2e8f0;
 }
 
 .dashboard-date-popover .rdp-button_next:hover,

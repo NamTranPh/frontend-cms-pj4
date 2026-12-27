@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Plus } from "lucide-react";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
 import { useNavigate } from "react-router-dom";
 import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
@@ -25,6 +26,7 @@ import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
 import { ROUTES } from "../../../config/routes.config";
+import type { CreatedAtSortValue } from "../../../components/ui/Sort";
 
 export const AdminMoviePage: React.FC = () => {
   const toast = useToast();
@@ -46,6 +48,7 @@ export const AdminMoviePage: React.FC = () => {
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
   const typeFilter = (getParam("type") as MovieType | "ALL") || "ALL";
+  const sort = (getParam('sortDir') || '') as CreatedAtSortValue;
   const statusFilter = (getParam("status") as VideoStatus | "ALL") || "ALL";
   const genreFilter = getParam("genreId") || "ALL";
   const ageRatingFilter = (getParam("ageRating") as AgeRating | "ALL") || "ALL";
@@ -69,6 +72,7 @@ export const AdminMoviePage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const requestId = useRef(0);
 
   // Danh sách thể loại động để đưa vào bộ lọc
   const [genres, setGenres] = useState<GenreItem[]>([]);
@@ -114,6 +118,7 @@ export const AdminMoviePage: React.FC = () => {
 
   // Tải danh sách phim
   const fetchMovies = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     setLoadError("");
     try {
@@ -121,6 +126,8 @@ export const AdminMoviePage: React.FC = () => {
         page,
         limit,
         search: debouncedSearch || undefined,
+        sortBy: sort ? 'createdAt' : undefined,
+        sortDir: sort || undefined,
         type: typeFilter,
         status: statusFilter,
         genreId: genreFilter,
@@ -131,23 +138,24 @@ export const AdminMoviePage: React.FC = () => {
         audioTrack: audioTrackFilter,
       });
 
+      if (currentRequest !== requestId.current) return;
+
       setMovies(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
+      if (currentRequest !== requestId.current) return;
       const message =
         err instanceof Error ? err.message : "Không thể tải danh sách phim.";
       setLoadError(message);
-      setMovies([]);
-      setTotalItems(0);
-      setTotalPages(1);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
   }, [
     page,
     limit,
     debouncedSearch,
+    sort,
     typeFilter,
     statusFilter,
     genreFilter,
@@ -159,7 +167,8 @@ export const AdminMoviePage: React.FC = () => {
   ]);
 
   useEffect(() => {
-    fetchMovies();
+    void fetchMovies();
+    return () => { requestId.current += 1; };
   }, [fetchMovies]);
 
   // Xem trước video HLS
@@ -249,7 +258,7 @@ export const AdminMoviePage: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <Button
             variant="primary"
-            size="sm"
+            size="md"
             onClick={() => navigate(ROUTES.ADMIN.MOVIE_CREATE)}
             className="flex items-center gap-1.5"
           >
@@ -264,13 +273,15 @@ export const AdminMoviePage: React.FC = () => {
       <MovieStatisticsCards
         movies={movies}
         totalItems={totalItems}
-        loading={isLoading}
+        loading={isLoading && movies.length === 0}
       />
 
       {/* 3. Thanh lọc & Tìm kiếm đa năng */}
       <MovieFilterBar
         search={search}
         onSearchChange={setSearch}
+        sort={sort}
+        onSortChange={(value) => setParam('sortDir', value)}
         typeFilter={typeFilter}
         onTypeFilterChange={(val) => setParam("type", val)}
         statusFilter={statusFilter}
@@ -315,10 +326,11 @@ export const AdminMoviePage: React.FC = () => {
           </Button>
         </div>
       )}
-      {!loadError && (
+      <div aria-busy={isLoading} className="relative">
+        {isLoading && movies.length > 0 && <DataUpdatingStatus label="Đang cập nhật phim" />}
         <MovieTable
           movies={movies}
-          isLoading={isLoading}
+          isLoading={isLoading && movies.length === 0}
           onViewDetail={(m) => setSelectedMovieForDetail(m)}
           onEdit={(m) => navigate(`/admin/movies/${m.id}/edit`)}
           onDelete={(m) => setMovieToDelete(m)}
@@ -331,7 +343,7 @@ export const AdminMoviePage: React.FC = () => {
           onUploadVideo={handleUploadVideo}
           onOpenComments={(m) => setMovieForComments(m)}
         />
-      )}
+      </div>
 
       {/* 4. Phân trang đồng bộ URL */}
       {totalItems > 0 && (

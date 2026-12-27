@@ -4,6 +4,7 @@ import { User, Upload, X, Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { CountryCombobox } from '../../../components/ui/CountryCombobox';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { adminActorService } from '../services/adminActorService';
@@ -154,7 +155,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
                   className="w-full h-full border-none"
                 />
                 <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <label className="p-1.5 rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer transition-colors" title="Đổi ảnh">
+                  <label className="p-1.5 rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer transition-colors" title="Đổi ảnh">
                     <Upload size={14} />
                     <input
                       type="file"
@@ -167,7 +168,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setAvatarUrl('')}
-                    className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 cursor-pointer transition-colors"
+                    className="p-1.5 rounded-full bg-rose-500 text-white hover:bg-rose-600 cursor-pointer transition-colors"
                     title="Xóa avatar"
                   >
                     <X size={14} />
@@ -220,11 +221,11 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
 
         {/* Quốc tịch & Ngày sinh */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
+          <CountryCombobox
             label="Quốc tịch"
-            placeholder="Ví dụ: Việt Nam, Mỹ, Hàn Quốc..."
+            placeholder="Chọn quốc tịch"
             value={nationality}
-            onChange={(e) => setNationality(e.target.value)}
+            onChange={setNationality}
             disabled={isLoading}
           />
           <Input

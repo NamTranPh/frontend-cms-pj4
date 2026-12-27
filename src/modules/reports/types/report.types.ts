@@ -17,6 +17,8 @@ export interface AdminReport {
 }
 
 export interface ReportFilters {
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
   page?: number;
   limit?: number;
   status?: ReportStatus;
