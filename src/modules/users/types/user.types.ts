@@ -22,6 +22,8 @@ export interface ToggleBanRequest {
 }
 
 export interface UserFilterParams {
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
   search?: string;
   role?: UserRole;
   status?: string;

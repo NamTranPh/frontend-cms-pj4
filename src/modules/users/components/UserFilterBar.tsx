@@ -1,7 +1,8 @@
 import React from "react";
 import { RotateCcw } from "lucide-react";
-import { Select } from "../../../components/ui/Select";
+import { Select } from '../../../components/ui/Select';
 import { SearchInput } from "../../../components/ui/SearchInput";
+import { CreatedAtSort, type CreatedAtSortValue } from "../../../components/ui/Sort";
 
 export interface UserFilterBarProps {
   search: string;
@@ -12,6 +13,8 @@ export interface UserFilterBarProps {
   onStatusFilterChange: (value: string) => void;
   onReset: () => void;
   hasActiveFilters: boolean;
+  sort: CreatedAtSortValue;
+  onSortChange: (value: CreatedAtSortValue) => void;
 }
 
 const roleOptions = [
@@ -35,10 +38,12 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
   onStatusFilterChange,
   onReset,
   hasActiveFilters,
+  sort,
+  onSortChange,
 }) => {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--cms-border)] bg-[var(--cms-surface)] p-4 shadow-sm transition-colors lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex-1">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--cms-border)] bg-[var(--cms-surface)] p-4 shadow-sm transition-colors lg:flex-row lg:items-center">
+      <div className="min-w-0 flex-1">
         <SearchInput
           value={search}
           onChange={onSearchChange}
@@ -48,33 +53,19 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="min-w-36 flex-1 sm:flex-none sm:w-44">
-          <Select
-            options={roleOptions}
-            value={roleFilter}
-            onChange={(e) => onRoleFilterChange(e.target.value)}
-          />
-        </div>
+        <CreatedAtSort value={sort} onChange={onSortChange} />
+        <div className="min-w-36 flex-1 sm:w-44 sm:flex-none"><Select options={roleOptions} value={roleFilter} onChange={(event) => onRoleFilterChange(event.target.value)} /></div>
+        <div className="min-w-36 flex-1 sm:w-40 sm:flex-none"><Select options={statusOptions} value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)} /></div>
 
-        <div className="min-w-36 flex-1 sm:flex-none sm:w-40">
-          <Select
-            options={statusOptions}
-            value={statusFilter}
-            onChange={(e) => onStatusFilterChange(e.target.value)}
-          />
-        </div>
-
-        {hasActiveFilters && (
-          <button
+          {hasActiveFilters && <button
             type="button"
             onClick={onReset}
-            className="p-2 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors flex items-center gap-1 cursor-pointer"
+            className="min-h-11 sm:min-h-10 px-3 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-cyan-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500"
             title="Đặt lại bộ lọc"
           >
             <RotateCcw size={15} />
-            <span className="hidden sm:inline">Đặt lại</span>
-          </button>
-        )}
+            <span>Đặt lại</span>
+          </button>}
       </div>
     </div>
   );

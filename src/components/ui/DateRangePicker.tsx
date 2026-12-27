@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { format } from 'date-fns';
+import { addMonths, format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { DayPicker, type DateRange as CalendarRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
-import './dashboard-calendar.css';
+import './date-range-picker.css';
 
 const toDate = (value?: string) => value ? new Date(`${value}T12:00:00`) : undefined;
 const toIsoDate = (value?: Date) => value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : undefined;
@@ -35,6 +35,8 @@ export function DateRangePicker({
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<CalendarRange | undefined>({ from: toDate(value.fromDate), to: toDate(value.toDate) });
   const [draft, setDraft] = useState<CalendarRange | undefined>({ from: toDate(value.fromDate), to: toDate(value.toDate) });
+  const [startMonth, setStartMonth] = useState<Date>(toDate(value.fromDate) || new Date());
+  const [endMonth, setEndMonth] = useState<Date>(toDate(value.toDate) || addMonths(toDate(value.fromDate) || new Date(), 1));
 
   useEffect(() => {
     const next = { from: toDate(value.fromDate), to: toDate(value.toDate) };
@@ -44,6 +46,8 @@ export function DateRangePicker({
 
   const selectRange = (next?: CalendarRange) => {
     setDraft(next);
+    if (next?.from && !next.to) setStartMonth(next.from);
+    if (next?.to) setEndMonth(next.to);
   };
 
   const confirm = () => {
@@ -63,7 +67,12 @@ export function DateRangePicker({
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) setDraft(range);
+    if (nextOpen) {
+      setDraft(range);
+      const first = range?.from || new Date();
+      setStartMonth(first);
+      setEndMonth(range?.to || addMonths(first, 1));
+    }
     setOpen(nextOpen);
   };
 
@@ -83,7 +92,10 @@ export function DateRangePicker({
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Content align="end" sideOffset={8} collisionPadding={12} onOpenAutoFocus={(event) => event.preventDefault()} className="dashboard-date-popover z-[100] max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_36px_rgba(15,23,42,0.16)] dark:border-slate-700 dark:bg-slate-900 dark:shadow-[0_12px_36px_rgba(0,0,0,0.38)]">
-        <DayPicker mode="range" selected={draft} onSelect={selectRange} defaultMonth={draft?.from} numberOfMonths={2} locale={vi} weekStartsOn={1} showOutsideDays fixedWeeks disabled={disabled} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+          <DayPicker mode="range" selected={draft} onSelect={selectRange} month={startMonth} onMonthChange={setStartMonth} captionLayout="dropdown" hideNavigation startMonth={new Date(2000, 0)} endMonth={new Date(2100, 11)} locale={vi} weekStartsOn={1} showOutsideDays disabled={disabled} />
+          <DayPicker mode="range" selected={draft} onSelect={selectRange} month={endMonth} onMonthChange={setEndMonth} captionLayout="dropdown" hideNavigation startMonth={new Date(2000, 0)} endMonth={new Date(2100, 11)} locale={vi} weekStartsOn={1} showOutsideDays disabled={disabled} />
+        </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
           <p className="min-w-0 flex-1 text-[11px] text-slate-500 dark:text-slate-400">{hint}</p>
           <div className="flex shrink-0 items-center gap-2">

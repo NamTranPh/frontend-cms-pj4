@@ -35,9 +35,16 @@ export function MovieStatisticsCards({ movies, totalItems, loading = false }: Mo
     rose: 'bg-rose-500/10 text-rose-700 border-rose-500/20 dark:text-rose-300',
     blue: 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-300',
   };
+  const overlays = {
+    cyan: 'from-cyan-500/12',
+    emerald: 'from-emerald-500/12',
+    amber: 'from-amber-500/12',
+    rose: 'from-rose-500/12',
+    blue: 'from-blue-500/12',
+  };
 
   return <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Thống kê phim">
-    {cards.map(({ label, value, note, icon: Icon, tone }, index) => <article key={label} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className="cms-data-enter min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 dark:border-[#1e293b] dark:bg-[#131c2e] dark:hover:border-slate-700 sm:p-5">
+    {cards.map(({ label, value, note, icon: Icon, tone }, index) => <article key={label} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className={`cms-data-enter relative isolate min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br ${overlays[tone]} via-transparent to-transparent bg-white p-4 shadow-sm before:pointer-events-none before:absolute before:-right-8 before:-top-12 before:-z-10 before:size-36 before:rounded-full before:bg-white/5 before:blur-2xl dark:border-[#1e293b] dark:bg-[#131c2e] sm:p-5`}>
       <div className="flex min-w-0 items-center gap-2.5">
         <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl border ${tones[tone]}`}><Icon size={17} aria-hidden="true" /></span>
         <p className="truncate text-sm font-medium text-slate-600 dark:text-slate-300">{label}</p>

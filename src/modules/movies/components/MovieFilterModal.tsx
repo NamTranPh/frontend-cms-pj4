@@ -1,20 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, RotateCcw } from 'lucide-react';
-import { Modal } from '../../../components/ui/Modal';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { Select } from '../../../components/ui/Select';
-import type { GenreItem } from '../../genres/types/genre.types';
-import type { VideoStatus, AgeRating, MovieFilterParams } from '../types/movie.types';
+import React, { useState, useEffect } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Modal } from "../../../components/ui/Modal";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { Select } from "../../../components/ui/Select";
+import type { GenreItem } from "../../genres/types/genre.types";
+import type {
+  VideoStatus,
+  AgeRating,
+  MovieFilterParams,
+} from "../types/movie.types";
 
 export interface MovieFilterValues {
-  status: VideoStatus | 'ALL';
-  genreId: string | 'ALL';
-  ageRating: AgeRating | 'ALL';
+  status: VideoStatus | "ALL";
+  genreId: string | "ALL";
+  ageRating: AgeRating | "ALL";
   year?: number;
   country?: string;
-  quality?: MovieFilterParams['quality'];
-  audioTrack?: MovieFilterParams['audioTrack'];
+  quality?: MovieFilterParams["quality"];
+  audioTrack?: MovieFilterParams["audioTrack"];
 }
 
 interface MovieFilterModalProps {
@@ -32,15 +36,22 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
   initialValues,
   genres,
   onApply,
-  onReset,
 }) => {
-  const [status, setStatus] = useState<VideoStatus | 'ALL'>(initialValues.status);
-  const [genreId, setGenreId] = useState<string | 'ALL'>(initialValues.genreId);
-  const [ageRating, setAgeRating] = useState<AgeRating | 'ALL'>(initialValues.ageRating);
+  const [status, setStatus] = useState<VideoStatus | "ALL">(
+    initialValues.status,
+  );
+  const [genreId, setGenreId] = useState<string | "ALL">(initialValues.genreId);
+  const [ageRating, setAgeRating] = useState<AgeRating | "ALL">(
+    initialValues.ageRating,
+  );
   const [year, setYear] = useState<number | undefined>(initialValues.year);
-  const [country, setCountry] = useState<string>(initialValues.country || '');
-  const [quality, setQuality] = useState<MovieFilterParams['quality']>(initialValues.quality || 'ALL');
-  const [audioTrack, setAudioTrack] = useState<MovieFilterParams['audioTrack']>(initialValues.audioTrack || 'ALL');
+  const [country, setCountry] = useState<string>(initialValues.country || "");
+  const [quality, setQuality] = useState<MovieFilterParams["quality"]>(
+    initialValues.quality || "ALL",
+  );
+  const [audioTrack, setAudioTrack] = useState<MovieFilterParams["audioTrack"]>(
+    initialValues.audioTrack || "ALL",
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -48,11 +59,20 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
       setGenreId(initialValues.genreId);
       setAgeRating(initialValues.ageRating);
       setYear(initialValues.year);
-      setCountry(initialValues.country || '');
-      setQuality(initialValues.quality || 'ALL');
-      setAudioTrack(initialValues.audioTrack || 'ALL');
+      setCountry(initialValues.country || "");
+      setQuality(initialValues.quality || "ALL");
+      setAudioTrack(initialValues.audioTrack || "ALL");
     }
-  }, [initialValues.status, initialValues.genreId, initialValues.ageRating, initialValues.year, initialValues.country, initialValues.quality, initialValues.audioTrack, isOpen]);
+  }, [
+    initialValues.status,
+    initialValues.genreId,
+    initialValues.ageRating,
+    initialValues.year,
+    initialValues.country,
+    initialValues.quality,
+    initialValues.audioTrack,
+    isOpen,
+  ]);
 
   const handleApply = () => {
     onApply({
@@ -64,18 +84,6 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
       quality,
       audioTrack,
     });
-    onClose();
-  };
-
-  const handleResetInternal = () => {
-    setStatus('ALL');
-    setGenreId('ALL');
-    setAgeRating('ALL');
-    setYear(undefined);
-    setCountry('');
-    setQuality('ALL');
-    setAudioTrack('ALL');
-    onReset();
     onClose();
   };
 
@@ -98,16 +106,16 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
             <Select
               label="Trạng thái xử lý"
               value={status}
-              onChange={(e) => setStatus(e.target.value as VideoStatus | 'ALL')}
+              onChange={(e) => setStatus(e.target.value as VideoStatus | "ALL")}
               options={[
-                { value: 'ALL', label: 'Tất cả trạng thái' },
-                { value: 'READY', label: 'Sẵn sàng phát' },
-                { value: 'PROCESSING', label: 'Đang xử lý' },
-                { value: 'DRAFT', label: 'Bản nháp' },
-                { value: 'FAILED', label: 'Thất bại' },
-                { value: 'PUBLISHED', label: 'Đã xuất bản' },
-                { value: 'REJECTED', label: 'Bị từ chối' },
-                { value: 'BANNED', label: 'Bị cấm' },
+                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "READY", label: "Sẵn sàng phát" },
+                { value: "PROCESSING", label: "Đang xử lý" },
+                { value: "DRAFT", label: "Bản nháp" },
+                { value: "FAILED", label: "Thất bại" },
+                { value: "PUBLISHED", label: "Đã xuất bản" },
+                { value: "REJECTED", label: "Bị từ chối" },
+                { value: "BANNED", label: "Bị cấm" },
               ]}
             />
           </div>
@@ -120,7 +128,7 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
             value={genreId}
             onChange={(e) => setGenreId(e.target.value)}
             options={[
-              { value: 'ALL', label: 'Tất cả thể loại' },
+              { value: "ALL", label: "Tất cả thể loại" },
               ...genres.map((g) => ({
                 value: g.id,
                 label: g.name,
@@ -135,15 +143,17 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
             <Select
               label="Giới hạn độ tuổi"
               value={ageRating}
-              onChange={(e) => setAgeRating(e.target.value as AgeRating | 'ALL')}
+              onChange={(e) =>
+                setAgeRating(e.target.value as AgeRating | "ALL")
+              }
               options={[
-                { value: 'ALL', label: 'Tất cả độ tuổi' },
-                { value: 'P', label: 'P - Mọi lứa tuổi' },
-                { value: 'K', label: 'K - Dưới 13 tuổi' },
-                { value: 'T13', label: 'T13 - Từ 13 tuổi' },
-                { value: 'T16', label: 'T16 - Từ 16 tuổi' },
-                { value: 'T18', label: 'T18 - Từ 18 tuổi' },
-                { value: 'C', label: 'C - Cấm phổ biến' },
+                { value: "ALL", label: "Tất cả độ tuổi" },
+                { value: "P", label: "P - Mọi lứa tuổi" },
+                { value: "K", label: "K - Dưới 13 tuổi" },
+                { value: "T13", label: "T13 - Từ 13 tuổi" },
+                { value: "T16", label: "T16 - Từ 16 tuổi" },
+                { value: "T18", label: "T18 - Từ 18 tuổi" },
+                { value: "C", label: "C - Cấm phổ biến" },
               ]}
             />
           </div>
@@ -155,8 +165,10 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
               placeholder="Ví dụ: 2024"
               min={1900}
               max={2100}
-              value={year || ''}
-              onChange={(e) => setYear(e.target.value ? Number(e.target.value) : undefined)}
+              value={year || ""}
+              onChange={(e) =>
+                setYear(e.target.value ? Number(e.target.value) : undefined)
+              }
             />
           </div>
         </div>
@@ -172,26 +184,37 @@ export const MovieFilterModal: React.FC<MovieFilterModalProps> = ({
           />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Select label="Chất lượng" value={quality || 'ALL'} onChange={(e) => setQuality(e.target.value as MovieFilterParams['quality'])} options={[
-            { value: 'ALL', label: 'Tất cả chất lượng' }, { value: 'HD', label: 'HD' }, { value: 'FULL_HD', label: 'Full HD' }, { value: 'FOUR_K', label: '4K' },
-          ]} />
-          <Select label="Âm thanh / phụ đề" value={audioTrack || 'ALL'} onChange={(e) => setAudioTrack(e.target.value as MovieFilterParams['audioTrack'])} options={[
-            { value: 'ALL', label: 'Tất cả' }, { value: 'VIETSUB', label: 'Vietsub' }, { value: 'DUBBED', label: 'Lồng tiếng' }, { value: 'VOICEOVER', label: 'Thuyết minh' }, { value: 'MULTI_AUDIO', label: 'Đa âm thanh' },
-          ]} />
+          <Select
+            label="Chất lượng"
+            value={quality || "ALL"}
+            onChange={(e) =>
+              setQuality(e.target.value as MovieFilterParams["quality"])
+            }
+            options={[
+              { value: "ALL", label: "Tất cả chất lượng" },
+              { value: "HD", label: "HD" },
+              { value: "FULL_HD", label: "Full HD" },
+              { value: "FOUR_K", label: "4K" },
+            ]}
+          />
+          <Select
+            label="Âm thanh / phụ đề"
+            value={audioTrack || "ALL"}
+            onChange={(e) =>
+              setAudioTrack(e.target.value as MovieFilterParams["audioTrack"])
+            }
+            options={[
+              { value: "ALL", label: "Tất cả" },
+              { value: "VIETSUB", label: "Vietsub" },
+              { value: "DUBBED", label: "Lồng tiếng" },
+              { value: "VOICEOVER", label: "Thuyết minh" },
+              { value: "MULTI_AUDIO", label: "Đa âm thanh" },
+            ]}
+          />
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleResetInternal}
-            className="text-rose-500 hover:text-rose-600 gap-1.5"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Đặt lại mặc định</span>
-          </Button>
-
+        <div className="flex items-center justify-end pt-4">
           <div className="flex items-center gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>
               Hủy

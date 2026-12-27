@@ -86,7 +86,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   };
 
   return (
-    <header className="h-18 sm:h-20 bg-white/95 dark:bg-[#090e1a]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#263754] shadow-[0_3px_10px_rgba(15,23,42,0.08)] dark:shadow-[0_3px_12px_rgba(38,55,84,0.38),0_1px_0_rgba(0,240,255,0.07)] px-4 sm:px-6 md:px-8 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200">
+    <header className="h-16 shrink-0 bg-white/95 dark:bg-[#090e1a]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#263754] shadow-[0_3px_10px_rgba(15,23,42,0.08)] dark:shadow-[0_3px_12px_rgba(38,55,84,0.38),0_1px_0_rgba(0,240,255,0.07)] px-4 sm:px-6 md:px-8 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200">
       {/* Nút Toggle mở/đóng Sidebar */}
       <div className="flex items-center gap-3 sm:gap-4">
         <button
@@ -145,14 +145,15 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             type="button"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition-all cursor-pointer group"
+            className="flex items-center gap-2.5 p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition-all cursor-pointer group"
             aria-expanded={isDropdownOpen}
           >
             <Avatar
               src={user?.profileUrl}
               name={user?.name || "Administrator"}
               size="md"
-              shape="rounded"
+              shape="circle"
+              loading="eager"
               className="shadow-md shadow-cyan-500/10"
             />
 

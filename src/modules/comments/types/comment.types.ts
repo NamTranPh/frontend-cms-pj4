@@ -17,6 +17,8 @@ export interface AdminCommentItem {
 }
 
 export interface CommentFilterParams {
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
   movieId?: string;
   isApproved?: boolean;
   search?: string;

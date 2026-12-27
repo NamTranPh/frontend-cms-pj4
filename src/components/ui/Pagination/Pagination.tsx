@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface PaginationProps {
   page: number;
@@ -20,15 +20,19 @@ export const Pagination: React.FC<PaginationProps> = ({
   limitOptions = [10, 20, 50],
   onPageChange,
   onLimitChange,
-  className = '',
+  className = "",
 }) => {
   if (totalPages <= 0 && (!totalItems || totalItems === 0)) {
     return null;
   }
 
   // Tính khoảng bản ghi đang hiển thị
-  const startItem = totalItems ? Math.min((page - 1) * limit + 1, totalItems) : (page - 1) * limit + 1;
-  const endItem = totalItems ? Math.min(page * limit, totalItems) : page * limit;
+  const startItem = totalItems
+    ? Math.min((page - 1) * limit + 1, totalItems)
+    : (page - 1) * limit + 1;
+  const endItem = totalItems
+    ? Math.min(page * limit, totalItems)
+    : page * limit;
 
   // Tính dải số trang hiển thị (thông minh với dấu ...)
   const getPageNumbers = () => {
@@ -38,7 +42,11 @@ export const Pagination: React.FC<PaginationProps> = ({
     let l: number | undefined;
 
     for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= page - delta && i <= page + delta)) {
+      if (
+        i === 1 ||
+        i === totalPages ||
+        (i >= page - delta && i <= page + delta)
+      ) {
         range.push(i);
       }
     }
@@ -48,7 +56,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         if (i - l === 2) {
           rangeWithDots.push(l + 1);
         } else if (i - l !== 1) {
-          rangeWithDots.push('...');
+          rangeWithDots.push("...");
         }
       }
       rangeWithDots.push(i);
@@ -68,9 +76,19 @@ export const Pagination: React.FC<PaginationProps> = ({
       <div className="flex items-center gap-3">
         {totalItems !== undefined && (
           <span>
-            Hiển thị <strong className="text-slate-800 dark:text-slate-200">{startItem}</strong> -{' '}
-            <strong className="text-slate-800 dark:text-slate-200">{endItem}</strong> trong tổng số{' '}
-            <strong className="text-slate-900 dark:text-slate-100">{totalItems}</strong> kết quả
+            Hiển thị{" "}
+            <strong className="text-slate-800 dark:text-slate-200">
+              {startItem}
+            </strong>{" "}
+            -{" "}
+            <strong className="text-slate-800 dark:text-slate-200">
+              {endItem}
+            </strong>{" "}
+            trong tổng số{" "}
+            <strong className="text-slate-900 dark:text-slate-100">
+              {totalItems}
+            </strong>{" "}
+            kết quả
           </span>
         )}
 
@@ -110,7 +128,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           {/* Dãy số trang */}
           <div className="flex items-center gap-1">
             {pages.map((p, idx) => {
-              if (p === '...') {
+              if (p === "...") {
                 return (
                   <span
                     key={`dots-${idx}`}
@@ -131,8 +149,8 @@ export const Pagination: React.FC<PaginationProps> = ({
                   onClick={() => onPageChange(pageNum)}
                   className={`min-w-8 h-8 px-2 rounded-lg font-semibold text-xs transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-[#002b80] text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm shadow-cyan-500/10'
-                      : 'border border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      ? "bg-[#002b80] text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm shadow-cyan-500/10"
+                      : "border border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   {pageNum}

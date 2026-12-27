@@ -175,7 +175,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   const isBusy = isProcessing || isSubmitting;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="relative w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header Modal */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
@@ -207,6 +207,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
             disabled={isBusy}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
             title="Đóng"
+            aria-label="Đóng"
           >
             <X size={18} />
           </button>
@@ -251,6 +252,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 disabled={isBusy}
                 className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-500 transition-colors cursor-pointer"
                 title="Thu nhỏ (-)"
+                aria-label="Thu nhỏ ảnh"
               >
                 <ZoomOut size={15} />
               </button>
@@ -260,6 +262,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 disabled={isBusy}
                 className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-500 transition-colors cursor-pointer"
                 title="Phóng to (+)"
+                aria-label="Phóng to ảnh"
               >
                 <ZoomIn size={15} />
               </button>
@@ -273,6 +276,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 disabled={isBusy}
                 className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-500 transition-colors cursor-pointer"
                 title="Xoay trái 90°"
+                aria-label="Xoay ảnh sang trái 90 độ"
               >
                 <RotateCcw size={15} />
               </button>
@@ -282,6 +286,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 disabled={isBusy}
                 className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-500 transition-colors cursor-pointer"
                 title="Xoay phải 90°"
+                aria-label="Xoay ảnh sang phải 90 độ"
               >
                 <RotateCw size={15} />
               </button>
@@ -291,6 +296,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 disabled={isBusy}
                 className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-500 transition-colors cursor-pointer"
                 title="Lật ảnh ngang"
+                aria-label="Lật ảnh ngang"
               >
                 <FlipHorizontal size={15} />
               </button>

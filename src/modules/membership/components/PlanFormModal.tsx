@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { getErrorPresentation } from '../../../api/errorMessages';
-import { Check } from 'lucide-react';
-import { Modal } from '../../../components/ui/Modal';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { ClientPlanCardPreview } from './ClientPlanCardPreview';
+import React, { useState, useEffect } from "react";
+import { getErrorPresentation } from "../../../api/errorMessages";
+import { Check } from "lucide-react";
+import { Modal } from "../../../components/ui/Modal";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { ClientPlanCardPreview } from "./ClientPlanCardPreview";
 import type {
   MembershipPlan,
   CreatePlanRequest,
   UpdatePlanRequest,
-} from '../types/plan.types';
+} from "../types/plan.types";
 
 interface PlanFormModalProps {
   isOpen: boolean;
@@ -29,13 +29,13 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
   const isEdit = Boolean(initialData);
 
   // Form states
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [price, setPrice] = useState<number | string>(79000);
   const [durationDays, setDurationDays] = useState<number | string>(30);
   const [maxDevices, setMaxDevices] = useState<number | string>(2);
   const [canDownload, setCanDownload] = useState(true);
-  const [videoQuality, setVideoQuality] = useState('1080p');
-  const [description, setDescription] = useState('');
+  const [videoQuality, setVideoQuality] = useState("1080p");
+  const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
   // Validation errors
@@ -48,23 +48,23 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
 
   useEffect(() => {
     if (initialData) {
-      setName(initialData.name || '');
+      setName(initialData.name || "");
       setPrice(initialData.price ?? 0);
       setDurationDays(initialData.durationDays ?? 30);
       setMaxDevices(initialData.maxDevices ?? 1);
       setCanDownload(Boolean(initialData.canDownload));
-      setVideoQuality(initialData.videoQuality || '1080p');
-      setDescription(initialData.description || '');
+      setVideoQuality(initialData.videoQuality || "1080p");
+      setDescription(initialData.description || "");
       setIsActive(initialData.isActive ?? true);
     } else {
-      setName('');
+      setName("");
       setPrice(79000);
       setDurationDays(30);
       setMaxDevices(2);
       setCanDownload(true);
-      setVideoQuality('1080p');
+      setVideoQuality("1080p");
       setDescription(
-        'Không giới hạn băng thông xem phim\nƯu tiên hỗ trợ kỹ thuật 24/7\nKho phim chiếu rạp mới nhất',
+        "Không giới hạn băng thông xem phim\nƯu tiên hỗ trợ kỹ thuật 24/7\nKho phim chiếu rạp mới nhất",
       );
       setIsActive(true);
     }
@@ -75,18 +75,18 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
     e.preventDefault();
 
     const newErrors: typeof errors = {};
-    if (!name.trim()) newErrors.name = 'Tên gói không được để trống.';
+    if (!name.trim()) newErrors.name = "Tên gói không được để trống.";
     const numPrice = Number(price);
     if (isNaN(numPrice) || numPrice <= 0) {
-      newErrors.price = 'Giá tiền phải lớn hơn 0 VNĐ.';
+      newErrors.price = "Giá tiền phải lớn hơn 0 VNĐ.";
     }
     const numDays = Number(durationDays);
     if (isNaN(numDays) || numDays <= 0) {
-      newErrors.durationDays = 'Thời hạn phải lớn hơn 0 ngày.';
+      newErrors.durationDays = "Thời hạn phải lớn hơn 0 ngày.";
     }
     const numDevices = Number(maxDevices);
     if (isNaN(numDevices) || numDevices <= 0) {
-      newErrors.maxDevices = 'Số thiết bị tối thiểu là 1.';
+      newErrors.maxDevices = "Số thiết bị tối thiểu là 1.";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -97,33 +97,34 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
     setErrors({});
 
     try {
-    if (isEdit) {
-      await onSubmit({
-        name: name.trim(),
-        price: numPrice,
-        durationDays: numDays,
-        maxDevices: numDevices,
-        canDownload,
-        videoQuality,
-        description: description.trim() || undefined,
-        isActive,
-      } as UpdatePlanRequest);
-    } else {
-      await onSubmit({
-        name: name.trim(),
-        price: numPrice,
-        durationDays: numDays,
-        maxDevices: numDevices,
-        canDownload,
-        videoQuality,
-        description: description.trim() || undefined,
-      } as CreatePlanRequest);
-    }
+      if (isEdit) {
+        await onSubmit({
+          name: name.trim(),
+          price: numPrice,
+          durationDays: numDays,
+          maxDevices: numDevices,
+          canDownload,
+          videoQuality,
+          description: description.trim() || undefined,
+          isActive,
+        } as UpdatePlanRequest);
+      } else {
+        await onSubmit({
+          name: name.trim(),
+          price: numPrice,
+          durationDays: numDays,
+          maxDevices: numDevices,
+          canDownload,
+          videoQuality,
+          description: description.trim() || undefined,
+        } as CreatePlanRequest);
+      }
     } catch (error) {
       const presentation = getErrorPresentation(error);
       setErrors(presentation.fields);
       const first = Object.keys(presentation.fields)[0];
-      if (first) document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      if (first)
+        document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     }
   };
 
@@ -132,7 +133,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       size="4xl"
-      title={isEdit ? 'Chỉnh Sửa Gói VIP' : 'Tạo Mới Gói Thành Viên VIP'}
+      title={isEdit ? "Chỉnh Sửa Gói VIP" : "Tạo Mới Gói Thành Viên VIP"}
       description="Cấu hình thông tin quyền lợi và xem trực tiếp giao diện hiển thị cho người dùng ở cột bên phải."
       footer={
         <div className="flex items-center justify-end gap-3 w-full">
@@ -150,7 +151,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
             onClick={handleSubmit}
             isLoading={isLoading}
           >
-            {isEdit ? 'Lưu gói VIP' : 'Tạo gói VIP'}
+            {isEdit ? "Lưu gói VIP" : "Tạo gói VIP"}
           </Button>
         </div>
       }
@@ -168,7 +169,8 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                if (errors.name)
+                  setErrors((prev) => ({ ...prev, name: undefined }));
               }}
               error={errors.name}
               disabled={isLoading}
@@ -190,7 +192,8 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                 value={price}
                 onChange={(e) => {
                   setPrice(e.target.value);
-                  if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
+                  if (errors.price)
+                    setErrors((prev) => ({ ...prev, price: undefined }));
                 }}
                 error={errors.price}
                 disabled={isLoading}
@@ -253,7 +256,9 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                 <option value="720p HD">720p HD</option>
                 <option value="1080p Full HD">1080p Full HD</option>
                 <option value="2K QHD">2K QHD</option>
-                <option value="4K Ultra HD">4K Ultra HD (Khuyên dùng gói VIP)</option>
+                <option value="4K Ultra HD">
+                  4K Ultra HD (Khuyên dùng gói VIP)
+                </option>
               </select>
             </div>
           </div>
@@ -271,8 +276,8 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
               <div
                 className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all mt-0.5 shrink-0 ${
                   canDownload
-                    ? 'bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 shadow-xs'
-                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 group-hover:border-slate-400'
+                    ? "bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 shadow-xs"
+                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 group-hover:border-slate-400"
                 }`}
               >
                 {canDownload && (
@@ -285,10 +290,11 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
               </div>
               <div>
                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Cho phép tải phim ngoại tuyến (Offline Download)
+                  Cho phép tải phim ngoại tuyến
                 </span>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Người dùng có thể tải tập phim về máy để xem khi không có Internet.
+                  Người dùng có thể tải tập phim về máy để xem khi không có
+                  Internet.
                 </p>
               </div>
             </label>
@@ -305,8 +311,8 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                 <div
                   className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all mt-0.5 shrink-0 ${
                     isActive
-                      ? 'bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 shadow-xs'
-                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 group-hover:border-slate-400'
+                      ? "bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 shadow-xs"
+                      : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 group-hover:border-slate-400"
                   }`}
                 >
                   {isActive && (
@@ -319,10 +325,11 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                 </div>
                 <div>
                   <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Kích hoạt hiển thị ra ngoài Web Client (Active)
+                    Kích hoạt hiển thị trên Web Client
                   </span>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Bỏ chọn nếu muốn ẩn gói này tạm thời khỏi bảng giá người xem.
+                    Bỏ chọn nếu muốn ẩn gói này tạm thời khỏi bảng giá người
+                    xem.
                   </p>
                 </div>
               </label>
@@ -340,7 +347,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ví dụ:&#10;Kho phim độc quyền cập nhật mỗi ngày&#10;Hỗ trợ phụ đề tiếng Việt & âm thanh vòm Dolby Atmos&#10;Ưu tiên đường truyền xem phim mượt mà"
               disabled={isLoading}
-              helperText="💡 Mẹo: Nhấn phím Enter xuống dòng để tạo các bullet check xanh cho người dùng thấy rõ các đặc quyền hấp dẫn."
+              helperText="💡 Gợi ý: Mỗi dòng để tạo các dòng bullet check xanh cho người dùng thấy rõ các đặc quyền hấp dẫn."
             />
           </div>
         </form>

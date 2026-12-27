@@ -18,6 +18,8 @@ export const adminCommentService = {
     if (params?.movieId) query.append('movieId', params.movieId);
     if (params?.isApproved !== undefined) query.append('isApproved', String(params.isApproved));
     if (params?.search) query.append('search', params.search);
+    if (params?.sortBy) query.append('sortBy', params.sortBy);
+    if (params?.sortDir) query.append('sortDir', params.sortDir);
 
     const queryString = query.toString();
     return fetchClient<PageResult<AdminCommentItem>>(

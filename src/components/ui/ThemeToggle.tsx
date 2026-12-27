@@ -18,13 +18,18 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
 
   return (
     <label
+      data-theme-toggle
       htmlFor={inputId}
       className={`${styles.switch} ${className}`}
       title={isDark ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối'}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        event.preventDefault();
+        toggleTheme({ x: event.clientX, y: event.clientY });
+      }}
       onClick={(event) => {
         if (event.detail > 0) {
           event.preventDefault();
-          toggleTheme({ x: event.clientX, y: event.clientY });
           return;
         }
 

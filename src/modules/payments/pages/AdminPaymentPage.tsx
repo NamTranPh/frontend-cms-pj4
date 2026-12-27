@@ -1,30 +1,34 @@
-import { statusLabel } from '../../../utils/statusLabels';
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  X,
-} from 'lucide-react';
-import { adminPaymentService } from '../services/adminPaymentService';
+import { statusLabel } from "../../../utils/statusLabels";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { RotateCcw } from "lucide-react";
+import { adminPaymentService } from "../services/adminPaymentService";
 import type {
   PaymentOrder,
   AdminPaymentDetail,
   AdminPaymentStatistics,
   PaymentOrderStatus,
   CreateRefundRequest,
-} from '../types/payment.types';
+} from "../types/payment.types";
 import {
   PaymentStatisticsCards,
   PaymentOrderTable,
   PaymentDetailDrawer,
   CreateRefundModal,
-} from '../components';
-import { Button } from '../../../components/ui/Button';
-import { RefreshButton } from '../../../components/ui/RefreshButton';
-import { Input } from '../../../components/ui/Input';
-import { SearchInput } from '../../../components/ui/SearchInput';
-import { Select } from '../../../components/ui/Select';
-import { Pagination } from '../../../components/ui/Pagination';
-import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
-import { useToast } from '../../../components/feedback/useToast';
+} from "../components";
+import { Button } from "../../../components/ui/Button";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { Input } from "../../../components/ui/Input";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { DateRangePicker } from "../../../components/ui/DateRangePicker";
+import {
+  CreatedAtSort,
+  type CreatedAtSortValue,
+} from "../../../components/ui/Sort";
+import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { Select } from "../../../components/ui/Select";
+import { Pagination } from "../../../components/ui/Pagination";
+import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
+import { useToast } from "../../../components/feedback/useToast";
 
 export const AdminPaymentPage: React.FC = () => {
   const toast = useToast();
@@ -40,15 +44,22 @@ export const AdminPaymentPage: React.FC = () => {
   const [orderLimit, setOrderLimit] = useState(10);
   const [totalOrderItems, setTotalOrderItems] = useState(0);
   const [totalOrderPages, setTotalOrderPages] = useState(1);
-  const [orderSearch, setOrderSearch] = useState('');
-  const [orderStatus, setOrderStatus] = useState<PaymentOrderStatus | 'ALL'>('ALL');
-  const [orderFromDate, setOrderFromDate] = useState('');
-  const [orderToDate, setOrderToDate] = useState('');
+  const [orderSearch, setOrderSearch] = useState("");
+  const debouncedOrderSearch = useDebouncedValue(orderSearch);
+  const [orderSort, setOrderSort] = useState<CreatedAtSortValue>("");
+  const orderRequestId = useRef(0);
+  const [orderStatus, setOrderStatus] = useState<PaymentOrderStatus | "ALL">(
+    "ALL",
+  );
+  const [orderFromDate, setOrderFromDate] = useState("");
+  const [orderToDate, setOrderToDate] = useState("");
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
 
   // Detail Drawer State
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
-  const [paymentDetail, setPaymentDetail] = useState<AdminPaymentDetail | null>(null);
+  const [paymentDetail, setPaymentDetail] = useState<AdminPaymentDetail | null>(
+    null,
+  );
   const [isDetailLoading, setIsDetailLoading] = useState(false);
 
   // Create Refund Modal
@@ -57,7 +68,9 @@ export const AdminPaymentPage: React.FC = () => {
 
   // Cancel Pending Order Dialog
   const [orderToCancel, setOrderToCancel] = useState<PaymentOrder | null>(null);
-  const [cancelOrderReason, setCancelOrderReason] = useState('Khách hàng yêu cầu hủy đơn');
+  const [cancelOrderReason, setCancelOrderReason] = useState(
+    "Khách hàng yêu cầu hủy đơn",
+  );
   const [isCancellingOrder, setIsCancellingOrder] = useState(false);
 
   // 1. Fetch Statistics
@@ -66,7 +79,7 @@ export const AdminPaymentPage: React.FC = () => {
     try {
       const res = await adminPaymentService.getStatistics(
         orderFromDate || undefined,
-        orderToDate || undefined
+        orderToDate || undefined,
       );
       setStats(res);
     } catch {
@@ -78,26 +91,39 @@ export const AdminPaymentPage: React.FC = () => {
 
   // 2. Fetch Orders
   const loadOrders = useCallback(async () => {
+    const currentRequest = ++orderRequestId.current;
     setIsOrdersLoading(true);
     try {
       const res = await adminPaymentService.getPayments({
         page: orderPage,
         limit: orderLimit,
-        search: orderSearch.trim() || undefined,
+        search: debouncedOrderSearch.trim() || undefined,
+        sortBy: orderSort ? "createdAt" : undefined,
+        sortDir: orderSort || undefined,
         status: orderStatus,
         fromDate: orderFromDate || undefined,
         toDate: orderToDate || undefined,
       });
+      if (currentRequest !== orderRequestId.current) return;
       setOrders(res.items || []);
       setTotalOrderItems(res.totalItems || 0);
       setTotalOrderPages(res.totalPages || 1);
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể tải danh sách đơn thanh toán');
-      setOrders([]);
+      if (currentRequest !== orderRequestId.current) return;
+      toast.error(err?.message || "Không thể tải danh sách đơn thanh toán");
     } finally {
-      setIsOrdersLoading(false);
+      if (currentRequest === orderRequestId.current) setIsOrdersLoading(false);
     }
-  }, [orderPage, orderLimit, orderSearch, orderStatus, orderFromDate, orderToDate, toast]);
+  }, [
+    orderPage,
+    orderLimit,
+    debouncedOrderSearch,
+    orderStatus,
+    orderFromDate,
+    orderToDate,
+    orderSort,
+    toast,
+  ]);
 
   useEffect(() => {
     loadStatistics();
@@ -105,6 +131,9 @@ export const AdminPaymentPage: React.FC = () => {
 
   useEffect(() => {
     loadOrders();
+    return () => {
+      orderRequestId.current += 1;
+    };
   }, [loadOrders]);
 
   const handleViewDetail = async (order: PaymentOrder) => {
@@ -115,7 +144,7 @@ export const AdminPaymentPage: React.FC = () => {
       const detail = await adminPaymentService.getPaymentDetail(order.id);
       setPaymentDetail(detail);
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể tải chi tiết đơn hàng');
+      toast.error(err?.message || "Không thể tải chi tiết đơn hàng");
     } finally {
       setIsDetailLoading(false);
     }
@@ -126,12 +155,12 @@ export const AdminPaymentPage: React.FC = () => {
     try {
       const updated = await adminPaymentService.syncPaymentStatus(order.id);
       toast.success(
-        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${statusLabel(updated.status)}]`
+        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${statusLabel(updated.status)}]`,
       );
       loadOrders();
       loadStatistics();
     } catch (err: any) {
-      toast.error(err?.message || 'Đồng bộ đơn hàng thất bại');
+      toast.error(err?.message || "Đồng bộ đơn hàng thất bại");
     } finally {
       setSyncingOrderId(null);
     }
@@ -143,14 +172,16 @@ export const AdminPaymentPage: React.FC = () => {
     try {
       await adminPaymentService.cancelPendingPayment(
         orderToCancel.id,
-        cancelOrderReason.trim() || 'Hủy bởi Admin'
+        cancelOrderReason.trim() || "Hủy bởi Admin",
       );
-      toast.success(`Đã hủy thành công đơn hàng #${orderToCancel.transactionCode || orderToCancel.id.slice(0, 8)}`);
+      toast.success(
+        `Đã hủy thành công đơn hàng #${orderToCancel.transactionCode || orderToCancel.id.slice(0, 8)}`,
+      );
       setOrderToCancel(null);
       loadOrders();
       loadStatistics();
     } catch (err: any) {
-      toast.error(err?.message || 'Hủy đơn hàng thất bại');
+      toast.error(err?.message || "Hủy đơn hàng thất bại");
     } finally {
       setIsCancellingOrder(false);
     }
@@ -160,7 +191,7 @@ export const AdminPaymentPage: React.FC = () => {
     setIsCreatingRefund(true);
     try {
       await adminPaymentService.createRefundRequest(data);
-      toast.success('Đã tạo thành công phiếu yêu cầu hoàn tiền!');
+      toast.success("Đã tạo thành công phiếu yêu cầu hoàn tiền!");
       setOrderToRefund(null);
       loadOrders();
       loadStatistics();
@@ -170,10 +201,11 @@ export const AdminPaymentPage: React.FC = () => {
   };
 
   const handleResetFilters = () => {
-    setOrderSearch('');
-    setOrderStatus('ALL');
-    setOrderFromDate('');
-    setOrderToDate('');
+    setOrderSearch("");
+    setOrderSort("");
+    setOrderStatus("ALL");
+    setOrderFromDate("");
+    setOrderToDate("");
     setOrderPage(1);
   };
 
@@ -183,10 +215,11 @@ export const AdminPaymentPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            Lịch Sử Mua Gói VIP
+            Lịch sử giao dịch của khác hàng
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Theo dõi dòng tiền nạp VIP PayOS, đối soát đơn hàng và thông số giao dịch của khách hàng.
+            Theo dõi dòng tiền đăng ký dịch vụ, đối soát đơn hàng và thông số
+            giao dịch của khách hàng.
           </p>
         </div>
 
@@ -205,7 +238,7 @@ export const AdminPaymentPage: React.FC = () => {
 
       {/* Thanh Tìm Kiếm & Bộ Lọc Tiêu Chí */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
-        <div className="flex-1 min-w-[200px]">
+        <div className="min-w-0 flex-1">
           <SearchInput
             placeholder="Tìm mã giao dịch, email hoặc tên khách hàng..."
             aria-label="Tìm giao dịch"
@@ -217,56 +250,53 @@ export const AdminPaymentPage: React.FC = () => {
           />
         </div>
 
+        <CreatedAtSort
+          value={orderSort}
+          onChange={(value) => {
+            setOrderSort(value);
+            setOrderPage(1);
+          }}
+        />
+
         <div className="w-48">
           <Select
             value={orderStatus}
             onChange={(e) => {
-              setOrderStatus(e.target.value as PaymentOrderStatus | 'ALL');
+              setOrderStatus(e.target.value as PaymentOrderStatus | "ALL");
               setOrderPage(1);
             }}
             options={[
-              { value: 'ALL', label: 'Tất cả trạng thái' },
-              { value: 'COMPLETED', label: 'Thành công' },
-              { value: 'PENDING', label: 'Đang chờ' },
-              { value: 'FAILED', label: 'Thất bại' },
-              { value: 'CANCELLED', label: 'Đã hủy' },
-              { value: 'REFUNDED', label: 'Đã hoàn tiền (REFUNDED)' },
+              { value: "ALL", label: "Tất cả trạng thái" },
+              { value: "COMPLETED", label: "Thành công" },
+              { value: "PENDING", label: "Đang chờ" },
+              { value: "FAILED", label: "Thất bại" },
+              { value: "CANCELLED", label: "Đã hủy" },
+              { value: "REFUNDED", label: "Đã hoàn tiền" },
             ]}
           />
         </div>
 
-        <div className="w-40">
-          <Input
-            type="date"
-            value={orderFromDate}
-            onChange={(e) => {
-              setOrderFromDate(e.target.value);
-              setOrderPage(1);
-            }}
-            title="Từ ngày"
-          />
-        </div>
+        <DateRangePicker
+          value={{ fromDate: orderFromDate, toDate: orderToDate }}
+          onChange={({ fromDate, toDate }) => {
+            setOrderFromDate(fromDate || "");
+            setOrderToDate(toDate || "");
+            setOrderPage(1);
+          }}
+        />
 
-        <div className="w-40">
-          <Input
-            type="date"
-            value={orderToDate}
-            onChange={(e) => {
-              setOrderToDate(e.target.value);
-              setOrderPage(1);
-            }}
-            title="Đến ngày"
-          />
-        </div>
-
-        {(orderSearch || orderStatus !== 'ALL' || orderFromDate || orderToDate) && (
+        {(orderSearch ||
+          orderStatus !== "ALL" ||
+          orderFromDate ||
+          orderToDate ||
+          orderSort) && (
           <Button
             variant="ghost"
             size="sm"
             onClick={handleResetFilters}
             className="text-slate-500 hover:text-slate-700"
           >
-            <X className="w-4 h-4 mr-1" />
+            <RotateCcw size={15} />
             <span>Đặt lại</span>
           </Button>
         )}
@@ -281,7 +311,7 @@ export const AdminPaymentPage: React.FC = () => {
           onSync={handleSyncOrder}
           onCancel={(order) => {
             setOrderToCancel(order);
-            setCancelOrderReason('Khách hàng yêu cầu hủy đơn');
+            setCancelOrderReason("Khách hàng yêu cầu hủy đơn");
           }}
           onCreateRefund={(order) => setOrderToRefund(order)}
           syncingId={syncingOrderId}
@@ -326,8 +356,13 @@ export const AdminPaymentPage: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>
-              Bạn có chắc chắn muốn hủy đơn hàng{' '}
-              <b>#{orderToCancel?.transactionCode || orderToCancel?.id.slice(0, 8)}</b> không?
+              Bạn có chắc chắn muốn hủy đơn hàng{" "}
+              <b>
+                #
+                {orderToCancel?.transactionCode ||
+                  orderToCancel?.id.slice(0, 8)}
+              </b>{" "}
+              không?
             </p>
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">

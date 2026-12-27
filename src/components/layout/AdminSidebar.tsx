@@ -66,8 +66,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       }`}
     >
       {/* Logo Header */}
-      <div className="h-18 sm:h-20 flex items-center px-5 sm:px-6 border-b border-slate-200 dark:border-[#1e293b] gap-3.5">
-        <div className="w-10 h-10 flex items-center justify-center">
+      <div className="h-16 shrink-0 flex items-center px-4 sm:px-5 border-b border-slate-200 dark:border-[#1e293b] gap-3">
+        <div className="w-9 h-9 shrink-0 flex items-center justify-center">
           <img
             src="/logo.png"
             alt="Logo hệ thống"
@@ -118,7 +118,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   to={group.path}
                   onClick={onCloseMobile}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 group w-full ${
+                    `relative flex min-h-11 items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-[background-color,color] duration-200 group w-full ${
                       isActive
                         ? "bg-cyan-50 dark:bg-cyan-500/15 text-[#002b80] dark:text-cyan-400 font-semibold"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60"
@@ -127,9 +127,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 >
                   {({ isActive }) => (
                     <>
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-cyan-500 transition-[opacity,transform] duration-200 ${isActive ? "opacity-100 scale-y-100" : "opacity-0 scale-y-50"}`}
+                      />
                       <IconComponent
                         size={19}
-                        className={`shrink-0 transition-transform group-hover:scale-110 ${
+                        className={`shrink-0 transition-colors duration-200 ${
                           isActive
                             ? "text-[#002b80] dark:text-cyan-400"
                             : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
@@ -161,21 +165,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <div key={group.id} className="relative group/flyout space-y-1">
               <button
                 type="button"
-                onClick={() => {
-                  if (!isCollapsed) {
-                    toggleGroup(group.id);
-                  }
-                }}
-                className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 cursor-pointer ${
+                onClick={() => toggleGroup(group.id)}
+                aria-expanded={isOpen}
+                className={`relative flex min-h-11 items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-medium text-sm transition-[background-color,color] duration-200 cursor-pointer ${
                   hasActiveChild
                     ? "text-[#002b80] dark:text-cyan-400 bg-cyan-50/60 dark:bg-cyan-500/10 font-semibold"
                     : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                 } ${isCollapsed ? "lg:justify-center lg:px-0" : ""}`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-cyan-500 transition-[opacity,transform] duration-200 ${hasActiveChild ? "opacity-100 scale-y-100" : "opacity-0 scale-y-50"}`}
+                />
                 <div className="flex items-center gap-3 truncate">
                   <IconComponent
                     size={19}
-                    className={`shrink-0 transition-transform group-hover/flyout:scale-110 ${
+                    className={`shrink-0 transition-colors duration-200 ${
                       hasActiveChild
                         ? "text-[#002b80] dark:text-cyan-400"
                         : "text-slate-500 dark:text-slate-400"
@@ -190,39 +195,45 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   </span>
                 </div>
 
-                {!isCollapsed && (
-                  <ChevronDown
-                    size={16}
-                    className={`text-slate-400 transition-transform duration-200 shrink-0 ${
-                      isOpen ? "rotate-180 text-cyan-500" : ""
-                    }`}
-                  />
-                )}
+                <ChevronDown
+                  size={16}
+                  className={`text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? "lg:hidden" : ""} ${
+                    isOpen ? "rotate-180 text-cyan-500" : ""
+                  }`}
+                />
               </button>
 
               {/* Danh sách Menu Con */}
-              {isOpen && !isCollapsed && group.children && (
-                <div className="pl-6 pr-1 py-0.5 space-y-1 ml-3 border-l border-slate-200/80 dark:border-slate-800/80 animate-in fade-in duration-150">
-                  {group.children.map((child) => (
-                    <NavLink
-                      key={child.path}
-                      to={child.path}
-                      onClick={onCloseMobile}
-                      className={({ isActive }) =>
-                        `block px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                          isActive
-                            ? "bg-cyan-50 dark:bg-cyan-500/15 text-[#002b80] dark:text-cyan-400 font-semibold"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40"
-                        }`
-                      }
-                    >
-                      <span className="truncate">{child.title}</span>
-                    </NavLink>
-                  ))}
+              {group.children && (
+                <div
+                  inert={!isOpen}
+                  aria-hidden={!isOpen}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none"} ${isCollapsed ? "lg:hidden" : ""}`}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <div className="pl-6 pr-1 py-0.5 space-y-1 ml-3 border-l border-slate-200/80 dark:border-slate-800/80">
+                      {group.children.map((child) => (
+                        <NavLink
+                          key={child.path}
+                          to={child.path}
+                          onClick={onCloseMobile}
+                          className={({ isActive }) =>
+                            `block min-h-10 px-3 py-2 rounded-lg text-xs font-medium transition-colors duration-200 ${
+                              isActive
+                                ? "bg-cyan-50 dark:bg-cyan-500/15 text-[#002b80] dark:text-cyan-400 font-semibold"
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40"
+                            }`
+                          }
+                        >
+                          <span className="truncate">{child.title}</span>
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
-              {/* Flyout Popover Menu khi Sidebar đang thu gọn (isCollapsed = true) */}
+              {/* Khi Sidebar đang thu gọn  */}
               {isCollapsed && group.children && (
                 <div className="hidden lg:block absolute left-full top-0 pl-2 z-50 opacity-0 invisible group-hover/flyout:opacity-100 group-hover/flyout:visible transition-all duration-150 pointer-events-none group-hover/flyout:pointer-events-auto">
                   <div className="w-48 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xl p-2 relative before:absolute before:-left-3 before:top-0 before:bottom-0 before:w-4 before:content-['']">
