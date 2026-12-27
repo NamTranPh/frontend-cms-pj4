@@ -1,21 +1,27 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { getErrorPresentation } from '../../../api/errorMessages';
-import { Plus, X } from 'lucide-react';
-import { RefreshButton } from '../../../components/ui/RefreshButton';
-import { adminActorService } from '../services/adminActorService';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { getErrorPresentation } from "../../../api/errorMessages";
+import { Plus, RotateCcw } from "lucide-react";
+import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
+import { adminActorService } from "../services/adminActorService";
 import type {
   ActorItem,
   CreateActorRequest,
   UpdateActorRequest,
-} from '../types/actor.types';
-import { ActorTable } from '../components/ActorTable';
-import { ActorFormModal } from '../components/ActorFormModal';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { SearchInput } from '../../../components/ui/SearchInput';
-import { Pagination } from '../../../components/ui/Pagination';
-import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
-import { useToast } from '../../../components/feedback/useToast';
+} from "../types/actor.types";
+import { ActorTable } from "../components/ActorTable";
+import { ActorFormModal } from "../components/ActorFormModal";
+import { Button } from "../../../components/ui/Button";
+import { CountryCombobox } from "../../../components/ui/CountryCombobox";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import {
+  CreatedAtSort,
+  type CreatedAtSortValue,
+} from "../../../components/ui/Sort";
+import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { Pagination } from "../../../components/ui/Pagination";
+import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
+import { useToast } from "../../../components/feedback/useToast";
 
 export const AdminActorPage: React.FC = () => {
   const toast = useToast();
@@ -26,8 +32,11 @@ export const AdminActorPage: React.FC = () => {
   const [limit, setLimit] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [search, setSearch] = useState('');
-  const [nationality, setNationality] = useState('');
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search);
+  const [sort, setSort] = useState<CreatedAtSortValue>("");
+  const [nationality, setNationality] = useState("");
+  const requestId = useRef(0);
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -39,31 +48,38 @@ export const AdminActorPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadActors = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     try {
       const res = await adminActorService.getActors({
         page,
         limit,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
+        sortBy: sort ? "createdAt" : undefined,
+        sortDir: sort || undefined,
         nationality: nationality.trim() || undefined,
       });
+      if (currentRequest !== requestId.current) return;
       setActors(res.items || []);
       setTotalItems(res.totalItems || 0);
       setTotalPages(res.totalPages || 1);
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể tải danh sách diễn viên');
-      setActors([]);
+      if (currentRequest !== requestId.current) return;
+      toast.error(err?.message || "Không thể tải danh sách diễn viên");
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, search, nationality, toast]);
+  }, [page, limit, debouncedSearch, nationality, sort, toast]);
 
   useEffect(() => {
-    loadActors();
+    void loadActors();
+    return () => {
+      requestId.current += 1;
+    };
   }, [loadActors]);
 
   const handleFormSubmit = async (
-    data: CreateActorRequest | UpdateActorRequest
+    data: CreateActorRequest | UpdateActorRequest,
   ) => {
     setIsSubmitting(true);
     try {
@@ -78,7 +94,8 @@ export const AdminActorPage: React.FC = () => {
       setEditingActor(null);
       loadActors();
     } catch (err: any) {
-      if (getErrorPresentation(err).message) toast.error(err?.message || 'Lưu thông tin diễn viên thất bại');
+      if (getErrorPresentation(err).message)
+        toast.error(err?.message || "Lưu thông tin diễn viên thất bại");
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -94,15 +111,16 @@ export const AdminActorPage: React.FC = () => {
       setActorToDelete(null);
       loadActors();
     } catch (err: any) {
-      toast.error(err?.message || 'Xóa diễn viên thất bại');
+      toast.error(err?.message || "Xóa diễn viên thất bại");
     } finally {
       setIsDeleting(false);
     }
   };
 
   const handleResetFilters = () => {
-    setSearch('');
-    setNationality('');
+    setSearch("");
+    setNationality("");
+    setSort("");
     setPage(1);
   };
 
@@ -115,14 +133,15 @@ export const AdminActorPage: React.FC = () => {
             Quản Lý Diễn Viên
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý hồ sơ diễn viên, nghệ danh, tiểu sử và hình ảnh avatar đại diện.
+            Quản lý hồ sơ diễn viên, nghệ danh, tiểu sử và hình ảnh avatar đại
+            diện.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button
             variant="primary"
-            size="sm"
+            size="md"
             onClick={() => {
               setEditingActor(null);
               setIsFormOpen(true);
@@ -132,13 +151,13 @@ export const AdminActorPage: React.FC = () => {
             <Plus className="w-4 h-4" />
             <span>Thêm diễn viên</span>
           </Button>
-          <RefreshButton onClick={loadActors} />
+          <RefreshButton onClick={loadActors} loading={isLoading} />
         </div>
       </div>
 
       {/* Bộ Lọc Tìm Kiếm */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
-        <div className="flex-1 min-w-[220px]">
+        <div className="min-w-0 flex-1">
           <SearchInput
             placeholder="Tìm theo tên diễn viên, tên gốc..."
             aria-label="Tìm diễn viên"
@@ -150,36 +169,50 @@ export const AdminActorPage: React.FC = () => {
           />
         </div>
 
-        <div className="w-48">
-          <Input
-            type="text"
-            placeholder="Lọc theo quốc tịch..."
+        <CreatedAtSort
+          value={sort}
+          onChange={(value) => {
+            setSort(value);
+            setPage(1);
+          }}
+        />
+
+        <div className="w-full sm:w-56">
+          <CountryCombobox
+            placeholder="Tất cả quốc tịch"
+            allowEmpty
             value={nationality}
-            onChange={(e) => {
-              setNationality(e.target.value);
+            extraValues={actors
+              .map((actor) => actor.nationality)
+              .filter((item): item is string => Boolean(item))}
+            onChange={(value) => {
+              setNationality(value);
               setPage(1);
             }}
           />
         </div>
 
-        {(search || nationality) && (
+        {(search || nationality || sort) && (
           <Button
             variant="ghost"
-            size="sm"
+            size="md"
             onClick={handleResetFilters}
             className="text-slate-500 hover:text-slate-700"
           >
-            <X className="w-4 h-4 mr-1" />
+            <RotateCcw size={15} />
             <span>Đặt lại</span>
           </Button>
         )}
       </div>
 
       {/* Bảng Dữ Liệu */}
-      <div className="space-y-4">
+      <div className="relative space-y-4" aria-busy={isLoading}>
+        {isLoading && actors.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật diễn viên" />
+        )}
         <ActorTable
           actors={actors}
-          loading={isLoading}
+          loading={isLoading && actors.length === 0}
           onEdit={(actor) => {
             setEditingActor(actor);
             setIsFormOpen(true);

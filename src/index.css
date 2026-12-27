@@ -32,6 +32,15 @@
   animation: cms-data-enter 300ms cubic-bezier(.2,.7,.2,1) both;
 }
 
+@keyframes cms-route-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cms-route-enter {
+  animation: cms-route-enter 200ms cubic-bezier(.2,.7,.2,1);
+}
+
 @keyframes cms-theme-water-reveal {
   from { clip-path: circle(0 at var(--theme-ripple-x, 50vw) var(--theme-ripple-y, 50vh)); }
   to { clip-path: circle(160vmax at var(--theme-ripple-x, 50vw) var(--theme-ripple-y, 50vh)); }

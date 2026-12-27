@@ -7,7 +7,7 @@ import type { AdminPaymentStatistics } from "../../payments/types/payment.types"
 import { adminUserService } from "../../users/services/adminUserService";
 import type { AdminUser } from "../../users/types/user.types";
 import { DashboardMetrics } from "../components/DashboardMetrics";
-import { DashboardDateRangePicker } from "../components/DashboardDateRangePicker";
+import { DashboardDateRangePicker } from "../../../components/ui/DateRangePicker";
 import { RecentUsersSection } from "../components/RecentUsersSection";
 import { RevenueSection } from "../components/RevenueSection";
 import { ViewsSection } from "../components/ViewsSection";

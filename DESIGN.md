@@ -8,6 +8,7 @@ Giao diện quản trị nền tảng phim cần truyền tải cảm giác **ki
 - Phân lớp bằng navy/slate, viền mảnh và shadow nhẹ. Cyan là accent chính; violet/magenta/yellow chỉ dùng theo ngữ nghĩa.
 - Tránh glow dày, màu neon trên diện rộng, nền đen tuyệt đối và chữ phụ tương phản thấp.
 - Giữ shell CMS gồm sidebar trái và header trên cùng; breadcrumb phải cập nhật theo route.
+- Header và vùng logo sidebar cao 64px ở mọi breakpoint để đường phân cách ngang khớp nhau.
 
 ## 2. Color Palette
 
@@ -38,10 +39,15 @@ Giao diện quản trị nền tảng phim cần truyền tải cảm giác **ki
 
 - **Cards/panels:** radius 12–16px, padding thường 16–24px, nền surface, border mảnh. Hover đổi border/background nhẹ; không phóng to card gây xô layout.
 - **Header:** sticky khi phù hợp, nền bán trong suốt có backdrop blur; border đáy và shadow nhẹ để phân biệt với nội dung.
-- **Sidebar:** item cao tối thiểu 40px; active state dùng nền cyan rất nhạt và chữ/icon cyan. Trên mobile chuyển thành drawer.
+- **Sidebar:** item cao tối thiểu 44px; active state dùng nền cyan rất nhạt, chỉ báo cạnh trái và chữ/icon cyan. Nhóm con mở/đóng trong 200ms. Trên mobile chuyển thành drawer có backdrop đổi opacity 200ms.
 - **Buttons:** primary dùng cyan→blue gradient hoặc token primary với tương phản chữ đạt yêu cầu; secondary trung tính; destructive dùng danger. Có hover, active, disabled, focus-visible rõ.
-- **Nút Làm mới dữ liệu:** dùng `src/components/ui/RefreshButton.tsx` cho toolbar trang và section dữ liệu; theo mẫu Dashboard gốc là nút vuông 40×40px chỉ có icon 16px, viền slate và hover tím nhạt ở light/dark mode. Đặt ở cuối nhóm thao tác đầu trang; dùng `aria-label` và `title` “Làm mới”. Khi tải thì icon quay và nút bị vô hiệu hóa nếu trang có trạng thái loading.
-- **Tìm kiếm danh sách:** các trang dùng `src/components/ui/SearchInput.tsx` với cùng chiều cao 40px, icon tìm kiếm bên trái, nút xóa bên phải khi có nội dung, radius 12px, màu nền/viền/focus thống nhất ở light và dark mode. Placeholder và hành vi lọc thuộc từng trang; ô tìm kiếm trong picker, modal hoặc bảng nội bộ được phép dùng kích thước phù hợp ngữ cảnh.
+- **Kích thước control:** button, input một dòng, select, search và icon button trong toolbar cao 40px ở desktop, tối thiểu 44px ở mobile. Nút compact 36px chỉ dùng trong bảng/vùng dữ liệu dày đặc; label 12px semibold với khoảng cách 6px tới field. Chiều rộng theo vai trò và responsive grid, không gán số đo tùy tiện cho từng trang.
+- **Nút Làm mới dữ liệu:** dùng `src/components/ui/RefreshButton.tsx` cho toolbar trang và section dữ liệu; nút vuông 40×40px ở desktop, 44×44px ở mobile, icon 16px, viền slate và hover tím nhạt ở light/dark mode. Đặt ở cuối nhóm thao tác đầu trang; dùng `aria-label` và `title` “Làm mới”. Khi tải thì icon quay và nút bị vô hiệu hóa nếu trang có trạng thái loading.
+- **Tìm kiếm danh sách:** các trang dùng `src/components/ui/SearchInput.tsx` với chiều cao 40px ở desktop, 44px ở mobile, icon tìm kiếm bên trái, nút xóa bên phải khi có nội dung, radius 12px, màu nền/viền/focus thống nhất ở light và dark mode. Placeholder và hành vi lọc thuộc từng trang; ô tìm kiếm trong picker, modal hoặc bảng nội bộ được phép dùng kích thước phù hợp ngữ cảnh.
+- **Thanh công cụ danh sách:** tìm kiếm tự áp dụng sau 400ms ngừng gõ và co giãn lấp phần ngang còn lại; bộ chọn sắp xếp ngày tạo đứng ngay sau ô tìm kiếm. “Tất cả” giữ mặc định của API, “Mới nhất” gửi `sortBy=createdAt&sortDir=desc`, “Cũ nhất” gửi `sortBy=createdAt&sortDir=asc`. Nút **Đặt lại** chỉ xuất hiện khi có điều kiện, dùng icon `RotateCcw` cùng nhãn; không dùng icon X và không giữ chỗ trống khi ẩn. Áp dụng cùng màu chữ/hover có tương phản ở light và dark mode.
+- **Lọc danh sách:** Quản lý phim giữ tab loại phim và modal lọc nâng cao. Các bộ lọc có từ ba tiêu chí thuộc tính/trạng thái đưa vào modal; ngày tháng không tính vào ngưỡng. Trang Kiểm duyệt dùng cùng bố cục heading và thanh tìm kiếm với các trang danh sách khác.
+- **Lọc ngày giao dịch:** lịch sử mua gói và hoàn tiền dùng chung `DateRangePicker` với Dashboard; chọn ngày bắt đầu/kết thúc trong một popover và áp dụng cùng lúc. Kiểm duyệt hiện chỉ có hai tiêu chí lọc nên hiển thị trực tiếp trên thanh công cụ, không mở modal.
+- **Quốc tịch diễn viên:** bộ lọc và form dùng `CountryCombobox`, tìm kiếm tên quốc gia trong danh sách; option gửi chuỗi `nationality` tương thích backend. Giữ giá trị cũ ngoài danh sách khi chỉnh sửa hồ sơ.
 - **Tables:** header dễ phân biệt, dòng chia bằng border mảnh; hover nhẹ. Cột thao tác có tooltip và accessible label. Bảng rộng không làm tràn toàn trang trên mobile.
 - **Badges:** dùng màu semantic nhất quán cho trạng thái active, pending, failed, banned, draft và VIP; luôn kèm chữ.
 - **Nhãn trạng thái:** mọi status code từ API được ánh xạ sang tiếng Việt trước khi hiển thị. `ACTIVE` hiển thị **Hoạt động** thống nhất ở header, bảng, drawer và bộ lọc. Code backend chỉ dùng làm giá trị logic/query, không đặt trong nhãn hoặc toast.
@@ -78,7 +84,7 @@ Mockup đã chốt: `.superpowers/brainstorm/dashboard-b-v2.html`.
 - **Không hiển thị “Cảnh báo vận hành”.**
 - Không bịa DAU, lượt stream, doanh thu theo chuỗi, trạng thái license hoặc top phim nếu chưa có API. Dùng trạng thái unavailable/empty có giải thích.
 - KPI dùng card màu chuyển nhẹ theo ngữ nghĩa, icon nhỏ nằm cạnh nhãn trên cùng như ảnh tham chiếu, số lớn đặt ở nửa dưới và ghi chú bên dưới. Không đặt icon tách riêng sát mép phải card; giữ dữ liệu thật và nhãn kỳ đo rõ ràng.
-- Card KPI chỉ trình bày số liệu; không gắn điều hướng lên toàn card. Nút dấu ba chấm ở góc trên là vùng bấm riêng để mở trang hoặc section liên quan, có nhãn trợ năng. Ghi chú dùng tiếng Việt dễ hiểu và mô tả đúng phạm vi số liệu; không dùng chữ viết tắt như DAU khi thẻ đang hiện tổng người dùng.
+- Card KPI chỉ trình bày số liệu, không gắn điều hướng hoặc nút dấu ba chấm. Các trang Tổng quan, Người dùng và Quản lý phim dùng icon cạnh nhãn, lớp phủ màu nhẹ và shadow khi hover. Card Giao dịch giữ nguyên cách bố trí nội dung, icon và màu hiện tại, bổ sung viền nhấn cùng lớp phủ nhẹ. Ghi chú dùng tiếng Việt dễ hiểu và mô tả đúng phạm vi số liệu; không dùng chữ viết tắt như DAU khi thẻ đang hiện tổng người dùng.
 - Desktop dùng lưới; tablet giảm cột; mobile xếp một cột.
 
 ### 5.3. Users page
@@ -114,9 +120,13 @@ Tiến độ 25/12/2026: Dashboard và Người dùng đã bắt đầu triển 
 - ✅ Có loading, error/retry, empty và unavailable state cho từng vùng dữ liệu.
 - ✅ Có focus-visible, accessible name cho icon button và thao tác được bằng keyboard.
 - ✅ Animation hover/focus ngắn khoảng 150–220ms; tôn trọng `prefers-reduced-motion`.
+- Chuyển route theo `pathname` dùng fade + translateY tối đa 6px trong 200ms; đổi query/filter không chạy lại hiệu ứng trang.
+- Active sidebar và tab lọc chuyển màu/nền trong 180–220ms. Tab vẫn nhận click khi đang tải; bảng cũ giữ nguyên trong lúc request mới chạy, thông báo cập nhật đặt trong khoảng trống phía trên bảng. Response cũ không ghi đè response mới.
 - Theme ripple đổi sáng/tối dùng View Transitions: theme mới được reveal từ nút theme trong 3000ms; theme cũ vẫn nguyên vẹn phía ngoài mép cho tới khi reveal đi qua. Lần bấm mới ngắt transition đang chạy để cập nhật theme tiếp. Công tắc bắt sự kiện pointer ngay khi bấm, kể cả khi lớp chuyển cảnh còn hiện; không phủ lớp màu lên toàn màn hình trước khi đổi theme. Tôn trọng `prefers-reduced-motion`.
 - Chuyển tiếp loading dùng skeleton giữ kích thước; nội dung success fade + translateY tối đa 8px trong 300ms, stagger tối đa 55ms cho 6 item đầu. Không trì hoãn request/nội dung, không animate error/empty như success.
 - Tiến độ: `plan/plan_theme_ripple_data_loading_motion_26_12_2026.md`.
+- Tiến độ sidebar, filter, control và quốc tịch: `plan/plan_cms_motion_controls_country_picker_26_12_2026.md`.
+- Chuyển trang chỉ fade nội dung 200ms; không đặt `transform` hoặc animation fill mode kéo dài trên ancestor của modal `position: fixed`.
 - Theme ripple và data loading motion theo `plan/plan_theme_ripple_data_loading_motion_26_12_2026.md`; hiệu ứng không trì hoãn request/nội dung.
 - ✅ Tách page orchestration, presentation components, hooks, service và types theo module hiện có.
 - ✅ Ưu tiên UI primitive hiện hữu; chỉ chia sẻ component khi nhiều màn có cùng hành vi.

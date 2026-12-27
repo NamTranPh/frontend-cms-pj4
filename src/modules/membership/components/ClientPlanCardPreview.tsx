@@ -3,7 +3,6 @@ import {
   Check,
   X,
   Crown,
-  Sparkles,
   ShieldCheck,
   Sun,
   Moon,
@@ -52,7 +51,6 @@ export const ClientPlanCardPreview: React.FC<ClientPlanCardPreviewProps> = ({
       {/* Thanh công cụ Preview chế độ Sáng / Tối */}
       <div className="flex items-center justify-between w-full max-w-sm mb-3 px-1">
         <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-          <Sparkles size={13} className="text-amber-500" />
           <span className="font-medium">Mô phỏng giao diện Client:</span>
         </div>
 

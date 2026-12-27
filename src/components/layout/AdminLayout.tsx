@@ -24,13 +24,13 @@ export const AdminLayout: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--cms-bg)] text-slate-800 dark:text-slate-100 flex transition-colors duration-200 relative overflow-x-hidden">
       {/* Lớp phủ mờ */}
-      {isMobileSidebarOpen && (
-        <div
-          onClick={() => setIsMobileSidebarOpen(false)}
-          aria-hidden="true"
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden transition-opacity duration-300 animate-in fade-in"
-        />
-      )}
+      <div
+        onClick={() => setIsMobileSidebarOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden transition-opacity duration-200 ${
+          isMobileSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      />
 
       {/* Sidebar */}
       <AdminSidebar
@@ -50,7 +50,9 @@ export const AdminLayout: React.FC = () => {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-[1720px] mx-auto">
-          <Outlet />
+          <div key={location.pathname} className="cms-route-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

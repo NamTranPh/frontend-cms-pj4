@@ -8,14 +8,14 @@ import {
   User,
   Users,
   X,
-} from 'lucide-react';
-import React, { useEffect, useState } from 'react';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { Avatar } from '../../../components/ui/Avatar';
-import { adminActorService } from '../../actors/services/adminActorService';
-import type { ActorItem } from '../../actors/types/actor.types';
-import type { MovieActorAssignment } from '../types/movie.types';
+} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { Avatar } from "../../../components/ui/Avatar";
+import { adminActorService } from "../../actors/services/adminActorService";
+import type { ActorItem } from "../../actors/types/actor.types";
+import type { MovieActorAssignment } from "../types/movie.types";
 
 interface MovieActorManagerProps {
   value: MovieActorAssignment[];
@@ -26,31 +26,25 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
   value,
   onChange,
 }) => {
-  // Trạng thái mở Modal chuyên biệt
   const [isManagerModalOpen, setIsManagerModalOpen] = useState(false);
 
-  // Danh sách diễn viên hệ thống
   const [actorsList, setActorsList] = useState<ActorItem[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [isLoadingActors, setIsLoadingActors] = useState(false);
 
-  // Form thêm diễn viên mới vào phim (bên trong modal)
-  const [selectedActorId, setSelectedActorId] = useState('');
-  const [newCharacterName, setNewCharacterName] = useState('');
+  const [selectedActorId, setSelectedActorId] = useState("");
+  const [newCharacterName, setNewCharacterName] = useState("");
 
-  // Dialog chỉnh sửa vai diễn & thứ tự (bên trong modal)
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [editCharacterName, setEditCharacterName] = useState('');
+  const [editCharacterName, setEditCharacterName] = useState("");
   const [editOrderIndex, setEditOrderIndex] = useState(1);
 
-  // Quick Add Actor Modal (tạo nhanh hồ sơ diễn viên mới vào CSDL nếu chưa có)
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [newActorName, setNewActorName] = useState('');
-  const [newActorOriginalName, setNewActorOriginalName] = useState('');
-  const [newActorNationality, setNewActorNationality] = useState('Việt Nam');
+  const [newActorName, setNewActorName] = useState("");
+  const [newActorOriginalName, setNewActorOriginalName] = useState("");
+  const [newActorNationality, setNewActorNationality] = useState("Việt Nam");
   const [isSubmittingQuickActor, setIsSubmittingQuickActor] = useState(false);
 
-  // Fetch danh sách diễn viên khi modal mở hoặc khi tìm kiếm
   useEffect(() => {
     let isMounted = true;
     const fetchActors = async () => {
@@ -95,8 +89,8 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
       orderIndex: value.length + 1,
     };
     onChange([...value, newAssignment]);
-    setSelectedActorId('');
-    setNewCharacterName('');
+    setSelectedActorId("");
+    setNewCharacterName("");
   };
 
   // Mở dialog sửa vai diễn
@@ -104,7 +98,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
     const assignment = value[index];
     if (!assignment) return;
     setEditingIndex(index);
-    setEditCharacterName(assignment.characterName || '');
+    setEditCharacterName(assignment.characterName || "");
     setEditOrderIndex(assignment.orderIndex || index + 1);
   };
 
@@ -126,13 +120,12 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
     setEditingIndex(null);
   };
 
-  // Xóa diễn viên khỏi phim
   const handleRemoveActor = (index: number) => {
     const updated = value.filter((_, i) => i !== index);
     onChange(updated);
   };
 
-  // Thêm nhanh diễn viên mới nếu chưa có trong DB
+  // Thêm nhanh diễn viên mới
   const handleCreateQuickActor = async (e?: React.SyntheticEvent) => {
     if (e) {
       e.preventDefault();
@@ -150,15 +143,15 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
       setActorsList((prev) => [created, ...prev]);
       const newAssignment: MovieActorAssignment = {
         actorId: created.id,
-        characterName: '',
+        characterName: "",
         orderIndex: value.length + 1,
       };
       onChange([...value, newAssignment]);
       setIsQuickAddOpen(false);
-      setNewActorName('');
-      setNewActorOriginalName('');
+      setNewActorName("");
+      setNewActorOriginalName("");
     } catch {
-      // Có lỗi thì giữ form mở
+      // Có lỗi thì giữ form
     } finally {
       setIsSubmittingQuickActor(false);
     }
@@ -180,7 +173,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-cyan-500" />
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Dàn diễn viên & Vai diễn ({value.length})
+              Diễn viên & Vai diễn ({value.length})
             </h4>
           </div>
 
@@ -192,7 +185,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
             className="h-7 text-xs gap-1.5 font-medium border-cyan-500/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 cursor-pointer"
           >
             <Clapperboard className="w-3.5 h-3.5 text-cyan-500" />
-            <span>Quản lý dàn diễn viên ({value.length})</span>
+            <span>Quản lý danh sách diễn viên ({value.length})</span>
           </Button>
         </div>
 
@@ -202,7 +195,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
             onClick={() => setIsManagerModalOpen(true)}
             className="py-2.5 px-3 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-400/50 transition-colors cursor-pointer text-center"
           >
-            Chưa có diễn viên nào được gán. Nhấn vào đây để thêm vai diễn cho phim.
+            Chưa có thông tin diễn viên nào
           </div>
         ) : (
           <div className="flex flex-wrap gap-2 pt-0.5">
@@ -213,7 +206,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                   key={item.actorId}
                   className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200"
                 >
-                  {/* Avatar tròn nhỏ */}
                   <Avatar
                     src={actor?.avatarUrl}
                     name={actor?.name}
@@ -221,9 +213,8 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     shape="circle"
                   />
 
-                  {/* Tên diễn viên & vai diễn */}
                   <span className="font-medium">
-                    {actor?.name || 'Diễn viên #' + item.actorId.slice(0, 5)}
+                    {actor?.name || "Diễn viên #" + item.actorId.slice(0, 5)}
                   </span>
                   {item.characterName && (
                     <span className="text-[11px] text-cyan-600 dark:text-cyan-400">
@@ -234,7 +225,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     #{item.orderIndex || index + 1}
                   </span>
 
-                  {/* Nút gỡ nhanh */}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -275,7 +265,8 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     Quản lý Dàn diễn viên & Vai diễn
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Gán diễn viên, đặt tên nhân vật và thứ tự xuất hiện ({value.length} diễn viên)
+                    Gán diễn viên, đặt tên nhân vật và thứ tự xuất hiện (
+                    {value.length} diễn viên)
                   </p>
                 </div>
               </div>
@@ -321,7 +312,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                         value={newActorName}
                         onChange={(e) => setNewActorName(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === "Enter") {
                             e.preventDefault();
                             e.stopPropagation();
                             handleCreateQuickActor();
@@ -333,9 +324,11 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                         type="text"
                         placeholder="Tên gốc (nếu có)"
                         value={newActorOriginalName}
-                        onChange={(e) => setNewActorOriginalName(e.target.value)}
+                        onChange={(e) =>
+                          setNewActorOriginalName(e.target.value)
+                        }
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === "Enter") {
                             e.preventDefault();
                             e.stopPropagation();
                             handleCreateQuickActor();
@@ -348,9 +341,11 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                           type="text"
                           placeholder="Quốc tịch"
                           value={newActorNationality}
-                          onChange={(e) => setNewActorNationality(e.target.value)}
+                          onChange={(e) =>
+                            setNewActorNationality(e.target.value)
+                          }
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
+                            if (e.key === "Enter") {
                               e.preventDefault();
                               e.stopPropagation();
                               handleCreateQuickActor();
@@ -366,7 +361,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                           className="h-8.5 px-3 text-xs shrink-0 cursor-pointer"
                           disabled={isSubmittingQuickActor}
                         >
-                          {isSubmittingQuickActor ? 'Lưu...' : 'Lưu'}
+                          {isSubmittingQuickActor ? "Lưu..." : "Lưu"}
                         </Button>
                       </div>
                     </div>
@@ -383,15 +378,18 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     >
                       <option value="">
                         {isLoadingActors
-                          ? 'Đang tải danh sách diễn viên...'
-                          : '-- Chọn diễn viên cần gán --'}
+                          ? "Đang tải danh sách diễn viên..."
+                          : "-- Chọn diễn viên cần gán --"}
                       </option>
                       {actorsList
-                        .filter((a) => !value.some((item) => item.actorId === a.id))
+                        .filter(
+                          (a) => !value.some((item) => item.actorId === a.id),
+                        )
                         .map((a) => (
                           <option key={a.id} value={a.id}>
-                            {a.name} {a.originalName ? `(${a.originalName})` : ''}{' '}
-                            {a.nationality ? `[${a.nationality}]` : ''}
+                            {a.name}{" "}
+                            {a.originalName ? `(${a.originalName})` : ""}{" "}
+                            {a.nationality ? `[${a.nationality}]` : ""}
                           </option>
                         ))}
                     </select>
@@ -415,7 +413,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                       value={newCharacterName}
                       onChange={(e) => setNewCharacterName(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === "Enter") {
                           e.preventDefault();
                           handleAddActorToMovie();
                         }
@@ -484,11 +482,15 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                                 title={actor?.name}
                               >
                                 {actor?.name ||
-                                  'Diễn viên #' + assignment.actorId.slice(0, 6)}
+                                  "Diễn viên #" +
+                                    assignment.actorId.slice(0, 6)}
                               </div>
                               <div className="text-[11px] text-slate-400 truncate">
-                                {actor?.nationality || 'Chưa cập nhật quốc tịch'}
-                                {actor?.originalName ? ` • ${actor.originalName}` : ''}
+                                {actor?.nationality ||
+                                  "Chưa cập nhật quốc tịch"}
+                                {actor?.originalName
+                                  ? ` • ${actor.originalName}`
+                                  : ""}
                               </div>
                             </div>
                           </div>
@@ -546,7 +548,11 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
             {/* Modal Footer */}
             <div className="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between">
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Tổng cộng: <strong className="text-slate-800 dark:text-slate-200">{value.length}</strong> diễn viên
+                Tổng cộng:{" "}
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {value.length}
+                </strong>{" "}
+                diễn viên
               </span>
               <Button
                 type="button"
@@ -587,7 +593,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     Cập nhật vai diễn trong phim
                   </h3>
                   <p className="text-[11px] text-cyan-600 dark:text-cyan-400 font-medium">
-                    {currentEditingActor?.name || 'Diễn viên'}
+                    {currentEditingActor?.name || "Diễn viên"}
                   </p>
                 </div>
               </div>
@@ -613,7 +619,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                   value={editCharacterName}
                   onChange={(e) => setEditCharacterName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === "Enter") {
                       e.preventDefault();
                       e.stopPropagation();
                       handleSaveEdit();
@@ -623,7 +629,8 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                   className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 />
                 <p className="text-[11px] text-slate-400">
-                  Tên nhân vật mà diễn viên này hóa thân và xuất hiện trong bộ phim.
+                  Tên nhân vật mà diễn viên này hóa thân và xuất hiện trong bộ
+                  phim.
                 </p>
               </div>
 
@@ -641,7 +648,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     setEditOrderIndex(parseInt(e.target.value, 10) || 1)
                   }
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === "Enter") {
                       e.preventDefault();
                       e.stopPropagation();
                       handleSaveEdit();
@@ -650,7 +657,8 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                   className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <p className="text-[11px] text-slate-400">
-                  Số nhỏ hơn sẽ đứng trước (Ví dụ: 1 là vai chính xuất hiện đầu dàn cast).
+                  Số nhỏ hơn sẽ đứng trước (Ví dụ: 1 là vai chính xuất hiện đầu
+                  dàn cast).
                 </p>
               </div>
 

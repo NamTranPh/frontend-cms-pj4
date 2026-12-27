@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { UserPageHeading } from "../components/UserPageHeading";
+import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
 import { UserOverview } from "../components/UserOverview";
 import { adminUserService } from "../services/adminUserService";
 import type { AdminUser } from "../types/user.types";
@@ -11,6 +12,7 @@ import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
+import type { CreatedAtSortValue } from "../../../components/ui/Sort";
 
 export const AdminUserPage: React.FC = () => {
   const toast = useToast();
@@ -32,12 +34,14 @@ export const AdminUserPage: React.FC = () => {
 
   const roleFilter = getParam("role") || "ALL";
   const statusFilter = getParam("status") || "ALL";
+  const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
 
   // State dữ liệu
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestId = useRef(0);
 
   // State Drawer & ConfirmDialog
   const [selectedUserForDrawer, setSelectedUserForDrawer] =
@@ -49,13 +53,17 @@ export const AdminUserPage: React.FC = () => {
 
   // Gọi API lấy danh sách người dùng khi người dùng bấm nút Làm mới thủ công
   const fetchUsers = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
     try {
       const res = await adminUserService.getUsers({
         page,
         limit,
         search: debouncedSearch || undefined,
+        sortBy: sort ? 'createdAt' : undefined,
+        sortDir: sort || undefined,
       });
+      if (currentRequest !== requestId.current) return;
 
       let items = res.items || [];
 
@@ -76,64 +84,21 @@ export const AdminUserPage: React.FC = () => {
           1,
       );
     } catch (err: unknown) {
+      if (currentRequest !== requestId.current) return;
       const msg =
         err instanceof Error
           ? err.message
           : "Không thể tải danh sách người dùng";
       toast.error(msg, "Lỗi kết nối");
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, roleFilter, statusFilter, toast]);
+  }, [page, limit, debouncedSearch, roleFilter, statusFilter, sort, toast]);
 
   useEffect(() => {
-    let isCancelled = false;
-
-    adminUserService
-      .getUsers({
-        page,
-        limit,
-        search: debouncedSearch || undefined,
-      })
-      .then((res) => {
-        if (!isCancelled) {
-          let items = res.items || [];
-          if (roleFilter !== "ALL") {
-            items = items.filter((u) => u.role === roleFilter);
-          }
-          if (statusFilter !== "ALL") {
-            items = items.filter((u) =>
-              statusFilter === "BANNED" ? u.isBanned : !u.isBanned,
-            );
-          }
-          setUsers(items);
-          setTotalItems(res.totalItems || items.length);
-          setTotalPages(
-            res.totalPages ||
-              Math.ceil((res.totalItems || items.length) / limit) ||
-              1,
-          );
-        }
-      })
-      .catch((err: unknown) => {
-        if (!isCancelled) {
-          const msg =
-            err instanceof Error
-              ? err.message
-              : "Không thể tải danh sách người dùng";
-          toast.error(msg, "Lỗi kết nối");
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [page, limit, debouncedSearch, roleFilter, statusFilter, toast]);
+    void fetchUsers();
+    return () => { requestId.current += 1; };
+  }, [fetchUsers]);
 
   // Thao tác xem chi tiết
   const handleViewDetail = (user: AdminUser) => {
@@ -191,7 +156,8 @@ export const AdminUserPage: React.FC = () => {
   const hasActiveFilters = Boolean(
     search ||
     (roleFilter && roleFilter !== "ALL") ||
-    (statusFilter && statusFilter !== "ALL"),
+    (statusFilter && statusFilter !== "ALL") ||
+    sort,
   );
 
   return (
@@ -201,12 +167,14 @@ export const AdminUserPage: React.FC = () => {
         loading={isLoading}
         onRefresh={fetchUsers}
       />
-      <UserOverview users={users} totalItems={totalItems} loading={isLoading} />
+      <UserOverview users={users} totalItems={totalItems} loading={isLoading && users.length === 0} />
 
       {/* 2. Thanh lọc & Tìm kiếm */}
       <UserFilterBar
         search={search}
         onSearchChange={setSearch}
+        sort={sort}
+        onSortChange={(value) => { setParam('sortDir', value); }}
         roleFilter={roleFilter}
         onRoleFilterChange={(val) => setParam("role", val)}
         statusFilter={statusFilter}
@@ -216,10 +184,11 @@ export const AdminUserPage: React.FC = () => {
       />
 
       {/* 3. Bảng Dữ Liệu Người Dùng */}
-      <section aria-label="Danh sách tài khoản" className="space-y-4">
+      <section aria-label="Danh sách tài khoản" aria-busy={isLoading} className="relative space-y-4">
+        {isLoading && users.length > 0 && <DataUpdatingStatus label="Đang cập nhật người dùng" />}
         <UserTable
           users={users}
-          isLoading={isLoading}
+          isLoading={isLoading && users.length === 0}
           currentAdminId={currentAdmin?.id}
           onViewDetail={handleViewDetail}
           onToggleBan={handlePromptToggleBan}

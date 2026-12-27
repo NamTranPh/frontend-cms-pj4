@@ -4,6 +4,7 @@ import { User, Upload, X, Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { CountryCombobox } from '../../../components/ui/CountryCombobox';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { adminActorService } from '../services/adminActorService';
@@ -220,11 +221,11 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
 
         {/* Quốc tịch & Ngày sinh */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
+          <CountryCombobox
             label="Quốc tịch"
-            placeholder="Ví dụ: Việt Nam, Mỹ, Hàn Quốc..."
+            placeholder="Chọn quốc tịch"
             value={nationality}
-            onChange={(e) => setNationality(e.target.value)}
+            onChange={setNationality}
             disabled={isLoading}
           />
           <Input
