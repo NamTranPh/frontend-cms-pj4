@@ -18,7 +18,7 @@ export const AdminUserPage: React.FC = () => {
   const toast = useToast();
   const { profile: currentAdmin } = useProfile();
 
-  // Quản lý URL params (page, limit, search debounce, role, status)
+  // Quản lý URL params (page, limit, search debounce, status)
   const {
     page,
     limit,
@@ -32,16 +32,31 @@ export const AdminUserPage: React.FC = () => {
     resetFilters,
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
-  const roleFilter = getParam("role") || "ALL";
   const statusFilter = getParam("status") || "ALL";
   const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
 
   // State dữ liệu
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [totalItems, setTotalItems] = useState(0);
+  const [databaseTotalUsers, setDatabaseTotalUsers] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    adminUserService
+      .getUsers({ page: 1, limit: 1 })
+      .then((result) => {
+        if (active) setDatabaseTotalUsers(result.totalItems);
+      })
+      .catch(() => {
+        if (active) setDatabaseTotalUsers(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // State Drawer & ConfirmDialog
   const [selectedUserForDrawer, setSelectedUserForDrawer] =
@@ -60,16 +75,12 @@ export const AdminUserPage: React.FC = () => {
         page,
         limit,
         search: debouncedSearch || undefined,
-        sortBy: sort ? 'createdAt' : undefined,
+        sortBy: sort ? "createdAt" : undefined,
         sortDir: sort || undefined,
       });
       if (currentRequest !== requestId.current) return;
 
       let items = res.items || [];
-
-      if (roleFilter !== "ALL") {
-        items = items.filter((u) => u.role === roleFilter);
-      }
       if (statusFilter !== "ALL") {
         items = items.filter((u) =>
           statusFilter === "BANNED" ? u.isBanned : !u.isBanned,
@@ -93,11 +104,13 @@ export const AdminUserPage: React.FC = () => {
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, roleFilter, statusFilter, sort, toast]);
+  }, [page, limit, debouncedSearch, statusFilter, sort, toast]);
 
   useEffect(() => {
     void fetchUsers();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchUsers]);
 
   // Thao tác xem chi tiết
@@ -154,10 +167,7 @@ export const AdminUserPage: React.FC = () => {
   };
 
   const hasActiveFilters = Boolean(
-    search ||
-    (roleFilter && roleFilter !== "ALL") ||
-    (statusFilter && statusFilter !== "ALL") ||
-    sort,
+    search || (statusFilter && statusFilter !== "ALL") || sort,
   );
 
   return (
@@ -167,16 +177,20 @@ export const AdminUserPage: React.FC = () => {
         loading={isLoading}
         onRefresh={fetchUsers}
       />
-      <UserOverview users={users} totalItems={totalItems} loading={isLoading && users.length === 0} />
+      <UserOverview
+        users={users}
+        totalItems={databaseTotalUsers}
+        loading={isLoading && users.length === 0}
+      />
 
       {/* 2. Thanh lọc & Tìm kiếm */}
       <UserFilterBar
         search={search}
         onSearchChange={setSearch}
         sort={sort}
-        onSortChange={(value) => { setParam('sortDir', value); }}
-        roleFilter={roleFilter}
-        onRoleFilterChange={(val) => setParam("role", val)}
+        onSortChange={(value) => {
+          setParam("sortDir", value);
+        }}
         statusFilter={statusFilter}
         onStatusFilterChange={(val) => setParam("status", val)}
         onReset={resetFilters}
@@ -184,8 +198,14 @@ export const AdminUserPage: React.FC = () => {
       />
 
       {/* 3. Bảng Dữ Liệu Người Dùng */}
-      <section aria-label="Danh sách tài khoản" aria-busy={isLoading} className="relative space-y-4">
-        {isLoading && users.length > 0 && <DataUpdatingStatus label="Đang cập nhật người dùng" />}
+      <section
+        aria-label="Danh sách tài khoản"
+        aria-busy={isLoading}
+        className="relative space-y-4"
+      >
+        {isLoading && users.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật người dùng" />
+        )}
         <UserTable
           users={users}
           isLoading={isLoading && users.length === 0}

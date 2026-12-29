@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Video, Image as ImageIcon, Loader2, UploadCloud, Film, X } from 'lucide-react';
 import { Drawer } from '../../../components/ui/Drawer/Drawer';
 import { Button } from '../../../components/ui/Button';
@@ -9,6 +9,8 @@ import { adminEpisodeService } from '../services/adminEpisodeService';
 import { UploadProgressBar } from '../../upload/components/UploadProgressBar';
 import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
+import { getBrowserImageUrl, readVideoDurationMinutes } from '../../media/videoMetadata';
+import { LocalVideoPreviewModal } from '../../media/LocalVideoPreviewModal';
 
 export interface EpisodeFormDrawerProps {
   isOpen: boolean;
@@ -42,10 +44,15 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   const [episodeNumber, setEpisodeNumber] = useState<number | string>(suggestedEpisodeNumber);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [duration, setDuration] = useState<number | string>(45);
+  const [duration, setDuration] = useState<number | string>(0);
+  const [durationReadError, setDurationReadError] = useState('');
+  const [isReadingDuration, setIsReadingDuration] = useState(false);
   const [airDate, setAirDate] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const durationReadRequestRef = useRef(0);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
@@ -61,20 +68,53 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
       setEpisodeNumber(initialData.episodeNumber);
       setTitle(initialData.title || '');
       setDescription(initialData.description || '');
-      setDuration(initialData.duration || 45);
+      setDuration(initialData.duration ?? 0);
       setAirDate(initialData.airDate ? initialData.airDate.slice(0, 10) : '');
       setThumbnailUrl(initialData.thumbnailUrl || '');
+      setThumbnailPreviewUrl(initialData.thumbnailUrl ? getBrowserImageUrl({ url: initialData.thumbnailUrl }) : null);
     } else {
       setEpisodeNumber(suggestedEpisodeNumber);
       setTitle(`Tập ${suggestedEpisodeNumber}`);
       setDescription('');
-      setDuration(45);
+      setDuration(0);
       setAirDate(new Date().toISOString().slice(0, 10));
       setThumbnailUrl('');
+      setThumbnailPreviewUrl(null);
     }
+    durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setIsReadingDuration(false);
+    setDurationReadError('');
     setErrors({});
   }, [initialData, suggestedEpisodeNumber, isOpen]);
+
+  useEffect(() => {
+    if (!localPreviewUrl) return;
+    return () => URL.revokeObjectURL(localPreviewUrl);
+  }, [localPreviewUrl]);
+
+  const selectVideoFile = (file: File | null) => {
+    if (!file) {
+      durationReadRequestRef.current += 1;
+      setSelectedVideoFile(null);
+      setDuration(initialData?.duration ?? 0);
+      setDurationReadError('');
+      setIsReadingDuration(false);
+      return;
+    }
+    const requestId = ++durationReadRequestRef.current;
+    setSelectedVideoFile(file);
+    setDurationReadError('');
+    setIsReadingDuration(true);
+    void readVideoDurationMinutes(file)
+      .then((minutes) => { if (durationReadRequestRef.current === requestId) setDuration(minutes); })
+      .catch((cause: unknown) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        if (!isEdit) setDuration(0);
+        setDurationReadError(cause instanceof Error ? cause.message : 'Không đọc được thời lượng video.');
+      })
+      .finally(() => { if (durationReadRequestRef.current === requestId) setIsReadingDuration(false); });
+  };
 
   // Chọn ảnh Thumbnail tập phim (Tỷ lệ 16:9) để mở Modal cắt ảnh
   const handleThumbnailSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,9 +142,11 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
     setIsUploadingThumb(true);
     try {
       const res = await adminEpisodeService.uploadThumbnail(movieId, croppedFile);
-      const url = res.previewUrl || res.objectKey || res.url;
-      if (url) {
-        setThumbnailUrl(url);
+      const value = res.objectKey || res.url || res.previewUrl;
+      const preview = getBrowserImageUrl(res);
+      if (value) {
+        setThumbnailUrl(value);
+        setThumbnailPreviewUrl(preview);
         toast.success('Tải lên ảnh thu nhỏ (Thumbnail) chuẩn 16:9 thành công');
       } else {
         toast.error('Không nhận được URL ảnh từ máy chủ');
@@ -129,9 +171,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
       newErrors.title = 'Tiêu đề tập phim không được để trống.';
     }
     const dur = Number(duration);
-    if (isNaN(dur) || dur <= 0) {
-      newErrors.duration = 'Thời lượng tập phim phải lớn hơn 0 phút.';
-    }
+    if (isNaN(dur) || dur < 0) newErrors.duration = 'Thời lượng không hợp lệ.';
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -144,7 +184,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
       episodeNumber: num,
       title: title.trim(),
       description: description.trim() || undefined,
-      duration: dur,
+      duration: dur > 0 ? dur : undefined,
       airDate: airDate || undefined,
       thumbnailUrl: thumbnailUrl.trim() || undefined,
     };
@@ -185,16 +225,20 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             required
           />
 
-          <Input
-            label="Thời lượng (Phút) *"
-            type="number"
-            min={1}
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            error={errors.duration}
-            disabled={isLoading || isUploadBusy}
-            required
-          />
+          <div className="space-y-1">
+            <Input
+              label="Thời lượng (Phút)"
+              type="number"
+              min={0}
+              value={duration}
+              readOnly
+              disabled={isLoading || isUploadBusy}
+            />
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isReadingDuration ? 'Đang đọc thời lượng video...' : 'Tự lấy từ video đã chọn.'}
+            </p>
+            {durationReadError && <p role="status" className="text-[11px] text-amber-600 dark:text-amber-400">{durationReadError}</p>}
+          </div>
         </div>
 
         {/* Tiêu đề tập & Ngày chiếu */}
@@ -241,31 +285,27 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
 
           <div className="flex items-center gap-4">
             <div className="w-36 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center">
-              {thumbnailUrl ? (
-                <img src={thumbnailUrl} alt="Thumbnail" className="w-full h-full object-cover" />
+              {thumbnailPreviewUrl ? (
+                <img src={thumbnailPreviewUrl} alt="Thumbnail" className="w-full h-full object-cover" />
               ) : (
                 <Video size={24} className="text-slate-400" />
               )}
             </div>
 
-            <label className="flex-1 flex flex-col items-center justify-center p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl hover:border-cyan-500/60 cursor-pointer bg-slate-50/50 dark:bg-slate-900/30 text-center transition-all">
-              {isUploadingThumb ? (
-                <Loader2 size={18} className="animate-spin text-cyan-500" />
-              ) : (
-                <ImageIcon size={18} className="text-slate-400" />
-              )}
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-1">
-                {isUploadingThumb ? 'Đang tải lên...' : 'Chọn file ảnh Thumbnail'}
-              </span>
-              <span className="text-[10px] text-slate-400 mt-0.5">Tỷ lệ 16:9 (JPG, PNG, WebP)</span>
-              <input
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-200">
+                {isUploadingThumb ? <Loader2 size={15} className="animate-spin text-cyan-500" /> : <ImageIcon size={15} className="text-cyan-500" />}
+                {isUploadingThumb ? 'Đang tải ảnh...' : thumbnailPreviewUrl ? 'Đổi / cắt ảnh' : 'Chọn / cắt ảnh'}
+                <input
                 type="file"
                 accept="image/*"
                 onChange={handleThumbnailSelect}
                 disabled={isUploadingThumb || isLoading || isUploadBusy}
                 className="hidden"
               />
-            </label>
+              </label>
+              {thumbnailUrl && <button type="button" onClick={() => { setThumbnailUrl(''); setThumbnailPreviewUrl(null); }} disabled={isLoading || isUploadingThumb} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"><X size={14} /> Xóa ảnh</button>}
+            </div>
           </div>
         </div>
 
@@ -276,49 +316,46 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
               <UploadCloud size={15} className="text-cyan-500" />
               <span>Tệp Video Tập Phim (Tải lên MinIO S3)</span>
             </label>
-            {selectedVideoFile && !isUploadBusy && (
-              <button
-                type="button"
-                onClick={() => setSelectedVideoFile(null)}
-                className="text-[11px] text-rose-500 hover:underline flex items-center gap-1"
-              >
-                <X size={12} /> Bỏ chọn
-              </button>
-            )}
           </div>
 
           {selectedVideoFile ? (
-            <div className="flex items-center justify-between p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs">
-              <div className="flex items-center gap-2 truncate pr-2">
-                <Film size={16} className="text-cyan-500 shrink-0" />
-                <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                  {selectedVideoFile.name}
-                </span>
-                <span className="text-slate-400 font-mono text-[11px] shrink-0">
-                  ({(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB)
-                </span>
+            <div className="grid gap-3 rounded-lg border border-cyan-500/30 bg-cyan-500/5 p-2.5 sm:grid-cols-[88px_minmax(0,1fr)] sm:items-center">
+              <button type="button" onClick={() => setLocalPreviewUrl(URL.createObjectURL(selectedVideoFile))} className="relative aspect-video overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800" aria-label="Xem trước video tập đã chọn">
+                {thumbnailPreviewUrl && <img src={thumbnailPreviewUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                <span className="absolute inset-0 grid place-items-center bg-slate-950/25 text-white"><Film size={18} /></span>
+              </button>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Film size={16} className="shrink-0 text-cyan-500" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">{selectedVideoFile.name}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · {isReadingDuration ? 'Đang đọc thời lượng' : `${duration} phút`}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <label className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-500/10 dark:text-slate-300">Đổi tệp<input type="file" accept="video/mp4,video/mkv,video/webm,video/quicktime,.mkv" disabled={isLoading || isUploadBusy} onChange={(event) => { selectVideoFile(event.target.files?.[0] || null); event.target.value = ''; }} className="hidden" /></label>
+                  <button type="button" onClick={() => selectVideoFile(null)} className="rounded-md px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400">Bỏ chọn</button>
+                </div>
               </div>
-              <span className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 shrink-0">
-                {isUploadBusy ? 'Đang tải lên...' : 'Sẵn sàng tải lên'}
-              </span>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:border-cyan-500/60 cursor-pointer bg-white/50 dark:bg-slate-900/20 transition-all text-center">
+            <label className="flex min-h-20 flex-col items-center justify-center p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:border-cyan-500/60 cursor-pointer bg-white/50 dark:bg-slate-900/20 transition-all text-center">
               <UploadCloud size={22} className="text-slate-400 mb-1" />
               <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 {isEdit && initialData?.status === 'READY'
                   ? 'Bấm vào đây nếu muốn tải tệp video mới để thay thế'
-                  : 'Bấm để chọn tệp Video (.mp4, .mkv, .webm)'}
+                  : 'Chọn tệp video tập'}
               </span>
               <span className="text-[10px] text-slate-400 mt-0.5">
-                Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu tập phim.
+                MP4, MKV, WebM · Có thể chọn sau
               </span>
               <input
                 type="file"
                 accept="video/mp4,video/mkv,video/webm,video/quicktime"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) setSelectedVideoFile(file);
+                  if (file) selectVideoFile(file);
+                  e.target.value = '';
                 }}
                 disabled={isLoading || isUploadBusy}
                 className="hidden"
@@ -342,7 +379,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             type="button"
             variant="ghost"
             onClick={onClose}
-            disabled={isLoading || isUploadingThumb || isUploadBusy}
+            disabled={isLoading || isUploadingThumb || isUploadBusy || isReadingDuration}
           >
             Hủy bỏ
           </Button>
@@ -350,7 +387,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             type="submit"
             variant="primary"
             isLoading={isLoading || isUploadBusy}
-            disabled={isLoading || isUploadingThumb || isUploadBusy}
+            disabled={isLoading || isUploadingThumb || isUploadBusy || isReadingDuration}
           >
             {isEdit ? 'Lưu thay đổi' : 'Thêm tập phim'}
           </Button>
@@ -373,6 +410,12 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
         outputHeight={720}
         onCropComplete={handleCropComplete}
         isSubmitting={isUploadingThumb}
+      />
+      <LocalVideoPreviewModal
+        src={localPreviewUrl}
+        isOpen={Boolean(localPreviewUrl)}
+        onClose={() => setLocalPreviewUrl(null)}
+        title={title || 'Xem trước video tập'}
       />
     </Drawer>
   );

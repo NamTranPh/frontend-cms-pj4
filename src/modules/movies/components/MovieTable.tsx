@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   Eye,
   Star,
@@ -14,14 +14,14 @@ import {
   Tv,
   Clock,
   Loader2,
-} from 'lucide-react';
-import { Table } from '../../../components/ui/Table';
-import { Button } from '../../../components/ui/Button';
-import { Badge } from '../../../components/ui/Badge';
-import { Skeleton } from '../../../components/ui/Skeleton';
-import { Tooltip } from '../../../components/ui/Tooltip';
-import type { MovieItem } from '../types/movie.types';
-import { movieRating } from '../utils/movieRating';
+} from "lucide-react";
+import { Table } from "../../../components/ui/Table";
+import { Button } from "../../../components/ui/Button";
+import { Badge } from "../../../components/ui/Badge";
+import { Skeleton } from "../../../components/ui/Skeleton";
+import { Tooltip } from "../../../components/ui/Tooltip";
+import type { MovieItem } from "../types/movie.types";
+import { movieRating } from "../utils/movieRating";
 
 const formatCount = (num: number): string => {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -56,31 +56,60 @@ export const MovieTable: React.FC<MovieTableProps> = ({
   onUploadVideo,
   onOpenComments,
 }) => {
+  
   if (isLoading) {
     return (
       <Table>
         <thead>
           <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase w-16">Poster</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Thông tin phim</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Thể loại</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Định dạng</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Trạng thái</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase text-right">Thao tác</th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase w-16">
+              Poster
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
+              Thông tin chung
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
+              Thể loại
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
+              Loại phim
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
+              Trạng thái
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
+              Đối tượng
+            </th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase text-right">
+              Thao tác
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
           {Array.from({ length: 5 }).map((_, i) => (
             <tr key={i} className="animate-pulse">
-              <td className="py-3 px-4"><Skeleton className="w-12 h-16 rounded-lg" /></td>
+              <td className="py-3 px-4">
+                <Skeleton className="w-12 h-16 rounded-lg" />
+              </td>
               <td className="py-3 px-4 space-y-2">
                 <Skeleton className="w-48 h-4" />
                 <Skeleton className="w-32 h-3" />
               </td>
-              <td className="py-3 px-4"><Skeleton className="w-24 h-5 rounded-full" /></td>
-              <td className="py-3 px-4"><Skeleton className="w-20 h-5 rounded-full" /></td>
-              <td className="py-3 px-4"><Skeleton className="w-20 h-5 rounded-full" /></td>
-              <td className="py-3 px-4 text-right"><Skeleton className="w-28 h-8 ml-auto rounded-lg" /></td>
+              <td className="py-3 px-4">
+                <Skeleton className="w-24 h-5 rounded-full" />
+              </td>
+              <td className="py-3 px-4">
+                <Skeleton className="w-20 h-5 rounded-full" />
+              </td>
+              <td className="py-3 px-4">
+                <Skeleton className="w-20 h-5 rounded-full" />
+              </td>
+              <td className="py-3 px-4">
+                <Skeleton className="w-24 h-5 rounded-full" />
+              </td>
+              <td className="py-3 px-4 text-right">
+                <Skeleton className="w-28 h-8 ml-auto rounded-lg" />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -93,14 +122,18 @@ export const MovieTable: React.FC<MovieTableProps> = ({
       <Table>
         <tbody>
           <tr>
-            <td colSpan={6} className="py-14 text-center text-slate-400">
+            <td colSpan={7} className="py-14 text-center text-slate-400">
               <div className="flex flex-col items-center justify-center gap-2">
-                <Film size={38} className="text-slate-300 dark:text-slate-600" />
+                <Film
+                  size={38}
+                  className="text-slate-300 dark:text-slate-600"
+                />
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Không tìm thấy phim nào phù hợp
                 </p>
                 <p className="text-xs text-slate-500">
-                  Hãy thử thay đổi từ khóa tìm kiếm hoặc bấm nút "Thêm phim mới".
+                  Hãy thử thay đổi từ khóa tìm kiếm hoặc bấm nút "Thêm phim
+                  mới".
                 </p>
               </div>
             </td>
@@ -119,43 +152,63 @@ export const MovieTable: React.FC<MovieTableProps> = ({
           <th className="py-3.5 px-4 min-w-[150px]">Thể loại</th>
           <th className="py-3.5 px-4 min-w-[120px]">Định dạng</th>
           <th className="py-3.5 px-4 w-32">Trạng thái</th>
+          <th className="py-3.5 px-4 min-w-[130px]">Đối tượng</th>
           <th className="py-3.5 px-4 w-44 text-right">Thao tác</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
         {movies.map((movie, index) => {
-          const isSeries = movie.movieType === 'SERIES';
+          const isSeries = movie.movieType === "SERIES";
           const isDeleted = Boolean(movie.deletedAt);
 
           // Trạng thái hiển thị badge
           const statusBadge = (() => {
             switch (movie.status) {
-              case 'READY':
+              case "READY":
                 return (
                   <Badge variant="success" dot size="sm">
                     Sẵn sàng
                   </Badge>
                 );
-              case 'PROCESSING':
+              case "PROCESSING":
                 return (
-                  <Badge variant="warning" size="sm" className="flex items-center gap-1">
-                    <Loader2 size={11} className="animate-spin text-amber-500" />
+                  <Badge
+                    variant="warning"
+                    size="sm"
+                    className="flex items-center gap-1"
+                  >
+                    <Loader2
+                      size={11}
+                      className="animate-spin text-amber-500"
+                    />
                     Đang xử lý
                   </Badge>
                 );
-              case 'FAILED':
+              case "FAILED":
                 return (
                   <Badge variant="danger" dot size="sm">
                     Lỗi transcode
                   </Badge>
                 );
-              case 'PUBLISHED':
-                return <Badge variant="success" dot size="sm">Đã xuất bản</Badge>;
-              case 'REJECTED':
-                return <Badge variant="danger" dot size="sm">Bị từ chối</Badge>;
-              case 'BANNED':
-                return <Badge variant="danger" dot size="sm">Bị cấm</Badge>;
-              case 'DRAFT':
+              case "PUBLISHED":
+                return (
+                  <Badge variant="success" dot size="sm">
+                    Đã xuất bản
+                  </Badge>
+                );
+              case "REJECTED":
+                return (
+                  <Badge variant="danger" dot size="sm">
+                    Bị từ chối
+                  </Badge>
+                );
+              case "BANNED":
+                return (
+                  <Badge variant="danger" dot size="sm">
+                    Bị cấm
+                  </Badge>
+                );
+              case "DRAFT":
               default:
                 return (
                   <Badge variant="default" dot size="sm">
@@ -170,7 +223,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
               key={movie.id}
               style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
               className={`cms-data-enter hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
-                isDeleted ? 'opacity-60 bg-rose-50/20 dark:bg-rose-950/10' : ''
+                isDeleted ? "opacity-60 bg-rose-50/20 dark:bg-rose-950/10" : ""
               }`}
             >
               {/* Poster 2:3 */}
@@ -227,14 +280,27 @@ export const MovieTable: React.FC<MovieTableProps> = ({
 
                   {/* Chỉ số Tương tác: Lượt xem, Đánh giá, Bình luận */}
                   <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                    <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300" title="Lượt xem">
+                    <span
+                      className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300"
+                      title="Lượt xem"
+                    >
                       <Eye size={12} className="text-cyan-500" />
                       {formatCount(movie.viewCount || 0)}
                     </span>
-                    <span className="flex items-center gap-1 font-semibold text-amber-500" title="Điểm đánh giá">
-                      <Star size={12} className="fill-amber-500 text-amber-500" />
+                    <span
+                      className="flex items-center gap-1 font-semibold text-amber-500"
+                      title="Điểm đánh giá"
+                    >
+                      <Star
+                        size={12}
+                        className="fill-amber-500 text-amber-500"
+                      />
                       {movieRating(movie).score}
-                      {movieRating(movie).count && <span className="text-[10px] text-slate-400 font-normal">({movieRating(movie).count})</span>}
+                      {movieRating(movie).count && (
+                        <span className="text-[10px] text-slate-400 font-normal">
+                          ({movieRating(movie).count})
+                        </span>
+                      )}
                     </span>
                     <button
                       type="button"
@@ -242,8 +308,13 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                       className="flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-purple-500 dark:hover:text-purple-400 font-medium transition-colors cursor-pointer group"
                       title="Quản lý bình luận của phim"
                     >
-                      <MessageSquare size={12} className="text-purple-400 group-hover:scale-110 transition-transform" />
-                      <span className="group-hover:underline underline-offset-2">{movie.commentCount || 0}</span>
+                      <MessageSquare
+                        size={12}
+                        className="text-purple-400 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="group-hover:underline underline-offset-2">
+                        {movie.commentCount || 0}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -259,7 +330,9 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-400 italic">Chưa gán</span>
+                    <span className="text-xs text-slate-400 italic">
+                      Chưa gán
+                    </span>
                   )}
                   {movie.genres && movie.genres.length > 3 && (
                     <span className="text-[10px] text-slate-400 font-medium">
@@ -273,11 +346,19 @@ export const MovieTable: React.FC<MovieTableProps> = ({
               <td className="py-3 px-4">
                 <div className="flex items-center gap-1.5">
                   {isSeries ? (
-                    <Badge variant="purple" size="sm" className="flex items-center gap-1 font-semibold">
+                    <Badge
+                      variant="purple"
+                      size="sm"
+                      className="flex items-center gap-1 font-semibold"
+                    >
                       <Tv size={11} /> Phim Bộ
                     </Badge>
                   ) : (
-                    <Badge variant="info" size="sm" className="flex items-center gap-1 font-semibold">
+                    <Badge
+                      variant="info"
+                      size="sm"
+                      className="flex items-center gap-1 font-semibold"
+                    >
                       <Film size={11} /> Phim Lẻ
                     </Badge>
                   )}
@@ -293,57 +374,83 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                 ) : (
                   statusBadge
                 )}
-                <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{movie.visibility === 'PUBLIC' ? 'Công khai' : movie.visibility === 'MEMBERS_ONLY' ? 'Chỉ hội viên' : 'Riêng tư'}</div>
+              </td>
+
+              {/* Đối tượng được xem */}
+              <td className="py-3 px-4">
+                <Badge
+                  variant={
+                    movie.visibility === "PUBLIC"
+                      ? "success"
+                      : movie.visibility === "MEMBERS_ONLY"
+                        ? "purple"
+                        : "default"
+                  }
+                  size="sm"
+                >
+                  {movie.visibility === "PUBLIC"
+                    ? "Công khai"
+                    : movie.visibility === "MEMBERS_ONLY"
+                      ? "Chỉ hội viên"
+                      : "Riêng tư"}
+                </Badge>
               </td>
 
               {/* Cụm Thao tác */}
               <td className="py-3 px-4 text-right">
                 <div className="flex items-center justify-end gap-1">
                   {/* Nút Retry Publish khi bị FAILED hoặc Xuất bản khi DRAFT */}
-                  {!isDeleted && (movie.status === 'FAILED' || movie.status === 'DRAFT') && (
-                    <Tooltip
-                      content={
-                        movie.status === 'FAILED'
-                          ? 'Xử lý lại video (Retry Transcode)'
-                          : 'Xuất bản phim công khai'
-                      }
-                    >
-                      <Button
-                        type="button"
-                        variant={movie.status === 'FAILED' ? 'danger' : 'ghost'}
-                        size="icon-sm"
-                        onClick={() => onPublish(movie)}
-                        title={movie.status === 'FAILED' ? 'Thử lại' : 'Xuất bản'}
-                        className={
-                          movie.status === 'FAILED'
-                            ? ''
-                            : 'text-cyan-600 dark:text-cyan-400 hover:text-cyan-700'
+                  {!isDeleted &&
+                    (movie.status === "FAILED" || movie.status === "DRAFT") && (
+                      <Tooltip
+                        content={
+                          movie.status === "FAILED"
+                            ? "Xử lý lại video (Retry Transcode)"
+                            : "Xuất bản phim công khai"
                         }
                       >
-                        {movie.status === 'FAILED' ? (
-                          <RotateCcw size={15} />
-                        ) : (
-                          <UploadCloud size={15} />
-                        )}
-                      </Button>
-                    </Tooltip>
-                  )}
+                        <Button
+                          type="button"
+                          variant={
+                            movie.status === "FAILED" ? "danger" : "ghost"
+                          }
+                          size="icon-sm"
+                          onClick={() => onPublish(movie)}
+                          title={
+                            movie.status === "FAILED" ? "Thử lại" : "Xuất bản"
+                          }
+                          className={
+                            movie.status === "FAILED"
+                              ? ""
+                              : "text-cyan-600 dark:text-cyan-400 hover:text-cyan-700"
+                          }
+                        >
+                          {movie.status === "FAILED" ? (
+                            <RotateCcw size={15} />
+                          ) : (
+                            <UploadCloud size={15} />
+                          )}
+                        </Button>
+                      </Tooltip>
+                    )}
 
                   {/* Nút Xem trước Video khi đã READY */}
-                  {!isDeleted && movie.movieType === 'SINGLE' && onPreviewVideo && (
-                    <Tooltip content="Xem trước Video (HLS Player)">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => onPreviewVideo(movie)}
-                        title="Xem trước video"
-                        className="text-cyan-500 hover:text-cyan-600"
-                      >
-                        <Play size={15} />
-                      </Button>
-                    </Tooltip>
-                  )}
+                  {!isDeleted &&
+                    movie.movieType === "SINGLE" &&
+                    onPreviewVideo && (
+                      <Tooltip content="Xem trước Video (HLS Player)">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => onPreviewVideo(movie)}
+                          title="Xem trước video"
+                          className="text-cyan-500 hover:text-cyan-600"
+                        >
+                          <Play size={15} />
+                        </Button>
+                      </Tooltip>
+                    )}
 
                   {/* Nút Tải lên Video cho Phim lẻ (SINGLE) */}
                   {!isDeleted && !isSeries && onUploadVideo && (

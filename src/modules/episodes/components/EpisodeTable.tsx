@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Loader2,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import { Table } from '../../../components/ui/Table';
 import { Button } from '../../../components/ui/Button';
@@ -17,6 +18,18 @@ import { Badge } from '../../../components/ui/Badge';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tooltip } from '../../../components/ui/Tooltip';
 import type { Episode } from '../types/episode.types';
+import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
+import { getBrowserImageUrl } from '../../media/videoMetadata';
+
+export interface EpisodeInlineUpload {
+  episodeId: string;
+  fileName: string;
+  state: ChunkedUploadProgress;
+  onCancel: () => void;
+  onRetry: () => void;
+  onDismiss: () => void;
+  canRetry: boolean;
+}
 
 export interface EpisodeTableProps {
   episodes: Episode[];
@@ -26,6 +39,7 @@ export interface EpisodeTableProps {
   onEdit: (episode: Episode) => void;
   onDelete: (episode: Episode) => void;
   onPublish: (episode: Episode) => void;
+  inlineUpload?: EpisodeInlineUpload | null;
 }
 
 export const EpisodeTable: React.FC<EpisodeTableProps> = ({
@@ -36,6 +50,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
   onEdit,
   onDelete,
   onPublish,
+  inlineUpload,
 }) => {
   if (isLoading) {
     return (
@@ -46,7 +61,8 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase w-16">Tập</th>
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Thông tin tập</th>
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Thời lượng</th>
-            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Trạng thái Video</th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Trạng thái video</th>
+            <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Tiến độ</th>
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase text-right">Thao tác</th>
           </tr>
         </thead>
@@ -58,6 +74,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
               <td className="py-3 px-4 space-y-1.5"><Skeleton className="w-40 h-4" /><Skeleton className="w-28 h-3" /></td>
               <td className="py-3 px-4"><Skeleton className="w-16 h-4" /></td>
               <td className="py-3 px-4"><Skeleton className="w-20 h-5 rounded-full" /></td>
+              <td className="py-3 px-4"><Skeleton className="w-40 h-10 rounded-full" /></td>
               <td className="py-3 px-4 text-right"><Skeleton className="w-24 h-8 ml-auto rounded-lg" /></td>
             </tr>
           ))}
@@ -86,7 +103,8 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
           <th className="py-3 px-4 text-center w-16">Tập</th>
           <th className="py-3 px-4 text-left">Thông tin tập</th>
           <th className="py-3 px-4 text-left">Thời lượng</th>
-          <th className="py-3 px-4 text-left">Trạng thái Video</th>
+          <th className="py-3 px-4 text-left">Trạng thái video</th>
+          <th className="py-3 px-4 text-left min-w-52">Tiến độ</th>
           <th className="py-3 px-4 text-right">Thao tác</th>
         </tr>
       </thead>
@@ -95,17 +113,21 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
           const isReady = ep.status === 'READY';
           const isProcessing = ep.status === 'PROCESSING';
           const isFailed = ep.status === 'FAILED';
+          const thumbnailUrl = ep.thumbnailUrl
+            ? getBrowserImageUrl({ url: ep.thumbnailUrl })
+            : null;
+          const rowUploadBusy = inlineUpload?.episodeId === ep.id && (inlineUpload.state.isUploading || inlineUpload.state.isTranscoding);
 
           return (
+            <React.Fragment key={ep.id}>
             <tr
-              key={ep.id}
               className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
             >
               {/* Thumbnail 16:9 */}
               <td className="py-3 px-4">
                 <div className="w-24 h-14 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center">
-                  {ep.thumbnailUrl ? (
-                    <img src={ep.thumbnailUrl} alt={ep.title} className="w-full h-full object-cover" />
+                  {thumbnailUrl ? (
+                    <img src={thumbnailUrl} alt={ep.title} className="w-full h-full object-cover" />
                   ) : (
                     <Video size={18} className="text-slate-400" />
                   )}
@@ -170,6 +192,40 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                 )}
               </td>
 
+              <td className="py-3 px-4">
+                {inlineUpload?.episodeId === ep.id ? (
+                  <div className="flex min-w-48 items-center gap-2.5" aria-live="polite">
+                    <div
+                      className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full ${inlineUpload.state.error ? "text-rose-500" : "text-cyan-500"}`}
+                      role="img"
+                      aria-label={inlineUpload.state.isTranscoding ? "Đang xử lý video" : inlineUpload.state.error ? "Tải video thất bại" : `Đã tải ${inlineUpload.state.progress}%`}
+                    >
+                      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+                        <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.16" strokeWidth="3" />
+                        {!inlineUpload.state.isTranscoding && !inlineUpload.state.error && (
+                          <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${Math.max(0, Math.min(100, inlineUpload.state.progress))} 100`} pathLength="100" />
+                        )}
+                        {inlineUpload.state.isTranscoding && <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="24 76" className="origin-center animate-spin motion-reduce:animate-none" />}
+                      </svg>
+                      <span className="relative text-[10px] font-bold">
+                        {inlineUpload.state.isTranscoding ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : inlineUpload.state.error ? <AlertCircle size={14} /> : `${inlineUpload.state.progress}%`}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="max-w-40 truncate text-[11px] font-medium text-slate-700 dark:text-slate-200" title={inlineUpload.fileName}>{inlineUpload.fileName}</p>
+                      <p className={`text-[10px] ${inlineUpload.state.error ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"}`}>
+                        {inlineUpload.state.error ? "Tải lên thất bại" : inlineUpload.state.isTranscoding ? "Đang xử lý video" : inlineUpload.state.isUploading ? "Đang tải video" : "Đã tải lên"}
+                      </p>
+                      <div className="mt-0.5 flex gap-2 text-[10px] font-semibold">
+                        {inlineUpload.canRetry && <button type="button" onClick={inlineUpload.onRetry} className="text-cyan-700 hover:underline dark:text-cyan-300">Thử lại</button>}
+                        {inlineUpload.state.isUploading && <button type="button" onClick={inlineUpload.onCancel} className="text-rose-600 hover:underline dark:text-rose-400">Hủy tải</button>}
+                        {!inlineUpload.state.isUploading && !inlineUpload.state.isTranscoding && <button type="button" onClick={inlineUpload.onDismiss} aria-label="Đóng tiến trình tải" className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"><X size={12} /></button>}
+                      </div>
+                    </div>
+                  </div>
+                ) : <span className="text-[11px] text-slate-400">—</span>}
+              </td>
+
               {/* Cụm Thao tác */}
               <td className="py-3 px-4 text-right">
                 <div className="flex items-center justify-end gap-1">
@@ -195,6 +251,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onUploadVideo(ep)}
+                      disabled={Boolean(inlineUpload?.state.isUploading || inlineUpload?.state.isTranscoding)}
                       className="text-purple-500 hover:text-purple-600"
                     >
                       <UploadCloud size={15} />
@@ -209,6 +266,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onPublish(ep)}
+                        disabled={rowUploadBusy}
                         className="text-emerald-500 hover:text-emerald-600"
                       >
                         <CheckCircle2 size={15} />
@@ -223,6 +281,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onEdit(ep)}
+                      disabled={rowUploadBusy}
                     >
                       <Pencil size={15} />
                     </Button>
@@ -235,6 +294,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                       variant="danger"
                       size="icon-sm"
                       onClick={() => onDelete(ep)}
+                      disabled={rowUploadBusy}
                     >
                       <Trash2 size={15} />
                     </Button>
@@ -242,6 +302,7 @@ export const EpisodeTable: React.FC<EpisodeTableProps> = ({
                 </div>
               </td>
             </tr>
+            </React.Fragment>
           );
         })}
       </tbody>

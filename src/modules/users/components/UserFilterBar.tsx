@@ -7,8 +7,6 @@ import { CreatedAtSort, type CreatedAtSortValue } from "../../../components/ui/S
 export interface UserFilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
-  roleFilter: string;
-  onRoleFilterChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
   onReset: () => void;
@@ -16,12 +14,6 @@ export interface UserFilterBarProps {
   sort: CreatedAtSortValue;
   onSortChange: (value: CreatedAtSortValue) => void;
 }
-
-const roleOptions = [
-  { value: "ALL", label: "Tất cả vai trò" },
-  { value: "ADMIN", label: "Quản trị viên" },
-  { value: "USER", label: "Người dùng" },
-];
 
 const statusOptions = [
   { value: "ALL", label: "Tất cả trạng thái" },
@@ -32,8 +24,6 @@ const statusOptions = [
 export const UserFilterBar: React.FC<UserFilterBarProps> = ({
   search,
   onSearchChange,
-  roleFilter,
-  onRoleFilterChange,
   statusFilter,
   onStatusFilterChange,
   onReset,
@@ -54,7 +44,6 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
 
       <div className="flex flex-wrap items-center gap-2.5">
         <CreatedAtSort value={sort} onChange={onSortChange} />
-        <div className="min-w-36 flex-1 sm:w-44 sm:flex-none"><Select options={roleOptions} value={roleFilter} onChange={(event) => onRoleFilterChange(event.target.value)} /></div>
         <div className="min-w-36 flex-1 sm:w-40 sm:flex-none"><Select options={statusOptions} value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)} /></div>
 
           {hasActiveFilters && <button

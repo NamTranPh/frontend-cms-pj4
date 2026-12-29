@@ -48,7 +48,7 @@ export const AdminMoviePage: React.FC = () => {
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
   const typeFilter = (getParam("type") as MovieType | "ALL") || "ALL";
-  const sort = (getParam('sortDir') || '') as CreatedAtSortValue;
+  const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
   const statusFilter = (getParam("status") as VideoStatus | "ALL") || "ALL";
   const genreFilter = getParam("genreId") || "ALL";
   const ageRatingFilter = (getParam("ageRating") as AgeRating | "ALL") || "ALL";
@@ -126,7 +126,7 @@ export const AdminMoviePage: React.FC = () => {
         page,
         limit,
         search: debouncedSearch || undefined,
-        sortBy: sort ? 'createdAt' : undefined,
+        sortBy: sort ? "createdAt" : undefined,
         sortDir: sort || undefined,
         type: typeFilter,
         status: statusFilter,
@@ -168,8 +168,49 @@ export const AdminMoviePage: React.FC = () => {
 
   useEffect(() => {
     void fetchMovies();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchMovies]);
+
+  // Theo dõi các video đang được backend xử lý mà không tải lại cả bảng.
+  const processingIds = movies
+    .filter((movie) => movie.status === "PROCESSING")
+    .map((movie) => movie.id)
+    .join(",");
+  useEffect(() => {
+    if (!processingIds) return;
+    let active = true;
+    const ids = processingIds.split(",");
+    const timer = window.setInterval(async () => {
+      const results = await Promise.allSettled(
+        ids.map((movieId) => adminMovieService.getMovieBySlug(movieId)),
+      );
+      if (!active) return;
+      const updates = new Map(
+        results.flatMap((result) =>
+          result.status === "fulfilled"
+            ? [[result.value.id, result.value] as const]
+            : [],
+        ),
+      );
+      setMovies((current) => {
+        if (
+          !current.some(
+            (movie) =>
+              updates.has(movie.id) &&
+              updates.get(movie.id)?.status !== movie.status,
+          )
+        )
+          return current;
+        return current.map((movie) => updates.get(movie.id) ?? movie);
+      });
+    }, 7000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [processingIds]);
 
   // Xem trước video HLS
   const handlePreviewVideo = (movie: MovieItem) => {
@@ -225,11 +266,11 @@ export const AdminMoviePage: React.FC = () => {
     if (!movieToPublish) return;
     setIsActionLoading(true);
     try {
-      await adminMovieService.publishMovie(movieToPublish.id);
+      const published = await adminMovieService.publishMovie(movieToPublish.id);
       toast.success(
-        movieToPublish.status === "FAILED"
-          ? `Đã kích hoạt xử lý lại video cho phim "${movieToPublish.title}".`
-          : `Đã nhận yêu cầu xuất bản phim "${movieToPublish.title}".`,
+        published.status === "READY"
+          ? `Phim "${movieToPublish.title}" đã sẵn sàng phát.`
+          : `Đã gửi video phim "${movieToPublish.title}" xử lý.`,
       );
       setMovieToPublish(null);
       fetchMovies();
@@ -281,7 +322,7 @@ export const AdminMoviePage: React.FC = () => {
         search={search}
         onSearchChange={setSearch}
         sort={sort}
-        onSortChange={(value) => setParam('sortDir', value)}
+        onSortChange={(value) => setParam("sortDir", value)}
         typeFilter={typeFilter}
         onTypeFilterChange={(val) => setParam("type", val)}
         statusFilter={statusFilter}
@@ -327,7 +368,9 @@ export const AdminMoviePage: React.FC = () => {
         </div>
       )}
       <div aria-busy={isLoading} className="relative">
-        {isLoading && movies.length > 0 && <DataUpdatingStatus label="Đang cập nhật phim" />}
+        {isLoading && movies.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật phim" />
+        )}
         <MovieTable
           movies={movies}
           isLoading={isLoading && movies.length === 0}

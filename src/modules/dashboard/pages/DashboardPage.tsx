@@ -80,12 +80,13 @@ export const DashboardPage = () => {
     setUsersLoading(true);
     setUsersError("");
     try {
-      const result = await adminUserService.getUsers({ page: 1, limit: 20 });
-      setUsers(
-        [...(result.items || [])]
-          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-          .slice(0, 30),
-      );
+      const result = await adminUserService.getUsers({
+        page: 1,
+        limit: 30,
+        sortBy: "createdAt",
+        sortDir: "desc",
+      });
+      setUsers(result.items || []);
     } catch (error) {
       setUsersError(
         error instanceof Error
