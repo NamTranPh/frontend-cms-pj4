@@ -1,3 +1,4 @@
+// Quản lý diễn viên
 import {
   Clapperboard,
   Edit3,
@@ -5,14 +6,21 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
+  Loader2,
   User,
   Users,
   X,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Avatar } from "../../../components/ui/Avatar";
+import { CountryCombobox } from "../../../components/ui/CountryCombobox";
+import { DatePicker } from "../../../components/ui/DatePicker";
+import { ImageCropModal } from "../../../components/ui/ImageCropModal";
+import { useToast } from "../../../components/feedback";
+import { getErrorPresentation } from "../../../api/errorMessages";
 import { adminActorService } from "../../actors/services/adminActorService";
 import type { ActorItem } from "../../actors/types/actor.types";
 import type { MovieActorAssignment } from "../types/movie.types";
@@ -26,9 +34,12 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
   value,
   onChange,
 }) => {
+  const toast = useToast();
+  const quickAvatarInputRef = useRef<HTMLInputElement>(null);
   const [isManagerModalOpen, setIsManagerModalOpen] = useState(false);
 
   const [actorsList, setActorsList] = useState<ActorItem[]>([]);
+  const [createdActors, setCreatedActors] = useState<ActorItem[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoadingActors, setIsLoadingActors] = useState(false);
 
@@ -43,7 +54,35 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
   const [newActorName, setNewActorName] = useState("");
   const [newActorOriginalName, setNewActorOriginalName] = useState("");
   const [newActorNationality, setNewActorNationality] = useState("Việt Nam");
+  const [newActorBirthDate, setNewActorBirthDate] = useState("");
+  const [newActorBio, setNewActorBio] = useState("");
+  const [newActorAvatarUrl, setNewActorAvatarUrl] = useState("");
+  const [newActorCharacterName, setNewActorCharacterName] = useState("");
+  const [quickActorErrors, setQuickActorErrors] = useState<
+    Record<string, string>
+  >({});
+  const [isUploadingQuickAvatar, setIsUploadingQuickAvatar] = useState(false);
+  const [quickAvatarCropFile, setQuickAvatarCropFile] = useState<File | null>(
+    null,
+  );
+  const [isQuickAvatarCropOpen, setIsQuickAvatarCropOpen] = useState(false);
   const [isSubmittingQuickActor, setIsSubmittingQuickActor] = useState(false);
+
+  const handleCancelQuickActor = () => {
+    if (isSubmittingQuickActor || isUploadingQuickAvatar) return;
+    setIsQuickAddOpen(false);
+    setNewActorName("");
+    setNewActorOriginalName("");
+    setNewActorNationality("Việt Nam");
+    setNewActorBirthDate("");
+    setNewActorBio("");
+    setNewActorAvatarUrl("");
+    setNewActorCharacterName("");
+    setQuickActorErrors({});
+    setQuickAvatarCropFile(null);
+    setIsQuickAvatarCropOpen(false);
+    if (quickAvatarInputRef.current) quickAvatarInputRef.current.value = "";
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -74,8 +113,9 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
   const actorMap = React.useMemo(() => {
     const map = new Map<string, ActorItem>();
     actorsList.forEach((a) => map.set(a.id, a));
+    createdActors.forEach((a) => map.set(a.id, a));
     return map;
-  }, [actorsList]);
+  }, [actorsList, createdActors]);
 
   // Thêm diễn viên vào danh sách phim
   const handleAddActorToMovie = (e?: React.FormEvent) => {
@@ -125,33 +165,83 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
     onChange(updated);
   };
 
+  const handleQuickAvatarSelect = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const image = event.target.files?.[0];
+    event.target.value = "";
+    if (!image) return;
+    if (!image.type.startsWith("image/")) {
+      toast.warning("Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...).");
+      return;
+    }
+    if (image.size > 5 * 1024 * 1024) {
+      toast.warning("Kích thước ảnh tối đa là 5 MB.");
+      return;
+    }
+    setQuickAvatarCropFile(image);
+    setIsQuickAvatarCropOpen(true);
+  };
+
+  const handleQuickAvatarCrop = async (image: File) => {
+    setIsUploadingQuickAvatar(true);
+    try {
+      const uploaded = await adminActorService.uploadAvatar(image);
+      const url = uploaded.previewUrl || uploaded.objectKey;
+      if (!url) throw new Error("Không nhận được URL ảnh từ máy chủ.");
+      setNewActorAvatarUrl(url);
+      toast.success("Đã tải ảnh đại diện diễn viên.");
+    } finally {
+      setIsUploadingQuickAvatar(false);
+    }
+  };
+
   // Thêm nhanh diễn viên mới
   const handleCreateQuickActor = async (e?: React.SyntheticEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
     }
-    if (!newActorName.trim()) return;
+    if (isSubmittingQuickActor || isUploadingQuickAvatar) return;
+    if (!newActorName.trim()) {
+      setQuickActorErrors({ name: "Tên diễn viên không được để trống." });
+      return;
+    }
 
+    setQuickActorErrors({});
     setIsSubmittingQuickActor(true);
     try {
       const created = await adminActorService.createActor({
         name: newActorName.trim(),
         originalName: newActorOriginalName.trim() || undefined,
         nationality: newActorNationality.trim() || undefined,
+        birthDate: newActorBirthDate || undefined,
+        bio: newActorBio.trim() || undefined,
+        avatarUrl: newActorAvatarUrl || undefined,
       });
       setActorsList((prev) => [created, ...prev]);
+      setCreatedActors((prev) => [created, ...prev]);
       const newAssignment: MovieActorAssignment = {
         actorId: created.id,
-        characterName: "",
+        characterName: newActorCharacterName.trim(),
         orderIndex: value.length + 1,
       };
       onChange([...value, newAssignment]);
       setIsQuickAddOpen(false);
       setNewActorName("");
       setNewActorOriginalName("");
-    } catch {
-      // Có lỗi thì giữ form
+      setNewActorNationality("Việt Nam");
+      setNewActorBirthDate("");
+      setNewActorBio("");
+      setNewActorAvatarUrl("");
+      setNewActorCharacterName("");
+      toast.success(`Đã tạo diễn viên "${created.name}" và gắn vào phim.`);
+    } catch (error) {
+      const presentation = getErrorPresentation(error);
+      setQuickActorErrors(presentation.fields);
+      if (Object.keys(presentation.fields).length === 0) {
+        toast.error(presentation.message || "Không thể tạo diễn viên.");
+      }
     } finally {
       setIsSubmittingQuickActor(false);
     }
@@ -165,9 +255,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
 
   return (
     <>
-      {/* ============================================================== */}
-      {/* 1. KHU VỰC TÓM TẮT TRONG FORM CHÍNH (SIÊU GỌN GÀNG, KHÔNG DÀI) */}
-      {/* ============================================================== */}
       <div className="space-y-2 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -189,7 +276,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
           </Button>
         </div>
 
-        {/* Danh sách thẻ Chip/Pill tóm tắt */}
         {value.length === 0 ? (
           <div
             onClick={() => setIsManagerModalOpen(true)}
@@ -243,9 +329,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
         )}
       </div>
 
-      {/* ============================================================== */}
-      {/* 2. MODAL CHUYÊN BIỆT: QUẢN LÝ DÀN DIỄN VIÊN & VAI DIỄN         */}
-      {/* ============================================================== */}
       {isManagerModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
           <div
@@ -254,7 +337,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
           />
 
           <div className="relative z-10 w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-150">
-            {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
@@ -262,11 +344,11 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Quản lý Dàn diễn viên & Vai diễn
+                    Quản lý diễn viên & Vai diễn
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Gán diễn viên, đặt tên nhân vật và thứ tự xuất hiện (
-                    {value.length} diễn viên)
+                    Quản lý diễn viên, vai diễn trong phim ({value.length} diễn
+                    viên)
                   </p>
                 </div>
               </div>
@@ -280,9 +362,7 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
               </button>
             </div>
 
-            {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
-              {/* Box Thêm diễn viên vào phim */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
@@ -298,77 +378,207 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                   </button>
                 </div>
 
-                {/* Subform Tạo nhanh nếu cần */}
                 {isQuickAddOpen && (
-                  <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 space-y-2 animate-in fade-in">
-                    <div className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      Tạo nhanh diễn viên chưa có trong cơ sở dữ liệu:
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <Input
-                        type="text"
-                        placeholder="Tên diễn viên *"
-                        required
-                        value={newActorName}
-                        onChange={(e) => setNewActorName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleCreateQuickActor();
-                          }
-                        }}
-                        className="text-xs h-8.5"
-                      />
-                      <Input
-                        type="text"
-                        placeholder="Tên gốc (nếu có)"
-                        value={newActorOriginalName}
-                        onChange={(e) =>
-                          setNewActorOriginalName(e.target.value)
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleCreateQuickActor();
-                          }
-                        }}
-                        className="text-xs h-8.5"
-                      />
-                      <div className="flex gap-1.5">
-                        <Input
-                          type="text"
-                          placeholder="Quốc tịch"
-                          value={newActorNationality}
-                          onChange={(e) =>
-                            setNewActorNationality(e.target.value)
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleCreateQuickActor();
+                  <div
+                    className="space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 animate-in fade-in"
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        event.target instanceof HTMLInputElement
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        void handleCreateQuickActor();
+                      }
+                    }}
+                  >
+                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      Hồ sơ diễn viên mới
+                    </p>
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900/50">
+                        {newActorAvatarUrl ? (
+                          <Avatar
+                            src={newActorAvatarUrl}
+                            name={newActorName}
+                            size="2xl"
+                            shape="circle"
+                            className="h-full w-full border-none"
+                          />
+                        ) : isUploadingQuickAvatar ? (
+                          <Loader2
+                            size={24}
+                            className="animate-spin text-cyan-500"
+                          />
+                        ) : (
+                          <User size={28} className="text-slate-400" />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-slate-950/75 py-1">
+                          <button
+                            type="button"
+                            aria-label={
+                              newActorAvatarUrl
+                                ? "Đổi ảnh diễn viên"
+                                : "Tải ảnh diễn viên"
                             }
-                          }}
-                          className="text-xs h-8.5 flex-1"
-                        />
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={handleCreateQuickActor}
-                          className="h-8.5 px-3 text-xs shrink-0 cursor-pointer"
-                          disabled={isSubmittingQuickActor}
-                        >
-                          {isSubmittingQuickActor ? "Lưu..." : "Lưu"}
-                        </Button>
+                            title={newActorAvatarUrl ? "Đổi ảnh" : "Tải ảnh"}
+                            disabled={
+                              isUploadingQuickAvatar || isSubmittingQuickActor
+                            }
+                            onClick={() => quickAvatarInputRef.current?.click()}
+                            className="rounded-full p-1.5 text-white hover:bg-cyan-600 disabled:opacity-50"
+                          >
+                            <Upload size={15} />
+                          </button>
+                          {newActorAvatarUrl && (
+                            <button
+                              type="button"
+                              aria-label="Xóa ảnh diễn viên"
+                              title="Xóa ảnh"
+                              disabled={
+                                isUploadingQuickAvatar || isSubmittingQuickActor
+                              }
+                              onClick={() => setNewActorAvatarUrl("")}
+                              className="rounded-full p-1.5 text-white hover:bg-rose-600 disabled:opacity-50"
+                            >
+                              <X size={15} />
+                            </button>
+                          )}
+                        </div>
                       </div>
+                      <input
+                        ref={quickAvatarInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleQuickAvatarSelect}
+                        disabled={
+                          isUploadingQuickAvatar || isSubmittingQuickActor
+                        }
+                        className="hidden"
+                      />
+                      <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+                        Ảnh đại diện 1:1 · tối đa 5 MB · cắt về 512×512 px
+                      </p>
+                      {quickActorErrors.avatarUrl && (
+                        <p role="alert" className="text-xs text-rose-500">
+                          {quickActorErrors.avatarUrl}
+                        </p>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input
+                        name="name"
+                        label="Tên diễn viên"
+                        required
+                        placeholder="Ví dụ: Trấn Thành"
+                        value={newActorName}
+                        onChange={(event) =>
+                          setNewActorName(event.target.value)
+                        }
+                        error={quickActorErrors.name}
+                        disabled={
+                          isSubmittingQuickActor || isUploadingQuickAvatar
+                        }
+                      />
+                      <Input
+                        name="originalName"
+                        label="Tên gốc / Nghệ danh"
+                        placeholder="Ví dụ: Huỳnh Trấn Thành"
+                        value={newActorOriginalName}
+                        onChange={(event) =>
+                          setNewActorOriginalName(event.target.value)
+                        }
+                        error={quickActorErrors.originalName}
+                        disabled={
+                          isSubmittingQuickActor || isUploadingQuickAvatar
+                        }
+                      />
+                      <CountryCombobox
+                        label="Quốc tịch"
+                        placeholder="Chọn quốc tịch"
+                        value={newActorNationality}
+                        onChange={setNewActorNationality}
+                        error={quickActorErrors.nationality}
+                        disabled={
+                          isSubmittingQuickActor || isUploadingQuickAvatar
+                        }
+                      />
+                      <div className="text-xs">
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                          Ngày sinh
+                        </label>
+                        <DatePicker
+                          name="birthDate"
+                          value={newActorBirthDate}
+                          onChange={setNewActorBirthDate}
+                          error={quickActorErrors.birthDate}
+                          disabled={
+                            isSubmittingQuickActor || isUploadingQuickAvatar
+                          }
+                          ariaLabel="Ngày sinh diễn viên"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Input
+                          name="bio"
+                          as="textarea"
+                          label="Tiểu sử / Giới thiệu tóm tắt"
+                          rows={3}
+                          maxLength={500}
+                          showCharCount
+                          placeholder="Giới thiệu sự nghiệp, giải thưởng, phong cách diễn xuất..."
+                          value={newActorBio}
+                          onChange={(event) =>
+                            setNewActorBio(event.target.value)
+                          }
+                          error={quickActorErrors.bio}
+                          disabled={
+                            isSubmittingQuickActor || isUploadingQuickAvatar
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Input
+                          label="Vai diễn"
+                          placeholder="Ví dụ: Tony Stark"
+                          value={newActorCharacterName}
+                          onChange={(event) =>
+                            setNewActorCharacterName(event.target.value)
+                          }
+                          disabled={
+                            isSubmittingQuickActor || isUploadingQuickAvatar
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleCancelQuickActor}
+                        disabled={
+                          isSubmittingQuickActor || isUploadingQuickAvatar
+                        }
+                      >
+                        Hủy
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void handleCreateQuickActor()}
+                        disabled={
+                          isSubmittingQuickActor || isUploadingQuickAvatar
+                        }
+                        isLoading={isSubmittingQuickActor}
+                      >
+                        Tạo và thêm vào phim
+                      </Button>
                     </div>
                   </div>
                 )}
 
-                {/* Các ô gán diễn viên */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                   <div className="sm:col-span-6 relative flex gap-1.5">
                     <select
@@ -432,13 +642,12 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                       className="w-full h-9 text-xs font-semibold gap-1 justify-center cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Gán vào</span>
+                      <span>Thêm</span>
                     </Button>
                   </div>
                 </div>
               </div>
 
-              {/* Danh sách diễn viên đã gán */}
               {value.length === 0 ? (
                 <div className="py-10 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/20">
                   <User className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
@@ -451,7 +660,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                 </div>
               ) : (
                 <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900/40">
-                  {/* Header cột */}
                   <div className="grid grid-cols-12 gap-2 px-4 py-2.5 bg-slate-100/70 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <div className="col-span-5">Diễn viên</div>
                     <div className="col-span-4">Vai diễn trong phim</div>
@@ -459,7 +667,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                     <div className="col-span-2 text-right">Thao tác</div>
                   </div>
 
-                  {/* Danh sách các dòng */}
                   <div className="divide-y divide-slate-100 dark:divide-slate-800/60 max-h-72 overflow-y-auto">
                     {value.map((assignment, index) => {
                       const actor = actorMap.get(assignment.actorId);
@@ -468,7 +675,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                           key={assignment.actorId}
                           className="grid grid-cols-12 gap-2 items-center px-4 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors text-xs"
                         >
-                          {/* Diễn viên */}
                           <div className="col-span-5 flex items-center gap-2.5 min-w-0">
                             <Avatar
                               src={actor?.avatarUrl}
@@ -495,7 +701,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                             </div>
                           </div>
 
-                          {/* Vai diễn */}
                           <div className="col-span-4 min-w-0">
                             {assignment.characterName ? (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-500/20 truncate max-w-full">
@@ -511,14 +716,12 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
                             )}
                           </div>
 
-                          {/* Thứ tự */}
                           <div className="col-span-1 text-center">
                             <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               #{assignment.orderIndex || index + 1}
                             </span>
                           </div>
 
-                          {/* Thao tác trực tiếp (Sửa & Xóa) */}
                           <div className="col-span-2 flex items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -545,7 +748,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
               )}
             </div>
 
-            {/* Modal Footer */}
             <div className="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between">
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 Tổng cộng:{" "}
@@ -568,9 +770,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* 3. DIALOG CON: CẬP NHẬT VAI DIỄN & THỨ TỰ CHO 1 DIỄN VIÊN      */}
-      {/* ============================================================== */}
       {editingIndex !== null && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div
@@ -579,7 +778,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
           />
 
           <div className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
-            {/* Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60">
               <div className="flex items-center gap-2.5">
                 <Avatar
@@ -606,7 +804,6 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
               </button>
             </div>
 
-            {/* Form Body */}
             <div className="p-5 space-y-4">
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -686,6 +883,24 @@ export const MovieActorManager: React.FC<MovieActorManagerProps> = ({
           </div>
         </div>
       )}
+      <ImageCropModal
+        isOpen={isQuickAvatarCropOpen}
+        onClose={() => {
+          setIsQuickAvatarCropOpen(false);
+          setQuickAvatarCropFile(null);
+        }}
+        imageFile={quickAvatarCropFile}
+        shape="circle"
+        aspectRatio={1}
+        aspectRatioLabel="1:1 (Tròn)"
+        title="Cắt ảnh đại diện diễn viên"
+        description="Kéo, phóng to hoặc xoay ảnh để căn chỉnh chân dung."
+        outputWidth={512}
+        outputHeight={512}
+        onCropComplete={handleQuickAvatarCrop}
+        isSubmitting={isUploadingQuickAvatar}
+        overlayClassName="z-[80]"
+      />
     </>
   );
 };

@@ -5,6 +5,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { CountryCombobox } from '../../../components/ui/CountryCombobox';
+import { DatePicker } from '../../../components/ui/DatePicker';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { adminActorService } from '../services/adminActorService';
@@ -228,13 +229,10 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
             onChange={setNationality}
             disabled={isLoading}
           />
-          <Input
-            type="date"
-            label="Ngày sinh"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-            disabled={isLoading}
-          />
+          <div className="text-xs">
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">Ngày sinh</label>
+            <DatePicker name="birthDate" value={birthDate} onChange={setBirthDate} disabled={isLoading} ariaLabel="Ngày sinh" />
+          </div>
         </div>
 
         {/* Tiểu sử */}

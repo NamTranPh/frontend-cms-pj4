@@ -1,18 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { getErrorPresentation } from "../../../api/errorMessages";
 import {
-  Upload,
   UploadCloud,
-  X,
   Film,
   Tv,
-  Image as ImageIcon,
-  Crown,
-  Sparkles,
-  Loader2,
+  RotateCcw,
+  Play,
+  Clock3,
+  X,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
+import { CountryCombobox } from "../../../components/ui/CountryCombobox";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
 import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
@@ -31,22 +30,48 @@ import type {
 } from "../types/movie.types";
 import { GenreMultiSelect } from "./GenreMultiSelect";
 import { MovieActorManager } from "./MovieActorManager";
+import { MovieMediaFields } from "./MovieMediaFields";
+import { PlaybackMultiSelect } from "./PlaybackMultiSelect";
+import {
+  MovieWorkspaceActions,
+  type MovieSaveIntent,
+} from "./MovieWorkspaceActions";
+import { UploadProgressBar } from "../../upload/components/UploadProgressBar";
+import type { ChunkedUploadProgress } from "../../upload/hooks/useChunkedUpload";
+import {
+  formatVideoDuration,
+  readVideoMetadata,
+} from "../../media/videoMetadata";
+import { LocalVideoPreviewModal } from "../../media/LocalVideoPreviewModal";
 
 export interface MovieFormProps {
   initialData?: MovieItem | null;
   onSubmit: (
     data: CreateMovieRequest | UpdateMovieRequest,
     videoFile?: File | null,
+    intent?: MovieSaveIntent,
+    preferences?: { isPremium: boolean },
   ) => Promise<void>;
   onCancel: () => void;
+  onPreviewVideo?: () => void;
   isLoading?: boolean;
+  videoUpload?: {
+    state: ChunkedUploadProgress;
+    onCancel: () => void;
+    onRetry: () => void;
+    canRetry: boolean;
+  } | null;
 }
+
+const normalizeNumberInput = (value: string) => value.replace(/^0+(?=\d)/, "");
 
 export const MovieForm: React.FC<MovieFormProps> = ({
   initialData,
   onSubmit,
   onCancel,
+  onPreviewVideo,
   isLoading = false,
+  videoUpload,
 }) => {
   const isEdit = Boolean(initialData);
   const toast = useToast();
@@ -59,10 +84,17 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   const [title, setTitle] = useState("");
   const [originalTitle, setOriginalTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [releaseYear, setReleaseYear] = useState<number>(
+  const [releaseYear, setReleaseYear] = useState<number | string>(
     new Date().getFullYear(),
   );
-  const [duration, setDuration] = useState<number | string>(120);
+  const [duration, setDuration] = useState<number | string>(0);
+  const [selectedVideoDurationSeconds, setSelectedVideoDurationSeconds] =
+    useState<number | null>(null);
+  const [durationReadError, setDurationReadError] = useState("");
+  const [isReadingDuration, setIsReadingDuration] = useState(false);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const durationReadRequestRef = useRef(0);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [totalEpisodes, setTotalEpisodes] = useState<number | string>(16);
   const [director, setDirector] = useState("");
   const [country, setCountry] = useState("Việt Nam");
@@ -95,6 +127,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     duration?: string;
     totalEpisodes?: string;
     genreIds?: string;
+    video?: string;
   }>({});
 
   // 1. Fetch danh sách thể loại từ Backend API
@@ -125,7 +158,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
       setOriginalTitle(initialData.originalTitle || "");
       setDescription(initialData.description || "");
       setReleaseYear(initialData.releaseYear || new Date().getFullYear());
-      setDuration(initialData.duration || 120);
+      setDuration(initialData.duration ?? 0);
       setTotalEpisodes(initialData.totalEpisodes || 16);
       setDirector(initialData.director || "");
       setCountry(initialData.country || "Việt Nam");
@@ -161,7 +194,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
       setOriginalTitle("");
       setDescription("");
       setReleaseYear(new Date().getFullYear());
-      setDuration(120);
+      setDuration(0);
       setTotalEpisodes(16);
       setDirector("");
       setCountry("Việt Nam");
@@ -178,9 +211,55 @@ export const MovieForm: React.FC<MovieFormProps> = ({
       setSelectedGenreIds([]);
       setMovieActors([]);
     }
+    durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setSelectedVideoDurationSeconds(null);
+    setIsReadingDuration(false);
+    setDurationReadError("");
     setErrors({});
   }, [initialData]);
+
+  useEffect(() => {
+    if (!localPreviewUrl) return;
+    return () => URL.revokeObjectURL(localPreviewUrl);
+  }, [localPreviewUrl]);
+
+  const selectVideoFile = (file: File) => {
+    const requestId = ++durationReadRequestRef.current;
+    setSelectedVideoFile(file);
+    setDurationReadError("");
+    setIsReadingDuration(true);
+    void readVideoMetadata(file)
+      .then((metadata) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        setDuration(metadata.durationSeconds);
+        setSelectedVideoDurationSeconds(metadata.durationSeconds);
+      })
+      .catch((error: unknown) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        setSelectedVideoDurationSeconds(null);
+        if (!isEdit) setDuration(0);
+        setDurationReadError(
+          error instanceof Error
+            ? error.message
+            : "Không đọc được thời lượng video.",
+        );
+      })
+      .finally(() => {
+        if (durationReadRequestRef.current === requestId)
+          setIsReadingDuration(false);
+      });
+  };
+
+  const removeSelectedVideo = () => {
+    durationReadRequestRef.current += 1;
+    setSelectedVideoFile(null);
+    setSelectedVideoDurationSeconds(null);
+    setIsReadingDuration(false);
+    setDurationReadError("");
+    setDuration(initialData?.duration ?? 0);
+    if (videoInputRef.current) videoInputRef.current.value = "";
+  };
 
   // Chọn ảnh Poster (Tỷ lệ 2:3) để mở Modal cắt ảnh
   const handlePosterSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -267,6 +346,10 @@ export const MovieForm: React.FC<MovieFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent)
+      .submitter as HTMLElement | null;
+    const intent: MovieSaveIntent =
+      submitter?.dataset.intent === "publish" ? "publish" : "draft";
 
     const newErrors: typeof errors = {};
     if (!title.trim())
@@ -274,8 +357,10 @@ export const MovieForm: React.FC<MovieFormProps> = ({
 
     if (movieType === "SINGLE") {
       const numDur = Number(duration);
-      if (isNaN(numDur) || numDur <= 0) {
-        newErrors.duration = "Thời lượng phim lẻ phải lớn hơn 0 phút.";
+      if (isNaN(numDur) || numDur < 0)
+        newErrors.duration = "Thời lượng không hợp lệ.";
+      if (intent === "publish" && !isEdit && !selectedVideoFile) {
+        newErrors.video = "Chọn video để lưu và phát hành phim lẻ.";
       }
     } else {
       const numEp = Number(totalEpisodes);
@@ -336,6 +421,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             visibility,
           } as UpdateMovieRequest,
           selectedVideoFile,
+          intent,
+          { isPremium },
         );
       } else {
         await onSubmit(
@@ -344,6 +431,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             movieActors: movieActors.length > 0 ? movieActors : undefined,
           } as CreateMovieRequest,
           selectedVideoFile,
+          intent,
+          { isPremium },
         );
       }
     } catch (error) {
@@ -369,6 +458,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             <button
               type="button"
               onClick={() => setMovieType("SINGLE")}
+              disabled={isLoading || Boolean(videoUpload)}
               className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left cursor-pointer ${
                 movieType === "SINGLE"
                   ? "border-cyan-500 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 ring-2 ring-cyan-500/20"
@@ -390,6 +480,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             <button
               type="button"
               onClick={() => setMovieType("SERIES")}
+              disabled={isLoading || Boolean(videoUpload)}
               className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left cursor-pointer ${
                 movieType === "SERIES"
                   ? "border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20"
@@ -436,7 +527,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           rows={3}
           maxLength={1000}
           showCharCount
-          placeholder="Tóm tắt ngắn gọn cốt truyện chính, bối cảnh phim..."
+          placeholder="Tóm tắt ngắn gọn cốt truyện, bối cảnh phim..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={isLoading}
@@ -446,31 +537,37 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           {movieType === "SINGLE" ? (
             <div className="sm:col-span-3">
               <Input
-                type="number"
-                label="Thời lượng (Phút)"
+                type="text"
+                label="Thời lượng phim"
                 name="duration"
-                required
-                min={1}
-                max={600}
-                placeholder="Ví dụ: 120"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
+                placeholder="0:00"
+                value={formatVideoDuration(Number(duration))}
+                controlVariant="moviePlayback"
+                disabled
                 error={errors.duration}
-                disabled={isLoading}
               />
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <Clock3 size={12} />
+                {isReadingDuration
+                  ? "Đang đọc thời lượng video..."
+                  : "Thời lượng được tự động lấy từ video."}
+              </p>
             </div>
           ) : (
             <div className="sm:col-span-3">
               <Input
                 type="number"
-                label="Tổng số tập (Dự kiến)"
+                label="Tổng số tập"
                 name="totalEpisodes"
                 required
                 min={1}
                 max={500}
                 placeholder="Ví dụ: 16"
                 value={totalEpisodes}
-                onChange={(e) => setTotalEpisodes(e.target.value)}
+                controlVariant="moviePlayback"
+                onChange={(e) =>
+                  setTotalEpisodes(normalizeNumberInput(e.target.value))
+                }
                 error={errors.totalEpisodes}
                 disabled={isLoading}
               />
@@ -485,24 +582,23 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               min={1900}
               max={2100}
               value={releaseYear}
+              controlVariant="moviePlayback"
               onChange={(e) =>
-                setReleaseYear(
-                  Number(e.target.value) || new Date().getFullYear(),
-                )
+                setReleaseYear(normalizeNumberInput(e.target.value))
               }
               disabled={isLoading}
             />
           </div>
 
           <div className="sm:col-span-3">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 select-none">
+            <label className="mb-1.5 block select-none text-xs font-semibold text-slate-700 dark:text-slate-300">
               Giới hạn độ tuổi
             </label>
             <select
               value={ageRating}
               onChange={(e) => setAgeRating(e.target.value as AgeRating)}
               disabled={isLoading}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+              className="mt-2 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 outline-none transition-colors hover:border-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600 dark:focus:border-cyan-400 dark:focus:ring-cyan-400"
             >
               <option value="P">P - Mọi lứa tuổi (Phổ biến)</option>
               <option value="K">K - Dưới 13 tuổi có phụ huynh kèm</option>
@@ -514,93 +610,63 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           </div>
 
           <div className="sm:col-span-3">
-            <Input
+            <CountryCombobox
               label="Quốc gia"
-              placeholder="Ví dụ: Việt Nam, Mỹ..."
+              placeholder="Chọn quốc gia"
               value={country}
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={setCountry}
               disabled={isLoading}
+              controlVariant="moviePlayback"
             />
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <fieldset className="rounded-xl border border-cyan-500/20 p-3">
-            <legend className="px-1 text-xs font-semibold text-cyan-600 dark:text-cyan-300">
-              Chất lượng video
-            </legend>
-            {(
-              [
-                ["HD", "HD"],
-                ["FULL_HD", "Full HD"],
-                ["FOUR_K", "4K"],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={videoQualities.includes(value)}
-                  onChange={(event) =>
-                    setVideoQualities((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="rounded-xl border border-violet-500/20 p-3">
-            <legend className="px-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
-              Âm thanh / phụ đề
-            </legend>
-            {(
-              [
-                ["VIETSUB", "Vietsub"],
-                ["DUBBED", "Lồng tiếng"],
-                ["VOICEOVER", "Thuyết minh"],
-                ["MULTI_AUDIO", "Đa âm thanh"],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={audioTracks.includes(value)}
-                  onChange={(event) =>
-                    setAudioTracks((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+        <div
+          className={`grid gap-4 ${isEdit ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+        >
+          <PlaybackMultiSelect
+            label="Chất lượng video"
+            placeholder="Chọn chất lượng"
+            value={videoQualities}
+            onChange={setVideoQualities}
+            disabled={isLoading}
+            options={[
+              { value: "HD", label: "HD" },
+              { value: "FULL_HD", label: "Full HD" },
+              { value: "FOUR_K", label: "4K" },
+            ]}
+          />
+          <PlaybackMultiSelect
+            label="Âm thanh / phụ đề"
+            placeholder="Chọn âm thanh / phụ đề"
+            value={audioTracks}
+            onChange={setAudioTracks}
+            disabled={isLoading}
+            options={[
+              { value: "VIETSUB", label: "Vietsub" },
+              { value: "DUBBED", label: "Lồng tiếng" },
+              { value: "VOICEOVER", label: "Thuyết minh" },
+              { value: "MULTI_AUDIO", label: "Đa âm thanh" },
+            ]}
+          />
           {isEdit && (
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Quyền hiển thị
+            <div>
+              <label className="mb-1.5 block select-none text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Hiển thị
+              </label>
               <select
+                aria-label="Hiển thị"
                 value={visibility}
                 onChange={(event) =>
                   setVisibility(event.target.value as VideoVisibility)
                 }
-                className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-2 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 outline-none transition-colors hover:border-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600 dark:focus:border-cyan-400 dark:focus:ring-cyan-400"
               >
                 <option value="PRIVATE">Riêng tư</option>
                 <option value="MEMBERS_ONLY">Chỉ hội viên</option>
                 <option value="PUBLIC">Công khai</option>
               </select>
-            </label>
+            </div>
           )}
         </div>
 
@@ -617,118 +683,30 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         <MovieActorManager value={movieActors} onChange={setMovieActors} />
 
         <h2 className="text-base font-bold text-cyan-600 dark:text-cyan-300">
-          3. Hình ảnh và trailer
+          3. Ảnh và trailer
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          {/* Upload Poster (2:3) */}
-          <div className="sm:col-span-5 space-y-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 select-none">
-              Ảnh Poster Đứng (Tỷ lệ chuẩn 2:3)
-            </label>
-            <div className="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#002b80] dark:hover:border-cyan-400 p-2 text-center transition-all bg-slate-50/50 dark:bg-slate-900/40 h-52 flex flex-col items-center justify-center">
-              {posterUrl ? (
-                <div className="relative w-full h-full rounded-xl overflow-hidden group">
-                  <img
-                    src={posterUrl}
-                    alt="Poster"
-                    className="w-full h-full object-cover rounded-xl"
-                  />
-                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPosterUrl("")}
-                      className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
-                      title="Xóa poster"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                  {isUploadingPoster ? (
-                    <Loader2
-                      size={24}
-                      className="animate-spin text-cyan-500 mb-2"
-                    />
-                  ) : (
-                    <Upload size={24} className="text-slate-400 mb-2" />
-                  )}
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isUploadingPoster
-                      ? "Đang tải lên..."
-                      : "Chọn file ảnh Poster"}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5">
-                    JPG, PNG, WebP (Max 10MB)
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePosterSelect}
-                    disabled={isUploadingPoster || isLoading}
-                    className="hidden"
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-
-          {/* Upload Backdrop (16:9) */}
-          <div className="sm:col-span-7 space-y-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 select-none">
-              Ảnh Backdrop Banner Ngang (Tỷ lệ chuẩn 16:9)
-            </label>
-            <div className="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#002b80] dark:hover:border-cyan-400 p-2 text-center transition-all bg-slate-50/50 dark:bg-slate-900/40 h-52 flex flex-col items-center justify-center">
-              {backdropUrl ? (
-                <div className="relative w-full h-full rounded-xl overflow-hidden group">
-                  <img
-                    src={backdropUrl}
-                    alt="Backdrop"
-                    className="w-full h-full object-cover rounded-xl"
-                  />
-                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBackdropUrl("")}
-                      className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
-                      title="Xóa backdrop"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                  {isUploadingBackdrop ? (
-                    <Loader2
-                      size={24}
-                      className="animate-spin text-cyan-500 mb-2"
-                    />
-                  ) : (
-                    <ImageIcon size={24} className="text-slate-400 mb-2" />
-                  )}
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isUploadingBackdrop
-                      ? "Đang tải lên..."
-                      : "Chọn file ảnh Backdrop"}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5">
-                    Tỷ lệ 16:9 hiển thị trang chủ
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBackdropSelect}
-                    disabled={isUploadingBackdrop || isLoading}
-                    className="hidden"
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-        </div>
-
+        <MovieMediaFields
+          poster={{
+            label: "Poster phim (2:3)",
+            hint: "JPG, PNG, WebP · tối đa 10 MB",
+            url: posterUrl,
+            onSelect: handlePosterSelect,
+            onRemove: () => setPosterUrl(""),
+            uploading: isUploadingPoster,
+            disabled: isLoading,
+            aspect: "poster",
+          }}
+          backdrop={{
+            label: "Ảnh nền/Backdrop (16:9)",
+            hint: "Ảnh hiển thị ở trang chủ",
+            url: backdropUrl,
+            onSelect: handleBackdropSelect,
+            onRemove: () => setBackdropUrl(""),
+            uploading: isUploadingBackdrop,
+            disabled: isLoading,
+            aspect: "backdrop",
+          }}
+        />
         {/* 7. Đạo diễn & Trailer URL */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-5">
@@ -743,8 +721,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
 
           <div className="sm:col-span-7">
             <Input
-              label="Trailer URL (YouTube)"
-              placeholder="https://www.youtube.com/watch?v=..."
+              label="Trailer URL"
+              placeholder="https://www.video.com/watch?v=..."
               value={trailerUrl}
               onChange={(e) => setTrailerUrl(e.target.value)}
               disabled={isLoading}
@@ -752,65 +730,158 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           </div>
         </div>
 
-        {/* 8. Nội dung Video (Dành cho Phim lẻ) hoặc Hướng dẫn Tập phim (Phim bộ) */}
-        <h2 className="border-b border-violet-500/20 pb-2 text-base font-bold text-violet-600 dark:text-violet-300">
-          4. Video {movieType === "SINGLE" ? "phim lẻ" : "phim bộ"}
+        {/* 8. Nội dung Video */}
+        <h2 className="text-base font-bold text-violet-600 dark:text-violet-300">
+          4. Video
         </h2>
         {movieType === "SINGLE" ? (
           <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <UploadCloud size={15} className="text-cyan-500" />
-                <span>Tệp Video Phim (Tải lên MinIO S3)</span>
-              </label>
-              {selectedVideoFile && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedVideoFile(null)}
-                  className="text-[11px] text-rose-500 hover:underline"
-                >
-                  Bỏ chọn video
-                </button>
-              )}
-            </div>
-
-            {selectedVideoFile ? (
-              <div className="flex items-center justify-between p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs">
-                <div className="flex items-center gap-2 truncate pr-2">
-                  <Film size={16} className="text-cyan-500 shrink-0" />
-                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                    {selectedVideoFile.name}
-                  </span>
-                  <span className="text-slate-400 font-mono text-[11px] shrink-0">
-                    ({(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB)
+            {errors.video && (
+              <p role="alert" className="text-xs text-rose-500">
+                {errors.video}
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)_auto] sm:items-center">
+              <button
+                type="button"
+                onClick={() =>
+                  selectedVideoFile
+                    ? setLocalPreviewUrl(URL.createObjectURL(selectedVideoFile))
+                    : onPreviewVideo?.()
+                }
+                disabled={!selectedVideoFile && !onPreviewVideo}
+                aria-label="Phát xem trước video"
+                className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-left dark:border-slate-700 dark:bg-slate-800 disabled:cursor-default"
+              >
+                {(posterUrl || backdropUrl) && (
+                  <img
+                    src={posterUrl || backdropUrl}
+                    alt="Ảnh xem trước video phim"
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 grid place-items-center bg-slate-950/25">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-cyan-500/60 text-white/90 shadow-lg">
+                    <Play size={17} fill="currentColor" />
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 shrink-0">
-                  Sẵn sàng tải lên
+                <span className="absolute bottom-1.5 right-1.5 rounded bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white">
+                  {selectedVideoFile
+                    ? formatVideoDuration(selectedVideoDurationSeconds)
+                    : isEdit &&
+                        (initialData?.status === "READY" ||
+                          initialData?.status === "PUBLISHED" ||
+                          initialData?.status === "PROCESSING")
+                      ? formatVideoDuration(initialData?.duration)
+                      : "0:00"}
                 </span>
+              </button>
+              <div className="flex min-w-0 items-center">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    {selectedVideoFile?.name ||
+                      (isEdit ? "Video hiện tại" : "Chưa chọn video")}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {selectedVideoFile
+                      ? `${(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · ${isReadingDuration ? "Đang đọc thời lượng" : formatVideoDuration(selectedVideoDurationSeconds)}`
+                      : isEdit
+                        ? `${formatVideoDuration(initialData?.duration)} · ${initialData?.status === "READY" ? "Sẵn sàng phát" : initialData?.status === "PROCESSING" ? "Đang xử lý" : "Chưa có video sẵn sàng"}`
+                        : "0:00 · Chưa tải video"}
+                  </p>
+                  {durationReadError && (
+                    <p
+                      role="status"
+                      className="mt-1 text-xs text-amber-600 dark:text-amber-400"
+                    >
+                      {durationReadError} Giữ nguyên thời lượng đã lưu.
+                    </p>
+                  )}
+                </div>
               </div>
-            ) : (
-              <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:border-cyan-500/60 cursor-pointer bg-white/50 dark:bg-slate-900/20 transition-all text-center">
-                <UploadCloud size={22} className="text-slate-400 mb-1" />
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  {isEdit && initialData?.status === "READY"
-                    ? "Bấm vào đây nếu muốn tải tệp video mới để thay thế"
-                    : "Bấm để chọn tệp Video (.mp4, .mkv, .webm)"}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-0.5">
-                  Tệp video sẽ tự động được tải lên MinIO S3 ngay sau khi lưu
-                  thông tin phim.
-                </span>
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    selectedVideoFile
+                      ? setLocalPreviewUrl(
+                          URL.createObjectURL(selectedVideoFile),
+                        )
+                      : onPreviewVideo?.()
+                  }
+                  disabled={!selectedVideoFile && !onPreviewVideo}
+                >
+                  <Play size={14} /> Xem
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => videoInputRef.current?.click()}
+                  disabled={
+                    isLoading ||
+                    Boolean(
+                      videoUpload?.state.isUploading ||
+                      videoUpload?.state.isTranscoding,
+                    )
+                  }
+                >
+                  <UploadCloud size={14} />{" "}
+                  {selectedVideoFile || isEdit ? "Đổi tệp" : "Chọn video"}
+                </Button>
+                {selectedVideoFile && !videoUpload && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={removeSelectedVideo}
+                    disabled={isLoading}
+                  >
+                    <X size={14} /> Bỏ chọn
+                  </Button>
+                )}
                 <input
+                  ref={videoInputRef}
                   type="file"
-                  accept="video/mp4,video/mkv,video/webm,video/quicktime"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) setSelectedVideoFile(file);
+                  accept="video/mp4,video/mkv,video/webm,video/quicktime,.mkv"
+                  onChange={(event) => {
+                    const nextFile = event.target.files?.[0];
+                    event.target.value = "";
+                    if (nextFile) selectVideoFile(nextFile);
                   }}
+                  disabled={isLoading}
                   className="hidden"
                 />
-              </label>
+              </div>
+            </div>
+            {videoUpload && (
+              <div
+                className="space-y-2 pt-2"
+                aria-label="Tiến trình tải video phim lẻ"
+              >
+                <UploadProgressBar
+                  uploadState={videoUpload.state}
+                  onCancel={videoUpload.onCancel}
+                />
+                {videoUpload.canRetry && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/20 bg-rose-500/5 p-3">
+                    <p className="text-xs text-rose-700 dark:text-rose-300">
+                      Thông tin phim đã lưu. Có thể thử tải lại video mà không
+                      tạo phim mới.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={videoUpload.onRetry}
+                    >
+                      <RotateCcw size={14} /> Thử tải lại
+                    </Button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         ) : (
@@ -820,7 +891,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             </div>
             <div>
               <p className="font-semibold text-purple-600 dark:text-purple-300">
-                Phim bộ (Series): Video được quản lý theo từng tập phim
+                Phim bộ: Video được quản lý theo từng tập phim
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 Lưu thông tin phim để mở phần quản lý tập ngay bên dưới form
@@ -841,42 +912,21 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               disabled={isLoading}
               className="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500/20"
             />
-            <Crown size={14} className="text-amber-500" />
-            <span>Yêu cầu Gói VIP Hội viên (Premium Only)</span>
-          </label>
-
-          <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={isFeatured}
-              onChange={(e) => setIsFeatured(e.target.checked)}
-              disabled={isLoading}
-              className="w-4 h-4 rounded border-slate-300 text-cyan-500 focus:ring-cyan-500/20"
-            />
-            <Sparkles size={14} className="text-cyan-500" />
-            <span>Phim Nổi Bật (Featured Banner)</span>
+            <span>Yêu cầu VIP</span>
           </label>
         </div>
 
-        {/* Footer Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onCancel}
-            disabled={isLoading || isUploadingPoster || isUploadingBackdrop}
-          >
-            Hủy bỏ
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isLoading}
-            disabled={isLoading || isUploadingPoster || isUploadingBackdrop}
-          >
-            {isEdit ? "Lưu thay đổi" : "Tạo phim mới"}
-          </Button>
-        </div>
+        <MovieWorkspaceActions
+          isEdit={isEdit}
+          movieType={movieType}
+          busy={Boolean(
+            isLoading ||
+            isUploadingPoster ||
+            isUploadingBackdrop ||
+            isReadingDuration,
+          )}
+          onCancel={onCancel}
+        />
       </form>
 
       <ImageCropModal
@@ -908,6 +958,12 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         isSubmitting={
           cropType === "poster" ? isUploadingPoster : isUploadingBackdrop
         }
+      />
+      <LocalVideoPreviewModal
+        src={localPreviewUrl}
+        isOpen={Boolean(localPreviewUrl)}
+        onClose={() => setLocalPreviewUrl(null)}
+        title={title || "Xem trước video đã chọn"}
       />
     </>
   );

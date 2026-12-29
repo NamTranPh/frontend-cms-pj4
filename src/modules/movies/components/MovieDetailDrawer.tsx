@@ -1,4 +1,5 @@
-import React from 'react';
+// Chi tiết phim
+import React from "react";
 import {
   Film,
   Calendar,
@@ -13,13 +14,14 @@ import {
   Pencil,
   UploadCloud,
   Layers,
-} from 'lucide-react';
-import { Drawer } from '../../../components/ui/Drawer';
-import { Button } from '../../../components/ui/Button';
-import { Badge } from '../../../components/ui/Badge';
-import { Avatar } from '../../../components/ui/Avatar';
-import type { MovieItem } from '../types/movie.types';
-import { movieRating } from '../utils/movieRating';
+} from "lucide-react";
+import { Drawer } from "../../../components/ui/Drawer";
+import { Button } from "../../../components/ui/Button";
+import { Badge } from "../../../components/ui/Badge";
+import { Avatar } from "../../../components/ui/Avatar";
+import type { MovieItem } from "../types/movie.types";
+import { movieRating } from "../utils/movieRating";
+import { formatVideoDuration } from "../../media/videoMetadata";
 
 interface MovieDetailDrawerProps {
   isOpen: boolean;
@@ -46,12 +48,11 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
 }) => {
   if (!movie) return null;
 
-  const isSeries = movie.movieType === 'SERIES';
+  const isSeries = movie.movieType === "SERIES";
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} width="lg" title="Chi Tiết Phim">
       <div className="space-y-6 pb-6">
-        {/* Banner Backdrop 16:9 ở đầu */}
         <div className="relative w-full h-48 sm:h-56 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md">
           {movie.backdropUrl ? (
             <img
@@ -65,26 +66,26 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             </div>
           )}
 
-          {/* Lớp phủ gradient mờ */}
           <div className="absolute inset-0 bg-gradient-to-t from-[#090d16] via-[#090d16]/40 to-transparent pointer-events-none" />
 
-          {/* Huy hiệu VIP & Định dạng phim trên banner */}
           <div className="absolute top-3 left-3 flex items-center gap-2">
-            <Badge variant={isSeries ? 'purple' : 'info'} size="sm">
-              {isSeries ? 'Phim Bộ' : 'Phim Lẻ'}
+            <Badge variant={isSeries ? "purple" : "info"} size="sm">
+              {isSeries ? "Phim Bộ" : "Phim Lẻ"}
             </Badge>
 
             {movie.isPremium && (
-              <Badge variant="warning" size="sm" className="flex items-center gap-1 font-bold">
+              <Badge
+                variant="warning"
+                size="sm"
+                className="flex items-center gap-1 font-bold"
+              >
                 <Crown size={12} /> VIP
               </Badge>
             )}
           </div>
         </div>
 
-        {/* Khối Thông tin chính: Poster + Tiêu đề */}
-        <div className="flex gap-4 -mt-16 relative z-10 px-2">
-          {/* Poster đứng 2:3 */}
+        <div className="flex gap-4 -mt-16 relative z-10 pl-4 pr-2">
           <div className="w-24 h-36 rounded-xl overflow-hidden bg-slate-800 border-2 border-white dark:border-slate-800 shadow-xl shrink-0">
             {movie.posterUrl ? (
               <img
@@ -99,7 +100,6 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             )}
           </div>
 
-          {/* Tên phim & Năm */}
           <div className="flex-1 min-w-0 pt-10">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
               {movie.title}
@@ -110,8 +110,12 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               </p>
             )}
             <div className="flex items-center gap-2 mt-2">
-              <Badge variant={movie.status === 'READY' ? 'success' : 'default'} dot size="sm">
-                {statusLabel(movie.status)}
+              <Badge
+                variant={movie.status === "READY" ? "success" : "default"}
+                dot
+                size="sm"
+              >
+                {statusMovieLabel(movie.status)}
               </Badge>
               {movie.ageRating && (
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
@@ -135,11 +139,16 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
 
           <div>
             <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
-              <Star size={12} className="fill-amber-500 text-amber-500" /> Đánh giá
+              <Star size={12} className="fill-amber-500 text-amber-500" /> Đánh
+              giá
             </div>
             <div className="text-sm font-bold text-amber-500 mt-0.5">
               {movieRating(movie).score}
-              {movieRating(movie).count && <span className="text-[10px] text-slate-400 font-normal ml-1">({movieRating(movie).count})</span>}
+              {movieRating(movie).count && (
+                <span className="text-[10px] text-slate-400 font-normal ml-1">
+                  ({movieRating(movie).count})
+                </span>
+              )}
             </div>
           </div>
 
@@ -159,17 +168,20 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
 
           <div>
             <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
-              <Clock size={12} className="text-slate-400" /> {isSeries ? 'Số tập' : 'Thời lượng'}
+              <Clock size={12} className="text-slate-400" />{" "}
+              {isSeries ? "Số tập" : "Thời lượng"}
             </div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-              {isSeries ? `${movie.totalEpisodes || 0} tập` : `${movie.duration || 0} phút`}
+              {isSeries
+                ? `${movie.totalEpisodes || 0} tập`
+                : formatVideoDuration(movie.duration)}
             </div>
           </div>
         </div>
 
         {/* Nút tác vụ nhanh: Xem trước video / Upload video / Quản lý tập */}
         <div className="flex flex-wrap items-center gap-2">
-          {movie.movieType === 'SINGLE' && onPreviewVideo && (
+          {movie.movieType === "SINGLE" && onPreviewVideo && (
             <Button
               type="button"
               variant="primary"
@@ -219,7 +231,9 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
                 </Badge>
               ))
             ) : (
-              <span className="text-xs text-slate-400 italic">Chưa liên kết thể loại nào</span>
+              <span className="text-xs text-slate-400 italic">
+                Chưa liên kết thể loại nào
+              </span>
             )}
           </div>
         </div>
@@ -231,7 +245,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <User size={13} /> Đạo diễn:
             </span>
             <span className="font-medium text-slate-800 dark:text-slate-200">
-              {movie.director || 'Chưa cập nhật'}
+              {movie.director || "Chưa cập nhật"}
             </span>
           </div>
 
@@ -240,7 +254,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <Globe size={13} /> Quốc gia & Ngôn ngữ:
             </span>
             <span className="font-medium text-slate-800 dark:text-slate-200">
-              {movie.country || 'N/A'} • {movie.language || 'N/A'}
+              {movie.country || "N/A"} • {movie.language || "N/A"}
             </span>
           </div>
 
@@ -249,7 +263,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <Calendar size={13} /> Năm phát hành:
             </span>
             <span className="font-medium text-slate-800 dark:text-slate-200">
-              {movie.releaseYear || 'Chưa rõ'}
+              {movie.releaseYear || "Chưa rõ"}
             </span>
           </div>
 
@@ -264,7 +278,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
                 rel="noreferrer"
                 className="text-cyan-500 hover:underline font-mono text-xs truncate max-w-[200px]"
               >
-                Xem trên YouTube
+                Xem
               </a>
             </div>
           )}
@@ -274,11 +288,12 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
         {movie.movieActors && movie.movieActors.length > 0 && (
           <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
             <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-              <User size={13} className="text-cyan-500" /> Diễn viên ({movie.movieActors.length})
+              <User size={13} className="text-cyan-500" /> Diễn viên (
+              {movie.movieActors.length})
             </h4>
             <div className="grid grid-cols-2 gap-2">
               {movie.movieActors.map((ma) => {
-                const actorName = ma.name || ma.actorName || 'Diễn viên';
+                const actorName = ma.name || ma.actorName || "Diễn viên";
                 const avatar = ma.avatarUrl || ma.actorAvatarUrl;
                 return (
                   <div
@@ -292,11 +307,17 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
                       shape="circle"
                     />
                     <div className="truncate min-w-0">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={actorName}>
+                      <div
+                        className="font-semibold text-slate-900 dark:text-slate-100 truncate"
+                        title={actorName}
+                      >
                         {actorName}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate" title={ma.characterName || undefined}>
-                        {ma.characterName || 'Chưa đặt vai'}
+                      <div
+                        className="text-[11px] text-slate-400 truncate"
+                        title={ma.characterName || undefined}
+                      >
+                        {ma.characterName || "Chưa đặt vai"}
                       </div>
                     </div>
                   </div>
@@ -312,7 +333,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             Cốt truyện / Mô tả
           </h4>
           <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-            {movie.description || 'Chưa có mô tả tóm tắt cho bộ phim này.'}
+            {movie.description || "Chưa có mô tả tóm tắt cho bộ phim này."}
           </p>
         </div>
 
@@ -331,7 +352,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             </Button>
           )}
 
-          {onPublish && movie.status !== 'READY' && (
+          {onPublish && movie.status !== "READY" && (
             <Button
               type="button"
               variant="primary"
@@ -367,4 +388,4 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
     </Drawer>
   );
 };
-import { statusLabel } from '../../../utils/statusLabels';
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";

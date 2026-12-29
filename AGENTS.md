@@ -399,6 +399,8 @@ Mọi dự án CMS phải có các UI Primitives chuẩn trong `src/components/u
 
 ## 19. Khớp nối Contract API Backend Spring Boot (ApiResponseDto)
 
+`duration` của movie và episode trong API backend là số giây. Form CMS đọc metadata video theo giây, gửi nguyên số giây lên API và chỉ định dạng `mm:ss`/`h:mm:ss` tại giao diện; không làm tròn sang phút trước khi lưu.
+
 Backend Spring Boot trả về cấu trúc phẳng (`ApiResponseDto`):
 
 ```typescript

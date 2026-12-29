@@ -48,7 +48,7 @@ export const AdminMoviePage: React.FC = () => {
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
   const typeFilter = (getParam("type") as MovieType | "ALL") || "ALL";
-  const sort = (getParam('sortDir') || '') as CreatedAtSortValue;
+  const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
   const statusFilter = (getParam("status") as VideoStatus | "ALL") || "ALL";
   const genreFilter = getParam("genreId") || "ALL";
   const ageRatingFilter = (getParam("ageRating") as AgeRating | "ALL") || "ALL";
@@ -126,7 +126,7 @@ export const AdminMoviePage: React.FC = () => {
         page,
         limit,
         search: debouncedSearch || undefined,
-        sortBy: sort ? 'createdAt' : undefined,
+        sortBy: sort ? "createdAt" : undefined,
         sortDir: sort || undefined,
         type: typeFilter,
         status: statusFilter,
@@ -168,8 +168,49 @@ export const AdminMoviePage: React.FC = () => {
 
   useEffect(() => {
     void fetchMovies();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchMovies]);
+
+  // Theo dõi các video đang được backend xử lý mà không tải lại cả bảng.
+  const processingIds = movies
+    .filter((movie) => movie.status === "PROCESSING")
+    .map((movie) => movie.id)
+    .join(",");
+  useEffect(() => {
+    if (!processingIds) return;
+    let active = true;
+    const ids = processingIds.split(",");
+    const timer = window.setInterval(async () => {
+      const results = await Promise.allSettled(
+        ids.map((movieId) => adminMovieService.getMovieBySlug(movieId)),
+      );
+      if (!active) return;
+      const updates = new Map(
+        results.flatMap((result) =>
+          result.status === "fulfilled"
+            ? [[result.value.id, result.value] as const]
+            : [],
+        ),
+      );
+      setMovies((current) => {
+        if (
+          !current.some(
+            (movie) =>
+              updates.has(movie.id) &&
+              updates.get(movie.id)?.status !== movie.status,
+          )
+        )
+          return current;
+        return current.map((movie) => updates.get(movie.id) ?? movie);
+      });
+    }, 7000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [processingIds]);
 
   // Xem trước video HLS
   const handlePreviewVideo = (movie: MovieItem) => {
@@ -225,11 +266,11 @@ export const AdminMoviePage: React.FC = () => {
     if (!movieToPublish) return;
     setIsActionLoading(true);
     try {
-      await adminMovieService.publishMovie(movieToPublish.id);
+      const published = await adminMovieService.publishMovie(movieToPublish.id);
       toast.success(
-        movieToPublish.status === "FAILED"
-          ? `Đã kích hoạt xử lý lại video cho phim "${movieToPublish.title}".`
-          : `Đã nhận yêu cầu xuất bản phim "${movieToPublish.title}".`,
+        published.status === "READY"
+          ? `Phim "${movieToPublish.title}" đã sẵn sàng phát.`
+          : `Đã gửi video phim "${movieToPublish.title}" xử lý.`,
       );
       setMovieToPublish(null);
       fetchMovies();
@@ -244,7 +285,6 @@ export const AdminMoviePage: React.FC = () => {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* 1. Header Trang Quản Trị Phim */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-[28px]">
@@ -269,19 +309,17 @@ export const AdminMoviePage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Thẻ thống kê chỉ số phim (Movie Summary Header) */}
       <MovieStatisticsCards
         movies={movies}
         totalItems={totalItems}
         loading={isLoading && movies.length === 0}
       />
 
-      {/* 3. Thanh lọc & Tìm kiếm đa năng */}
       <MovieFilterBar
         search={search}
         onSearchChange={setSearch}
         sort={sort}
-        onSortChange={(value) => setParam('sortDir', value)}
+        onSortChange={(value) => setParam("sortDir", value)}
         typeFilter={typeFilter}
         onTypeFilterChange={(val) => setParam("type", val)}
         statusFilter={statusFilter}
@@ -309,7 +347,6 @@ export const AdminMoviePage: React.FC = () => {
         onReset={resetFilters}
       />
 
-      {/* 3. Bảng danh sách Phim */}
       {loadError && (
         <div
           role="alert"
@@ -327,7 +364,9 @@ export const AdminMoviePage: React.FC = () => {
         </div>
       )}
       <div aria-busy={isLoading} className="relative">
-        {isLoading && movies.length > 0 && <DataUpdatingStatus label="Đang cập nhật phim" />}
+        {isLoading && movies.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật phim" />
+        )}
         <MovieTable
           movies={movies}
           isLoading={isLoading && movies.length === 0}
@@ -345,7 +384,6 @@ export const AdminMoviePage: React.FC = () => {
         />
       </div>
 
-      {/* 4. Phân trang đồng bộ URL */}
       {totalItems > 0 && (
         <Pagination
           page={page}
@@ -358,7 +396,7 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
-      {/* 5. Drawer Chi tiết phim */}
+      {/* Chi tiết phim */}
       <MovieDetailDrawer
         isOpen={Boolean(selectedMovieForDetail)}
         onClose={() => setSelectedMovieForDetail(null)}
@@ -380,7 +418,7 @@ export const AdminMoviePage: React.FC = () => {
         }}
       />
 
-      {/* 7. Confirm Dialog: Xóa mềm phim */}
+      {/* Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(movieToDelete)}
         title="Xác nhận xóa phim"
@@ -397,7 +435,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToDelete(null)}
       />
 
-      {/* 8. Confirm Dialog: Khôi phục phim */}
+      {/* Dialog: Khôi phục phim */}
       <ConfirmDialog
         isOpen={Boolean(movieToRestore)}
         title="Khôi phục phim đã xóa"
@@ -414,7 +452,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToRestore(null)}
       />
 
-      {/* 9. Confirm Dialog: Xuất bản phim (hoặc Retry Transcode) */}
+      {/* Dialog: Xuất bản phim */}
       <ConfirmDialog
         isOpen={Boolean(movieToPublish)}
         title={
@@ -439,7 +477,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToPublish(null)}
       />
 
-      {/* 10. Modal Tải lên Video Chunked cho Phim lẻ */}
+      {/* Modal Tải lên Video Chunked cho Phim lẻ */}
       {movieForUpload && (
         <ChunkUploadModal
           isOpen={Boolean(movieForUpload)}
@@ -460,7 +498,7 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
-      {/* 11. Modal Xem trước Video HLS Player */}
+      {/* Modal Xem trước Video HLS Player */}
       <VideoPreviewModal
         isOpen={Boolean(previewTarget)}
         onClose={() => setPreviewTarget(null)}
@@ -468,7 +506,7 @@ export const AdminMoviePage: React.FC = () => {
         onPublished={fetchMovies}
       />
 
-      {/* 12. Drawer Quản lý Bình luận của Phim */}
+      {/* Drawer Quản lý Bình luận của Phim */}
       <MovieCommentsDrawer
         isOpen={Boolean(movieForComments)}
         onClose={() => setMovieForComments(null)}

@@ -50,6 +50,8 @@ export interface ImageCropModalProps {
   onCropComplete: (file: File) => Promise<void> | void;
   /** Trạng thái đang tải lên từ component cha */
   isSubmitting?: boolean;
+  /** Dùng khi cropper được mở từ một lớp giao diện đang có z-index cao hơn mặc định. */
+  overlayClassName?: string;
 }
 
 export const ImageCropModal: React.FC<ImageCropModalProps> = ({
@@ -68,6 +70,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   quality = 0.92,
   onCropComplete,
   isSubmitting = false,
+  overlayClassName = 'z-50',
 }) => {
   const toast = useToast();
   const cropperRef = useRef<CropperRef>(null);
@@ -175,7 +178,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   const isBusy = isProcessing || isSubmitting;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 ${overlayClassName} flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200`}>
       <div className="relative w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header Modal */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">

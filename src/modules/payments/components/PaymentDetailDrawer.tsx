@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   CreditCard,
   User,
@@ -8,16 +8,16 @@ import {
   ExternalLink,
   RotateCcw,
   AlertCircle,
-} from 'lucide-react';
-import { Drawer } from '../../../components/ui/Drawer';
-import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
+} from "lucide-react";
+import { Drawer } from "../../../components/ui/Drawer";
+import { Badge, type BadgeVariant } from "../../../components/ui/Badge";
 import type {
   AdminPaymentDetail,
   PaymentOrderStatus,
   RefundStatus,
-} from '../types/payment.types';
-import { formatCurrency, formatDate } from '../../../utils/formatters';
-import { statusLabel } from '../../../utils/statusLabels';
+} from "../types/payment.types";
+import { formatCurrency, formatDate } from "../../../utils/formatters";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";
 
 interface PaymentDetailDrawerProps {
   isOpen: boolean;
@@ -30,22 +30,22 @@ const statusBadgeConfig: Record<
   PaymentOrderStatus,
   { label: string; variant: BadgeVariant }
 > = {
-  COMPLETED: { label: 'Thành công', variant: 'success' },
-  PENDING: { label: 'Đang chờ', variant: 'warning' },
-  FAILED: { label: 'Thất bại', variant: 'danger' },
-  CANCELLED: { label: 'Đã hủy', variant: 'slate' },
-  REFUNDED: { label: 'Đã hoàn tiền', variant: 'purple' },
+  COMPLETED: { label: "Thành công", variant: "success" },
+  PENDING: { label: "Đang chờ", variant: "warning" },
+  FAILED: { label: "Thất bại", variant: "danger" },
+  CANCELLED: { label: "Đã hủy", variant: "slate" },
+  REFUNDED: { label: "Đã hoàn tiền", variant: "purple" },
 };
 
 const refundStatusConfig: Record<
   RefundStatus,
   { label: string; variant: BadgeVariant }
 > = {
-  REQUESTED: { label: 'Chờ duyệt', variant: 'warning' },
-  PROCESSING: { label: 'Đang xử lý', variant: 'info' },
-  COMPLETED: { label: 'Đã hoàn tất', variant: 'success' },
-  CANCELLED: { label: 'Đã hủy', variant: 'slate' },
-  REJECTED: { label: 'Từ chối', variant: 'danger' },
+  REQUESTED: { label: "Chờ duyệt", variant: "warning" },
+  PROCESSING: { label: "Đang xử lý", variant: "info" },
+  COMPLETED: { label: "Đã hoàn tất", variant: "success" },
+  CANCELLED: { label: "Đã hủy", variant: "slate" },
+  REJECTED: { label: "Từ chối", variant: "danger" },
 };
 
 export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
@@ -87,19 +87,18 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                   Mã: #{detail.transactionCode || detail.id}
                 </span>
                 <span className="text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                  {detail.gateway || 'PayOS'}
+                  {detail.gateway || "PayOS"}
                 </span>
               </div>
             </div>
             <div className="text-right">
               <Badge
-                variant={
-                  statusBadgeConfig[detail.status]?.variant || 'default'
-                }
+                variant={statusBadgeConfig[detail.status]?.variant || "default"}
                 dot
                 size="md"
               >
-                {statusBadgeConfig[detail.status]?.label || statusLabel(detail.status)}
+                {statusBadgeConfig[detail.status]?.label ||
+                  statusMovieLabel(detail.status)}
               </Badge>
               {detail.refundedAmount && detail.refundedAmount > 0 ? (
                 <div className="text-xs font-semibold text-rose-500 mt-2">
@@ -110,7 +109,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
           </div>
 
           {/* Checkout URL nếu đơn còn PENDING */}
-          {detail.status === 'PENDING' && detail.checkoutUrl && (
+          {detail.status === "PENDING" && detail.checkoutUrl && (
             <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-3 text-sm">
               <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -152,7 +151,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
               {detail.user ? (
                 <div className="space-y-1.5 text-sm">
                   <div className="font-medium text-slate-900 dark:text-slate-100">
-                    {detail.user.name || 'Không có tên'}
+                    {detail.user.name || "Không có tên"}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
                     {detail.user.email}
@@ -205,7 +204,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 Mã giao dịch PayOS:
               </span>
               <span className="font-mono text-xs text-slate-800 dark:text-slate-200">
-                {detail.gatewayTransactionId || detail.transactionCode || '—'}
+                {detail.gatewayTransactionId || detail.transactionCode || "—"}
               </span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800/60">
@@ -213,7 +212,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 Cổng thanh toán:
               </span>
               <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                {detail.gateway || 'PayOS'}
+                {detail.gateway || "PayOS"}
               </span>
             </div>
             <div className="flex justify-between py-1">
@@ -221,7 +220,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 Thời hạn gói áp dụng:
               </span>
               <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                {detail.durationDays ? `${detail.durationDays} ngày` : '—'}
+                {detail.durationDays ? `${detail.durationDays} ngày` : "—"}
               </span>
             </div>
           </div>
@@ -289,7 +288,9 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <RotateCcw className="w-4 h-4 text-rose-500" />
-                <span>Lịch sử hoàn tiền ({detail.refundHistory?.length || 0})</span>
+                <span>
+                  Lịch sử hoàn tiền ({detail.refundHistory?.length || 0})
+                </span>
               </div>
             </div>
 
@@ -298,7 +299,7 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 {detail.refundHistory.map((rf) => {
                   const rfCfg = refundStatusConfig[rf.status] || {
                     label: rf.status,
-                    variant: 'default',
+                    variant: "default",
                   };
                   return (
                     <div
@@ -323,7 +324,8 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                       </div>
                       {rf.reason && (
                         <div className="text-slate-600 dark:text-slate-300">
-                          <span className="text-slate-400">Lý do:</span> {rf.reason}
+                          <span className="text-slate-400">Lý do:</span>{" "}
+                          {rf.reason}
                         </div>
                       )}
                       {rf.refundTransactionCode && (

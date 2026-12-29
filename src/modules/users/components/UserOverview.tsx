@@ -29,7 +29,7 @@ export function UserOverview({
     {
       label: "Người dùng",
       value: totalItems.toLocaleString("vi-VN"),
-      note: "Tổng tài khoản trong hệ thống",
+      note: "Tổng người dùng trong hệ thống",
       tone: "from-cyan-500/10",
       icon: Users,
       iconTone: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
@@ -37,7 +37,7 @@ export function UserOverview({
     {
       label: "Hoạt động",
       value: users
-        .filter((user) => !user.isBanned)
+        .filter((user) => user.accountStatus === "ACTIVE")
         .length.toLocaleString("vi-VN"),
       note: `Trong ${users.length} tài khoản đang hiển thị`,
       tone: "from-emerald-500/10",
@@ -47,7 +47,7 @@ export function UserOverview({
     {
       label: "Hội viên VIP",
       value: users.filter((user) => user.isVip).length.toLocaleString("vi-VN"),
-      note: "Trong trang dữ liệu hiện tại",
+      note: `Trong ${users.length} tài khoản đang hiển thị`,
       tone: "from-violet-500/10",
       icon: SquareUser,
       iconTone: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
@@ -57,7 +57,7 @@ export function UserOverview({
       value: users
         .filter((user) => user.isBanned)
         .length.toLocaleString("vi-VN"),
-      note: "Trong trang dữ liệu hiện tại",
+      note: `Trong ${users.length} tài khoản đang hiển thị`,
       tone: "from-rose-500/10",
       icon: Lock,
       iconTone: "bg-rose-500/15 text-rose-700 dark:text-rose-300",

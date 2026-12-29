@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import Hls from 'hls.js';
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import Hls from "hls.js";
 import {
   X,
   Play,
@@ -11,11 +11,10 @@ import {
   FastForward,
   Rewind,
   Settings,
-  Sparkles,
-} from 'lucide-react';
+} from "lucide-react";
 import { previewService } from "../services/previewService";
-import type { AdminPreview, VideoPreviewTarget } from '../types/preview.types';
-import { Button } from '../../../components/ui/Button';
+import type { AdminPreview, VideoPreviewTarget } from "../types/preview.types";
+import { Button } from "../../../components/ui/Button";
 
 export interface VideoPreviewModalProps {
   isOpen: boolean;
@@ -31,14 +30,14 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
   onPublished,
 }) => {
   const [preview, setPreview] = useState<AdminPreview | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const notify = useRef(onPublished);
   notify.current = onPublished;
   useEffect(() => {
     setPreview(null);
-    setLoadError('');
+    setLoadError("");
     if (!isOpen || !target) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -47,18 +46,32 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
       try {
         const next = await previewService.get(target, controller.signal);
         if (controller.signal.aborted) return;
-        if (previous?.type === 'RAW' && next.type === 'HLS') notify.current?.();
-        const polling = next.publicationStatus === 'QUEUED' || next.publicationStatus === 'RUNNING';
-        const media = previous?.type === next.type && polling ? { ...next, url: previous.url } : next;
+        if (previous?.type === "RAW" && next.type === "HLS") notify.current?.();
+        const polling =
+          next.publicationStatus === "QUEUED" ||
+          next.publicationStatus === "RUNNING";
+        const media =
+          previous?.type === next.type && polling
+            ? { ...next, url: previous.url }
+            : next;
         setPreview(media);
         previous = media;
-        timer = setTimeout(read, polling ? 3000 : Math.max(1000, (next.expiresInSeconds - 10) * 1000));
+        timer = setTimeout(
+          read,
+          polling ? 3000 : Math.max(1000, (next.expiresInSeconds - 10) * 1000),
+        );
       } catch (err) {
-        if (!controller.signal.aborted) setLoadError(err instanceof Error ? err.message : 'Không tải được bản xem trước');
+        if (!controller.signal.aborted)
+          setLoadError(
+            err instanceof Error ? err.message : "Không tải được bản xem trước",
+          );
       }
     };
     void read();
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [isOpen, target, reload]);
 
   const publish = async () => {
@@ -67,9 +80,9 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
     try {
       await previewService.publish(target);
       notify.current?.();
-      setReload(n => n + 1);
+      setReload((n) => n + 1);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Xuất bản thất bại');
+      setLoadError(err instanceof Error ? err.message : "Xuất bản thất bại");
     } finally {
       setPublishing(false);
     }
@@ -96,7 +109,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
     const video = videoRef.current;
     if (!preview) return;
     const url = preview.url;
-    if (preview.type === 'HLS' && Hls.isSupported()) {
+    if (preview.type === "HLS" && Hls.isSupported()) {
       const hls = new Hls({
         capLevelToPlayerSize: true,
         autoStartLoad: true,
@@ -119,15 +132,15 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
-              setVideoError('Lỗi mạng khi tải luồng HLS m3u8');
+              setVideoError("Lỗi mạng khi tải luồng HLS m3u8");
               hls.startLoad();
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
-              setVideoError('Lỗi giải mã luồng video HLS');
+              setVideoError("Lỗi giải mã luồng video HLS");
               hls.recoverMediaError();
               break;
             default:
-              setVideoError('Không thể phát video này');
+              setVideoError("Không thể phát video này");
               hls.destroy();
               break;
           }
@@ -158,7 +171,10 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
   const togglePlay = useCallback(() => {
     if (!videoRef.current) return;
     if (videoRef.current.paused) {
-      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      videoRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {});
     } else {
       videoRef.current.pause();
       setIsPlaying(false);
@@ -168,7 +184,10 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
   // Tua nhanh / lùi 10 giây
   const handleSeekOffset = (offset: number) => {
     if (!videoRef.current) return;
-    videoRef.current.currentTime = Math.max(0, Math.min(videoRef.current.currentTime + offset, duration));
+    videoRef.current.currentTime = Math.max(
+      0,
+      Math.min(videoRef.current.currentTime + offset, duration),
+    );
   };
 
   // Thay đổi vị trí tua trên timeline
@@ -221,26 +240,29 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
   };
 
   const formatTime = (secs: number) => {
-    if (!isFinite(secs) || secs < 0) return '00:00';
+    if (!isFinite(secs) || secs < 0) return "00:00";
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = Math.floor(secs % 60);
     if (h > 0) {
-      return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
     }
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
   if (!isOpen || !target) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl rounded-2xl bg-[#090d16] border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-3xl max-h-[86vh] rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800/80 bg-[#131c2e]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#131c2e]">
           <div className="min-w-0 pr-4">
-            <h3 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2 truncate">
-              <Play size={16} className="text-cyan-400 shrink-0 fill-cyan-400" />
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 truncate">
+              <Play
+                size={16}
+                className="text-cyan-400 shrink-0 fill-cyan-400"
+              />
               <span>{target.title}</span>
               {target.episodeNumber && (
                 <span className="px-2 py-0.5 rounded text-xs font-semibold bg-purple-500/20 text-purple-400 border border-purple-500/30">
@@ -249,35 +271,51 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
               )}
             </h3>
             <p className="text-[11px] text-slate-400 truncate mt-0.5 font-mono">
-              {loadError || (preview ? (preview.status === 'READY' && preview.type === 'RAW' ? 'Đang phát bản hiện tại · ' : '') + ({
-                STAGED: 'File gốc chờ xuất bản', QUEUED: 'Bản mới đang chờ xử lý', RUNNING: 'Bản mới đang xử lý',
-                FAILED: 'Xử lý bản mới thất bại', PUBLISHED: 'Bản HLS đã xuất bản',
-              }[preview.publicationStatus]) : 'Đang lấy bản xem trước…')}
+              {loadError ||
+                (preview
+                  ? (preview.status === "READY" && preview.type === "RAW"
+                      ? "Đang phát bản hiện tại · "
+                      : "") +
+                    {
+                      STAGED: "File gốc chờ xuất bản",
+                      QUEUED: "Bản mới đang chờ xử lý",
+                      RUNNING: "Bản mới đang xử lý",
+                      FAILED: "Xử lý bản mới thất bại",
+                      PUBLISHED: "Bản HLS đã xuất bản",
+                    }[preview.publicationStatus]
+                  : "Đang lấy bản xem trước…")}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Khung Video Player 16:9 */}
-        <div ref={containerRef} className="relative aspect-video bg-black flex items-center justify-center group overflow-hidden">
+        <div
+          ref={containerRef}
+          className="relative aspect-video bg-black flex items-center justify-center group overflow-hidden"
+        >
           <video
             ref={videoRef}
             className="w-full h-full object-contain cursor-pointer"
             onClick={togglePlay}
             onTimeUpdate={() => {
-              if (videoRef.current) setCurrentTime(videoRef.current.currentTime);
+              if (videoRef.current)
+                setCurrentTime(videoRef.current.currentTime);
             }}
             onLoadedMetadata={() => {
               if (videoRef.current) setDuration(videoRef.current.duration);
             }}
-            onError={() => { if (preview) setVideoError("Trình duyệt không phát được video này"); }}
+            onError={() => {
+              if (preview)
+                setVideoError("Trình duyệt không phát được video này");
+            }}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
           />
@@ -285,9 +323,12 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
           {/* Lỗi phát video nếu có */}
           {videoError && (
             <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center text-center p-4">
-              <p className="text-sm font-semibold text-rose-400">{videoError}</p>
+              <p className="text-sm font-semibold text-rose-400">
+                {videoError}
+              </p>
               <p className="text-xs text-slate-400 mt-1">
-                Video có thể đang trong quá trình FFmpeg transcode hoặc chưa sẵn sàng phát.
+                Video có thể đang trong quá trình FFmpeg transcode hoặc chưa sẵn
+                sàng phát.
               </p>
               <Button
                 type="button"
@@ -295,7 +336,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                 size="sm"
                 onClick={() => {
                   if (videoRef.current) {
-                    setReload(n => n + 1);
+                    setReload((n) => n + 1);
                     setVideoError(null);
                   }
                 }}
@@ -369,7 +410,11 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                     onClick={toggleMute}
                     className="p-1 hover:text-cyan-400 transition-colors"
                   >
-                    {isMuted || volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                    {isMuted || volume === 0 ? (
+                      <VolumeX size={17} />
+                    ) : (
+                      <Volume2 size={17} />
+                    )}
                   </button>
                   <input
                     type="range"
@@ -398,7 +443,9 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                       className="px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-cyan-400 font-mono text-[11px] font-semibold flex items-center gap-1 transition-colors"
                     >
                       <Settings size={12} />
-                      {currentQualityIndex === -1 ? 'Auto' : qualities[currentQualityIndex]}
+                      {currentQualityIndex === -1
+                        ? "Auto"
+                        : qualities[currentQualityIndex]}
                     </button>
 
                     {isQualityMenuOpen && (
@@ -407,7 +454,9 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                           type="button"
                           onClick={() => handleChangeQuality(-1)}
                           className={`w-full text-left px-3 py-1.5 hover:bg-slate-800 ${
-                            currentQualityIndex === -1 ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                            currentQualityIndex === -1
+                              ? "text-cyan-400 font-bold"
+                              : "text-slate-300"
                           }`}
                         >
                           Auto
@@ -418,7 +467,9 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
                             type="button"
                             onClick={() => handleChangeQuality(idx)}
                             className={`w-full text-left px-3 py-1.5 hover:bg-slate-800 ${
-                              currentQualityIndex === idx ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                              currentQualityIndex === idx
+                                ? "text-cyan-400 font-bold"
+                                : "text-slate-300"
                             }`}
                           >
                             {q}
@@ -444,24 +495,25 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
         </div>
 
         {/* Footer Modal: Thông tin kiểm tra chất lượng & Xuất bản nhanh */}
-        <div className="px-5 py-3 border-t border-slate-800/80 bg-[#131c2e] flex items-center justify-between">
-          <div className="text-xs text-slate-400 flex items-center gap-2">
-            <Sparkles size={14} className="text-cyan-400" />
-            <span>Kiểm tra: Đồng bộ âm thanh, giật khung hình và các mức phân giải HLS</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {preview && ['STAGED', 'FAILED'].includes(preview.publicationStatus) && (
-              <Button
-                type="button"
-                variant="primary" disabled={publishing}
-                size="sm"
-                onClick={publish}
-              >
-                {preview.publicationStatus === 'FAILED' ? 'Thử xuất bản lại' : 'Xuất bản'}
-              </Button>
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#131c2e] flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2">
+            {preview &&
+              ["STAGED", "FAILED"].includes(preview.publicationStatus) && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={publishing}
+                  size="sm"
+                  onClick={publish}
+                >
+                  {preview.publicationStatus === "FAILED"
+                    ? "Thử xuất bản lại"
+                    : "Xuất bản"}
+                </Button>
+              )}
+            {loadError && (
+              <Button onClick={() => setReload((n) => n + 1)}>Tải lại</Button>
             )}
-            {loadError && <Button onClick={() => setReload(n => n + 1)}>Tải lại</Button>}
             <Button type="button" variant="ghost" size="sm" onClick={onClose}>
               Đóng
             </Button>

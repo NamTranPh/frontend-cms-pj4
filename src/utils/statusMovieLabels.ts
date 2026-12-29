@@ -19,7 +19,7 @@ const labels: Record<string, string> = {
   EXPIRED: "Đã hết hạn",
 };
 
-export function statusLabel(
+export function statusMovieLabel(
   status: string | null | undefined,
   fallback = "Chưa xác định",
 ): string {

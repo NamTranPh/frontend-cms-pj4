@@ -49,6 +49,7 @@ Giao diện quản trị nền tảng phim cần truyền tải cảm giác **ki
 - **Lọc ngày giao dịch:** lịch sử mua gói và hoàn tiền dùng chung `DateRangePicker` với Dashboard; chọn ngày bắt đầu/kết thúc trong một popover và áp dụng cùng lúc. Kiểm duyệt hiện chỉ có hai tiêu chí lọc nên hiển thị trực tiếp trên thanh công cụ, không mở modal.
 - **Quốc tịch diễn viên:** bộ lọc và form dùng `CountryCombobox`, tìm kiếm tên quốc gia trong danh sách; option gửi chuỗi `nationality` tương thích backend. Giữ giá trị cũ ngoài danh sách khi chỉnh sửa hồ sơ.
 - **Tables:** header dễ phân biệt, dòng chia bằng border mảnh; hover nhẹ. Cột thao tác có tooltip và accessible label. Bảng rộng không làm tràn toàn trang trên mobile.
+- **Tiến trình tải video trong workspace phim:** phim lẻ hiển thị tiến trình ngay trong mục video của form; phim bộ hiển thị ngay dưới dòng tập đang tải. Tên tệp, phần trăm, tốc độ, thời gian còn lại, lỗi, hủy và thử lại phải ở cùng ngữ cảnh với video đó. Upload xong không đồng nghĩa video đã sẵn sàng phát; trạng thái xử lý lấy từ backend.
 - **Badges:** dùng màu semantic nhất quán cho trạng thái active, pending, failed, banned, draft và VIP; luôn kèm chữ.
 - **Nhãn trạng thái:** mọi status code từ API được ánh xạ sang tiếng Việt trước khi hiển thị. `ACTIVE` hiển thị **Hoạt động** thống nhất ở header, bảng, drawer và bộ lọc. Code backend chỉ dùng làm giá trị logic/query, không đặt trong nhãn hoặc toast.
 - **Charts:** có đơn vị, legend, nhãn trục và tooltip; màu chuỗi khác nhau đủ phân biệt. Chỉ vẽ từ dữ liệu API thật.
