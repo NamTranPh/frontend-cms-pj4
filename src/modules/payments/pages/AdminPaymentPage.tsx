@@ -1,4 +1,4 @@
-import { statusLabel } from "../../../utils/statusLabels";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { RotateCcw } from "lucide-react";
 import { adminPaymentService } from "../services/adminPaymentService";
@@ -155,7 +155,7 @@ export const AdminPaymentPage: React.FC = () => {
     try {
       const updated = await adminPaymentService.syncPaymentStatus(order.id);
       toast.success(
-        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${statusLabel(updated.status)}]`,
+        `Đã đồng bộ đơn #${order.transactionCode || order.id.slice(0, 8)}: Trạng thái hiện tại [${statusMovieLabel(updated.status)}]`,
       );
       loadOrders();
       loadStatistics();

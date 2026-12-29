@@ -285,7 +285,6 @@ export const AdminMoviePage: React.FC = () => {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* 1. Header Trang Quản Trị Phim */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-[28px]">
@@ -310,14 +309,12 @@ export const AdminMoviePage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Thẻ thống kê chỉ số phim (Movie Summary Header) */}
       <MovieStatisticsCards
         movies={movies}
         totalItems={totalItems}
         loading={isLoading && movies.length === 0}
       />
 
-      {/* 3. Thanh lọc & Tìm kiếm đa năng */}
       <MovieFilterBar
         search={search}
         onSearchChange={setSearch}
@@ -350,7 +347,6 @@ export const AdminMoviePage: React.FC = () => {
         onReset={resetFilters}
       />
 
-      {/* 3. Bảng danh sách Phim */}
       {loadError && (
         <div
           role="alert"
@@ -388,7 +384,6 @@ export const AdminMoviePage: React.FC = () => {
         />
       </div>
 
-      {/* 4. Phân trang đồng bộ URL */}
       {totalItems > 0 && (
         <Pagination
           page={page}
@@ -401,7 +396,7 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
-      {/* 5. Drawer Chi tiết phim */}
+      {/* Chi tiết phim */}
       <MovieDetailDrawer
         isOpen={Boolean(selectedMovieForDetail)}
         onClose={() => setSelectedMovieForDetail(null)}
@@ -423,7 +418,7 @@ export const AdminMoviePage: React.FC = () => {
         }}
       />
 
-      {/* 7. Confirm Dialog: Xóa mềm phim */}
+      {/* Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(movieToDelete)}
         title="Xác nhận xóa phim"
@@ -440,7 +435,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToDelete(null)}
       />
 
-      {/* 8. Confirm Dialog: Khôi phục phim */}
+      {/* Dialog: Khôi phục phim */}
       <ConfirmDialog
         isOpen={Boolean(movieToRestore)}
         title="Khôi phục phim đã xóa"
@@ -457,7 +452,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToRestore(null)}
       />
 
-      {/* 9. Confirm Dialog: Xuất bản phim (hoặc Retry Transcode) */}
+      {/* Dialog: Xuất bản phim */}
       <ConfirmDialog
         isOpen={Boolean(movieToPublish)}
         title={
@@ -482,7 +477,7 @@ export const AdminMoviePage: React.FC = () => {
         onClose={() => setMovieToPublish(null)}
       />
 
-      {/* 10. Modal Tải lên Video Chunked cho Phim lẻ */}
+      {/* Modal Tải lên Video Chunked cho Phim lẻ */}
       {movieForUpload && (
         <ChunkUploadModal
           isOpen={Boolean(movieForUpload)}
@@ -503,7 +498,7 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
-      {/* 11. Modal Xem trước Video HLS Player */}
+      {/* Modal Xem trước Video HLS Player */}
       <VideoPreviewModal
         isOpen={Boolean(previewTarget)}
         onClose={() => setPreviewTarget(null)}
@@ -511,7 +506,7 @@ export const AdminMoviePage: React.FC = () => {
         onPublished={fetchMovies}
       />
 
-      {/* 12. Drawer Quản lý Bình luận của Phim */}
+      {/* Drawer Quản lý Bình luận của Phim */}
       <MovieCommentsDrawer
         isOpen={Boolean(movieForComments)}
         onClose={() => setMovieForComments(null)}

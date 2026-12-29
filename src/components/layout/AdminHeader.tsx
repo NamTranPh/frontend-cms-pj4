@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { breadcrumbForPath } from './breadcrumbs';
+import { breadcrumbForPath } from "./breadcrumbs";
 import { Menu, LogOut, User, Bell, ChevronDown, KeyRound } from "lucide-react";
 import { ROUTES } from "../../config/routes.config";
 import { useAuth } from "../../modules/auth/hooks/useAuth";
@@ -10,7 +10,7 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Avatar } from "../ui/Avatar";
 import { NotificationDropdown } from "../../modules/notifications/components/NotificationDropdown";
 import { notificationService } from "../../modules/notifications/services/notificationService";
-import { statusLabel } from '../../utils/statusLabels';
+import { statusMovieLabel } from "../../utils/statusMovieLabels";
 
 interface AdminHeaderProps {
   isSidebarCollapsed: boolean;
@@ -124,7 +124,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <Bell size={18} />
             {unreadCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cyan-500 text-slate-950 font-bold text-[10px] flex items-center justify-center shadow-md shadow-cyan-500/30 animate-pulse">
-                {unreadCount > 99 ? '99+' : unreadCount}
+                {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
           </button>
@@ -192,7 +192,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     {user?.role || "ADMIN"}
                   </span>
                   <span className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    {statusLabel(user?.accountStatus, 'Hoạt động')}
+                    {statusMovieLabel(user?.accountStatus, "Hoạt động")}
                   </span>
                 </div>
               </div>

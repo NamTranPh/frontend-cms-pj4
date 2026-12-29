@@ -1,15 +1,9 @@
-import React from 'react';
-import {
-  RotateCcw,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  User,
-} from 'lucide-react';
-import type { PaymentRefund, RefundStatus } from '../types/payment.types';
-import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
-import { formatCurrency, formatDate } from '../../../utils/formatters';
+import React from "react";
+import { RotateCcw, CheckCircle2, XCircle, Clock, User } from "lucide-react";
+import type { PaymentRefund, RefundStatus } from "../types/payment.types";
+import { Badge, type BadgeVariant } from "../../../components/ui/Badge";
+import { Button } from "../../../components/ui/Button";
+import { formatCurrency, formatDate } from "../../../utils/formatters";
 
 interface RefundTableProps {
   refunds: PaymentRefund[];
@@ -22,11 +16,11 @@ const statusBadgeConfig: Record<
   RefundStatus,
   { label: string; variant: BadgeVariant }
 > = {
-  REQUESTED: { label: 'Chờ xử lý', variant: 'warning' },
-  PROCESSING: { label: 'Đang xử lý', variant: 'info' },
-  COMPLETED: { label: 'Đã hoàn tất', variant: 'success' },
-  CANCELLED: { label: 'Đã hủy', variant: 'slate' },
-  REJECTED: { label: 'Bị từ chối', variant: 'danger' },
+  REQUESTED: { label: "Chờ xử lý", variant: "warning" },
+  PROCESSING: { label: "Đang xử lý", variant: "info" },
+  COMPLETED: { label: "Đã hoàn tất", variant: "success" },
+  CANCELLED: { label: "Đã hủy", variant: "slate" },
+  REJECTED: { label: "Bị từ chối", variant: "danger" },
 };
 
 export const RefundTable: React.FC<RefundTableProps> = ({
@@ -55,7 +49,8 @@ export const RefundTable: React.FC<RefundTableProps> = ({
           Chưa có yêu cầu hoàn tiền nào
         </h4>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-          Các yêu cầu hoàn tiền từ khách hàng hoặc Admin tạo sẽ hiển thị tại đây.
+          Các yêu cầu hoàn tiền từ khách hàng hoặc Admin tạo sẽ hiển thị tại
+          đây.
         </p>
       </div>
     );
@@ -93,13 +88,13 @@ export const RefundTable: React.FC<RefundTableProps> = ({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
             {refunds.map((rf) => {
               const statusCfg = statusBadgeConfig[rf.status] || {
-                label: statusLabel(rf.status),
-                variant: 'default',
+                label: statusMovieLabel(rf.status),
+                variant: "default",
               };
               const canProcess =
-                rf.status === 'REQUESTED' || rf.status === 'PROCESSING';
+                rf.status === "REQUESTED" || rf.status === "PROCESSING";
               const canCancel =
-                rf.status === 'REQUESTED' || rf.status === 'PROCESSING';
+                rf.status === "REQUESTED" || rf.status === "PROCESSING";
 
               return (
                 <tr
@@ -135,8 +130,11 @@ export const RefundTable: React.FC<RefundTableProps> = ({
 
                   {/* Lý do & Mã GD hoàn */}
                   <td className="py-3 px-4 max-w-xs">
-                    <div className="text-xs text-slate-800 dark:text-slate-200 line-clamp-1" title={rf.reason}>
-                      {rf.reason || '—'}
+                    <div
+                      className="text-xs text-slate-800 dark:text-slate-200 line-clamp-1"
+                      title={rf.reason}
+                    >
+                      {rf.reason || "—"}
                     </div>
                     {rf.refundTransactionCode && (
                       <div className="text-[11px] font-mono text-cyan-600 dark:text-cyan-400 mt-0.5">
@@ -144,7 +142,10 @@ export const RefundTable: React.FC<RefundTableProps> = ({
                       </div>
                     )}
                     {rf.adminNote && (
-                      <div className="text-[11px] text-slate-400 italic line-clamp-1 mt-0.5" title={rf.adminNote}>
+                      <div
+                        className="text-[11px] text-slate-400 italic line-clamp-1 mt-0.5"
+                        title={rf.adminNote}
+                      >
                         Ghi chú: {rf.adminNote}
                       </div>
                     )}
@@ -208,4 +209,4 @@ export const RefundTable: React.FC<RefundTableProps> = ({
     </div>
   );
 };
-import { statusLabel } from '../../../utils/statusLabels';
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";

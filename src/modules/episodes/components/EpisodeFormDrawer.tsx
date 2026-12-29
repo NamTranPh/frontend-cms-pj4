@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Video, Image as ImageIcon, Loader2, UploadCloud, Film, X } from 'lucide-react';
+import { Image as ImageIcon, Loader2, UploadCloud, Film, X } from 'lucide-react';
 import { Drawer } from '../../../components/ui/Drawer/Drawer';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
@@ -9,8 +9,11 @@ import { adminEpisodeService } from '../services/adminEpisodeService';
 import { UploadProgressBar } from '../../upload/components/UploadProgressBar';
 import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
-import { getBrowserImageUrl, readVideoDurationMinutes } from '../../media/videoMetadata';
+import { formatVideoDuration, getBrowserImageUrl, readVideoMetadata } from '../../media/videoMetadata';
 import { LocalVideoPreviewModal } from '../../media/LocalVideoPreviewModal';
+import { DatePicker } from '../../../components/ui/DatePicker';
+import { Tooltip } from '../../../components/ui/Tooltip';
+import { toIsoDate } from '../../../utils/dateFormat';
 
 export interface EpisodeFormDrawerProps {
   isOpen: boolean;
@@ -45,6 +48,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState<number | string>(0);
+  const [selectedVideoDurationSeconds, setSelectedVideoDurationSeconds] = useState<number | null>(null);
   const [durationReadError, setDurationReadError] = useState('');
   const [isReadingDuration, setIsReadingDuration] = useState(false);
   const [airDate, setAirDate] = useState('');
@@ -52,6 +56,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const durationReadRequestRef = useRef(0);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -77,12 +82,13 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
       setTitle(`Tập ${suggestedEpisodeNumber}`);
       setDescription('');
       setDuration(0);
-      setAirDate(new Date().toISOString().slice(0, 10));
+      setAirDate(toIsoDate(new Date()));
       setThumbnailUrl('');
       setThumbnailPreviewUrl(null);
     }
     durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError('');
     setErrors({});
@@ -97,6 +103,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
     if (!file) {
       durationReadRequestRef.current += 1;
       setSelectedVideoFile(null);
+      setSelectedVideoDurationSeconds(null);
       setDuration(initialData?.duration ?? 0);
       setDurationReadError('');
       setIsReadingDuration(false);
@@ -106,10 +113,15 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
     setSelectedVideoFile(file);
     setDurationReadError('');
     setIsReadingDuration(true);
-    void readVideoDurationMinutes(file)
-      .then((minutes) => { if (durationReadRequestRef.current === requestId) setDuration(minutes); })
+    void readVideoMetadata(file)
+      .then((metadata) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        setDuration(metadata.durationSeconds);
+        setSelectedVideoDurationSeconds(metadata.durationSeconds);
+      })
       .catch((cause: unknown) => {
         if (durationReadRequestRef.current !== requestId) return;
+        setSelectedVideoDurationSeconds(null);
         if (!isEdit) setDuration(0);
         setDurationReadError(cause instanceof Error ? cause.message : 'Không đọc được thời lượng video.');
       })
@@ -227,15 +239,15 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
 
           <div className="space-y-1">
             <Input
-              label="Thời lượng (Phút)"
-              type="number"
+              label="Thời lượng video"
+              type="text"
               min={0}
-              value={duration}
+              value={formatVideoDuration(Number(duration))}
               readOnly
               disabled={isLoading || isUploadBusy}
             />
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {isReadingDuration ? 'Đang đọc thời lượng video...' : 'Tự lấy từ video đã chọn.'}
+              {isReadingDuration ? 'Đang đọc thời lượng video...' : 'Lưu theo giây; tự lấy từ video đã chọn.'}
             </p>
             {durationReadError && <p role="status" className="text-[11px] text-amber-600 dark:text-amber-400">{durationReadError}</p>}
           </div>
@@ -253,13 +265,10 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             required
           />
 
-          <Input
-            label="Ngày phát sóng (Air Date)"
-            type="date"
-            value={airDate}
-            onChange={(e) => setAirDate(e.target.value)}
-            disabled={isLoading || isUploadBusy}
-          />
+          <div className="text-xs">
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">Ngày phát sóng</label>
+            <DatePicker name="airDate" value={airDate} onChange={setAirDate} disabled={isLoading || isUploadBusy} ariaLabel="Ngày phát sóng" />
+          </div>
         </div>
 
         {/* Tóm tắt nội dung tập */}
@@ -283,29 +292,45 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             Ảnh đại diện tập phim (Thumbnail 16:9)
           </label>
 
-          <div className="flex items-center gap-4">
-            <div className="w-36 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center">
+          <div className="relative h-24 w-40 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => thumbnailInputRef.current?.click()}
+              disabled={isUploadingThumb || isLoading || isUploadBusy}
+              aria-label={thumbnailPreviewUrl ? "Đổi thumbnail tập phim" : "Chọn thumbnail tập phim"}
+              className="absolute inset-0 grid h-full w-full place-items-center text-slate-500 transition-colors hover:bg-cyan-500/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500 disabled:cursor-not-allowed"
+            >
               {thumbnailPreviewUrl ? (
-                <img src={thumbnailPreviewUrl} alt="Thumbnail" className="w-full h-full object-cover" />
+                <img src={thumbnailPreviewUrl} alt="Thumbnail tập phim" className="h-full w-full object-cover" />
               ) : (
-                <Video size={24} className="text-slate-400" />
+                <span className="flex flex-col items-center gap-1 text-[11px]">
+                  {isUploadingThumb ? <Loader2 size={20} className="animate-spin text-cyan-500" /> : <ImageIcon size={20} className="text-cyan-500" />}
+                  Chọn / cắt ảnh
+                </span>
               )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-200">
-                {isUploadingThumb ? <Loader2 size={15} className="animate-spin text-cyan-500" /> : <ImageIcon size={15} className="text-cyan-500" />}
-                {isUploadingThumb ? 'Đang tải ảnh...' : thumbnailPreviewUrl ? 'Đổi / cắt ảnh' : 'Chọn / cắt ảnh'}
-                <input
-                type="file"
-                accept="image/*"
-                onChange={handleThumbnailSelect}
-                disabled={isUploadingThumb || isLoading || isUploadBusy}
-                className="hidden"
-              />
-              </label>
-              {thumbnailUrl && <button type="button" onClick={() => { setThumbnailUrl(''); setThumbnailPreviewUrl(null); }} disabled={isLoading || isUploadingThumb} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"><X size={14} /> Xóa ảnh</button>}
-            </div>
+            </button>
+            {thumbnailPreviewUrl && (
+              <div className="absolute right-1.5 top-1.5 z-10 flex gap-1">
+                <Tooltip content="Đổi thumbnail">
+                  <Button type="button" variant="secondary" size="icon-sm" onClick={() => thumbnailInputRef.current?.click()} disabled={isUploadingThumb || isLoading || isUploadBusy} aria-label="Đổi thumbnail">
+                    <ImageIcon size={14} />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="Xóa thumbnail">
+                  <Button type="button" variant="danger" size="icon-sm" onClick={() => { setThumbnailUrl(''); setThumbnailPreviewUrl(null); }} disabled={isLoading || isUploadingThumb || isUploadBusy} aria-label="Xóa thumbnail">
+                    <X size={14} />
+                  </Button>
+                </Tooltip>
+              </div>
+            )}
+            <input
+              ref={thumbnailInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleThumbnailSelect}
+              disabled={isUploadingThumb || isLoading || isUploadBusy}
+              className="hidden"
+            />
           </div>
         </div>
 
@@ -329,7 +354,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
                   <Film size={16} className="shrink-0 text-cyan-500" />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">{selectedVideoFile.name}</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · {isReadingDuration ? 'Đang đọc thời lượng' : `${duration} phút`}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · {isReadingDuration ? 'Đang đọc thời lượng' : formatVideoDuration(selectedVideoDurationSeconds)}</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -347,7 +372,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
                   : 'Chọn tệp video tập'}
               </span>
               <span className="text-[10px] text-slate-400 mt-0.5">
-                MP4, MKV, WebM · Có thể chọn sau
+                MP4, MKV, WebM · Thời lượng: {isEdit ? formatVideoDuration(initialData?.duration) : '0:00'} · Có thể chọn sau
               </span>
               <input
                 type="file"

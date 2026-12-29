@@ -170,7 +170,7 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
           {/* Tag Trạng thái */}
           {statusFilter !== "ALL" && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
-              <span>Trạng thái: {statusLabel(statusFilter)}</span>
+              <span>Trạng thái: {statusMovieLabel(statusFilter)}</span>
               <button
                 type="button"
                 onClick={() => onStatusFilterChange("ALL")}
@@ -233,4 +233,4 @@ export const MovieFilterBar: React.FC<MovieFilterBarProps> = ({
     </div>
   );
 };
-import { statusLabel } from "../../../utils/statusLabels";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";

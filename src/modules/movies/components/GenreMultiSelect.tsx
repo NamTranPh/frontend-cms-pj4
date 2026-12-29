@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Tag, Search, Check, X, ChevronDown } from 'lucide-react';
-import type { GenreItem } from '../../genres/types/genre.types';
-import { IconRenderer } from '../../genres/components/IconRenderer';
+// Lựa chọn thể loại
+import React, { useState, useRef, useEffect } from "react";
+import { Tag, Search, Check, X, ChevronDown } from "lucide-react";
+import type { GenreItem } from "../../genres/types/genre.types";
+import { IconRenderer } from "../../genres/components/IconRenderer";
 
 interface GenreMultiSelectProps {
   genres: GenreItem[];
@@ -17,10 +18,9 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
   error,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Đóng dropdown khi click bên ngoài
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -30,12 +30,12 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const filteredGenres = genres.filter((g) =>
-    g.name.toLowerCase().includes(search.toLowerCase().trim())
+    g.name.toLowerCase().includes(search.toLowerCase().trim()),
   );
 
   const toggleGenre = (genreId: string) => {
@@ -65,13 +65,12 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
         )}
       </div>
 
-      {/* Nút bấm kích hoạt mở Dropdown */}
       <div
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full min-h-[42px] px-3 py-2 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
           error
-            ? 'border-rose-500 bg-rose-50/20 dark:bg-rose-500/5'
-            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700'
+            ? "border-rose-500 bg-rose-50/20 dark:bg-rose-500/5"
+            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700"
         }`}
       >
         <div className="flex items-center gap-2 flex-1 flex-wrap">
@@ -105,19 +104,15 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
         </div>
         <ChevronDown
           className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ml-2 ${
-            isOpen ? 'rotate-180' : ''
+            isOpen ? "rotate-180" : ""
           }`}
         />
       </div>
 
-      {error && (
-        <p className="text-xs text-rose-500 mt-1">{error}</p>
-      )}
+      {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
 
-      {/* Popover Dropdown tìm kiếm & cuộn chọn */}
       {isOpen && (
         <div className="absolute z-50 left-0 right-0 mt-1.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          {/* Ô Tìm Kiếm Nhanh */}
           <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/80">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -132,7 +127,6 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
             </div>
           </div>
 
-          {/* Danh sách cuộn thể loại */}
           <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
             {filteredGenres.length === 0 ? (
               <div className="p-4 text-center text-xs text-slate-400">
@@ -147,16 +141,16 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
                     onClick={() => toggleGenre(genre.id)}
                     className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-cyan-500/10 dark:bg-cyan-500/20 text-[#002b80] dark:text-cyan-300 font-semibold'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        ? "bg-cyan-500/10 dark:bg-cyan-500/20 text-[#002b80] dark:text-cyan-300 font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <div
                         className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
                           isSelected
-                            ? 'bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 text-white dark:text-slate-950'
-                            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900'
+                            ? "bg-[#002b80] dark:bg-cyan-500 border-[#002b80] dark:border-cyan-500 text-white dark:text-slate-950"
+                            : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                         }`}
                       >
                         {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -180,7 +174,6 @@ export const GenreMultiSelect: React.FC<GenreMultiSelectProps> = ({
             )}
           </div>
 
-          {/* Footer Popover: Bỏ chọn & Đóng */}
           <div className="p-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs bg-slate-50/50 dark:bg-slate-900/50">
             <button
               type="button"

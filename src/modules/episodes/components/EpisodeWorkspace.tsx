@@ -28,8 +28,14 @@ import { VideoPreviewModal } from "../../preview/components/VideoPreviewModal";
 import type { VideoPreviewTarget } from "../../preview/types/preview.types";
 import { getErrorPresentation } from "../../../api/errorMessages";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
-import { getBrowserImageUrl, readVideoDurationMinutes } from "../../media/videoMetadata";
+import {
+  getBrowserImageUrl,
+  formatVideoDuration,
+  readVideoMetadata,
+} from "../../media/videoMetadata";
+import { DatePicker } from "../../../components/ui/DatePicker";
 import { LocalVideoPreviewModal } from "../../media/LocalVideoPreviewModal";
+import { Tooltip } from "../../../components/ui/Tooltip";
 
 type Props = {
   movieId: string;
@@ -52,6 +58,7 @@ export function EpisodeWorkspace({
   const pendingFile = useRef<File | null>(null);
   const publishAfterUpload = useRef(false);
   const rowFileInput = useRef<HTMLInputElement>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const durationReadRequestRef = useRef(0);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [page, setPage] = useState(1);
@@ -68,15 +75,20 @@ export function EpisodeWorkspace({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [duration, setDuration] = useState(0);
+  const [selectedVideoDurationSeconds, setSelectedVideoDurationSeconds] =
+    useState<number | null>(null);
   const [durationReadError, setDurationReadError] = useState("");
   const [isReadingDuration, setIsReadingDuration] = useState(false);
   const [airDate, setAirDate] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
-  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(
+    null,
+  );
   const [thumbnailUploading, setThumbnailUploading] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [isPreparingRowUpload, setIsPreparingRowUpload] = useState(false);
   const [retryAvailable, setRetryAvailable] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<Episode | null>(null);
   const [activeUploadEpisode, setActiveUploadEpisode] =
@@ -174,7 +186,8 @@ export function EpisodeWorkspace({
       upload.isUploading ||
       upload.isTranscoding ||
       retryAvailable ||
-      saving
+      saving ||
+      isPreparingRowUpload
     ) {
       toast.warning(
         "Hãy hoàn tất hoặc đóng tiến trình tải video hiện tại trước khi sửa tập.",
@@ -191,15 +204,20 @@ export function EpisodeWorkspace({
     setEditing(episode || null);
     setFormErrors({});
     setEpisodeNumber(episode?.episodeNumber ?? totalItems + 1);
-    setTitle(episode?.title || `Tập ${episode?.episodeNumber ?? totalItems + 1}`);
+    setTitle(
+      episode?.title || `Tập ${episode?.episodeNumber ?? totalItems + 1}`,
+    );
     setDescription(episode?.description || "");
     setDuration(episode?.duration ?? 0);
     setAirDate(episode?.airDate?.slice(0, 10) || "");
     setThumbnailUrl(episode?.thumbnailUrl || "");
     setThumbnailPreviewUrl(
-      episode?.thumbnailUrl ? getBrowserImageUrl({ url: episode.thumbnailUrl }) : null,
+      episode?.thumbnailUrl
+        ? getBrowserImageUrl({ url: episode.thumbnailUrl })
+        : null,
     );
     setFile(null);
+    setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError("");
     setFormOpen(true);
@@ -209,6 +227,7 @@ export function EpisodeWorkspace({
     if (!nextFile) {
       durationReadRequestRef.current += 1;
       setFile(null);
+      setSelectedVideoDurationSeconds(null);
       setIsReadingDuration(false);
       setDuration(editing?.duration ?? 0);
       setDurationReadError("");
@@ -218,19 +237,25 @@ export function EpisodeWorkspace({
     setFile(nextFile);
     setDurationReadError("");
     setIsReadingDuration(true);
-    void readVideoDurationMinutes(nextFile)
-      .then((minutes) => {
-        if (durationReadRequestRef.current === requestId) setDuration(minutes);
+    void readVideoMetadata(nextFile)
+      .then((metadata) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        setDuration(metadata.durationSeconds);
+        setSelectedVideoDurationSeconds(metadata.durationSeconds);
       })
       .catch((cause: unknown) => {
         if (durationReadRequestRef.current !== requestId) return;
+        setSelectedVideoDurationSeconds(null);
         if (!editing) setDuration(0);
         setDurationReadError(
-          cause instanceof Error ? cause.message : "Không đọc được thời lượng video.",
+          cause instanceof Error
+            ? cause.message
+            : "Không đọc được thời lượng video.",
         );
       })
       .finally(() => {
-        if (durationReadRequestRef.current === requestId) setIsReadingDuration(false);
+        if (durationReadRequestRef.current === requestId)
+          setIsReadingDuration(false);
       });
   };
 
@@ -366,7 +391,8 @@ export function EpisodeWorkspace({
       upload.isUploading ||
       upload.isTranscoding ||
       retryAvailable ||
-      saving
+      saving ||
+      isPreparingRowUpload
     ) {
       toast.warning(
         "Hãy hoàn tất hoặc đóng tiến trình tải video hiện tại trước khi tải tập khác.",
@@ -380,24 +406,47 @@ export function EpisodeWorkspace({
   const uploadSelectedRowVideo = async (video: File | null) => {
     const target = uploadTarget;
     if (!video || !target) return;
+    setIsPreparingRowUpload(true);
     const extension = video.name.split(".").pop()?.toLowerCase();
     if (!extension || !["mp4", "mkv", "webm", "mov"].includes(extension)) {
       toast.error("Vui lòng chọn video MP4, MKV, WebM hoặc MOV.");
+      setUploadTarget(null);
+      setIsPreparingRowUpload(false);
       return;
     }
     try {
-      const minutes = await readVideoDurationMinutes(video);
-      const updated = await adminEpisodeService.updateEpisode(movieId, target.id, {
-        duration: minutes,
-      });
-      setEpisodes((current) => current.map((episode) => episode.id === updated.id ? updated : episode));
-    } catch {
-      // Browser metadata is best-effort; keep the existing duration and continue upload.
+      let updated: Episode;
+      try {
+        const metadata = await readVideoMetadata(video);
+        updated = await adminEpisodeService.updateEpisode(movieId, target.id, {
+          duration: metadata.durationSeconds,
+        });
+      } catch (cause) {
+        const reason =
+          cause instanceof Error
+            ? cause.message
+            : "Không đọc được hoặc không lưu được thời lượng video.";
+        toast.error(
+          `Không thể cập nhật thời lượng nên chưa bắt đầu tải: ${reason}`,
+        );
+        return;
+      }
+      setEpisodes((current) =>
+        current.map((episode) =>
+          episode.id === updated.id ? updated : episode,
+        ),
+      );
+      upload.resetUpload();
+      publishAfterUpload.current = false;
+      await performUpload(updated, video, false);
+    } catch (cause) {
+      toast.error(
+        cause instanceof Error ? cause.message : "Không tải được video tập.",
+      );
+    } finally {
+      setUploadTarget(null);
+      setIsPreparingRowUpload(false);
     }
-    upload.resetUpload();
-    publishAfterUpload.current = false;
-    await performUpload(target, video, false);
-    setUploadTarget(null);
   };
 
   const dismissUpload = () => {
@@ -419,7 +468,9 @@ export function EpisodeWorkspace({
     setThumbnailUploading(true);
     try {
       const result = await adminEpisodeService.uploadThumbnail(movieId, image);
-      setThumbnailUrl(result.objectKey || result.url || result.previewUrl || "");
+      setThumbnailUrl(
+        result.objectKey || result.url || result.previewUrl || "",
+      );
       setThumbnailPreviewUrl(getBrowserImageUrl(result));
       toast.success("Đã tải ảnh tập phim.");
     } catch (cause) {
@@ -482,6 +533,12 @@ export function EpisodeWorkspace({
     !episodes.some((episode) => episode.id === activeUploadEpisode.id)
       ? [activeUploadEpisode, ...episodes]
       : episodes;
+  const mutationsDisabled =
+    upload.isUploading ||
+    upload.isTranscoding ||
+    retryAvailable ||
+    saving ||
+    isPreparingRowUpload;
 
   return (
     <section
@@ -501,6 +558,7 @@ export function EpisodeWorkspace({
             variant="primary"
             size="sm"
             onClick={() => open()}
+            disabled={mutationsDisabled}
           >
             <Plus size={14} /> Thêm tập
           </Button>
@@ -518,7 +576,10 @@ export function EpisodeWorkspace({
               {publishingMovie ? "Đang phát hành..." : "Phát hành phim bộ"}
             </Button>
           )}
-          <RefreshButton onClick={() => void load()} />
+          <RefreshButton
+            onClick={() => void load()}
+            disabled={mutationsDisabled}
+          />
         </div>
       </div>
       {error && (
@@ -543,7 +604,9 @@ export function EpisodeWorkspace({
         >
           <div className="flex justify-between">
             <h3 className="font-semibold text-violet-700 dark:text-violet-300">
-              {editing ? `Sửa tập ${editing.episodeNumber}` : "Tập mới"}
+              {editing
+                ? `Sửa tập ${editing.episodeNumber}`
+                : "Thêm tập phim mới"}
             </h3>
             <button
               type="button"
@@ -588,19 +651,28 @@ export function EpisodeWorkspace({
               )}
             </label>
             <label className="text-xs">
-              Thời lượng (phút)
+              Thời lượng video
               <input
                 name="duration"
-                type="number"
+                type="text"
                 min="0"
                 readOnly
-                value={duration}
+                value={formatVideoDuration(duration)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-100 p-2 text-sm dark:border-[#314264] dark:bg-slate-900/60"
               />
               <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">
-                {isReadingDuration ? "Đang đọc thời lượng video..." : "Tự lấy từ video đã chọn."}
+                {isReadingDuration
+                  ? "Đang đọc thời lượng video..."
+                  : "Lưu theo giây; tự lấy từ video đã chọn."}
               </span>
-              {durationReadError && <span role="status" className="mt-1 block text-[11px] text-amber-600 dark:text-amber-400">{durationReadError}</span>}
+              {durationReadError && (
+                <span
+                  role="status"
+                  className="mt-1 block text-[11px] text-amber-600 dark:text-amber-400"
+                >
+                  {durationReadError}
+                </span>
+              )}
               {formErrors.duration && (
                 <span className="mt-1 block text-rose-500">
                   {formErrors.duration}
@@ -609,12 +681,11 @@ export function EpisodeWorkspace({
             </label>
             <label className="text-xs">
               Ngày phát hành
-              <input
+              <DatePicker
                 name="airDate"
-                type="date"
                 value={airDate}
-                onChange={(e) => setAirDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-[#314264] dark:bg-[#111b30] dark:[color-scheme:dark]"
+                onChange={setAirDate}
+                ariaLabel="Ngày phát hành"
               />
               {formErrors.airDate && (
                 <span className="mt-1 block text-rose-500">
@@ -625,34 +696,79 @@ export function EpisodeWorkspace({
           </div>
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Ảnh đại diện tập phim (16:9)
+              Thumbnail tập phim (16:9)
             </label>
-            <div className="flex items-center gap-3">
-              <div className="h-20 w-36 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-[#314264] dark:bg-slate-800">
+            <div className="relative h-24 w-40 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-[#314264] dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => thumbnailInputRef.current?.click()}
+                disabled={thumbnailUploading || saving}
+                aria-label={
+                  thumbnailPreviewUrl
+                    ? "Đổi thumbnail tập phim"
+                    : "Chọn thumbnail tập phim"
+                }
+                className="absolute inset-0 grid h-full w-full place-items-center text-slate-500 transition-colors hover:bg-cyan-500/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500 disabled:cursor-not-allowed"
+              >
                 {thumbnailPreviewUrl ? (
                   <img
                     src={thumbnailPreviewUrl}
-                    alt={`Ảnh đại diện tập ${episodeNumber}`}
+                    alt={`Thumbnail tập ${episodeNumber}`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <Film size={22} className="text-slate-400" />
-                  </div>
+                  <span className="flex flex-col items-center gap-1 text-[11px]">
+                    {thumbnailUploading ? (
+                      <Loader2
+                        size={20}
+                        className="animate-spin text-cyan-500"
+                      />
+                    ) : (
+                      <ImageIcon size={20} className="text-cyan-500" />
+                    )}
+                    Chọn / cắt ảnh
+                  </span>
                 )}
-              </div>
-              <div className="flex flex-1 flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200">
-                  {thumbnailUploading ? <Loader2 size={15} className="animate-spin text-cyan-500" /> : <ImageIcon size={15} className="text-cyan-500" />}
-                  {thumbnailUploading ? "Đang tải ảnh..." : thumbnailPreviewUrl ? "Đổi / cắt ảnh" : "Chọn / cắt ảnh"}
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={thumbnailUploading || saving} onChange={handleThumbnailSelect} className="hidden" />
-                </label>
-                {thumbnailUrl && (
-                  <button type="button" onClick={() => { setThumbnailUrl(""); setThumbnailPreviewUrl(null); }} disabled={saving || thumbnailUploading} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400">
-                    <X size={14} /> Xóa ảnh
-                  </button>
-                )}
-              </div>
+              </button>
+              {thumbnailPreviewUrl && (
+                <div className="absolute right-1.5 top-1.5 z-10 flex gap-1">
+                  <Tooltip content="Đổi thumbnail">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon-sm"
+                      onClick={() => thumbnailInputRef.current?.click()}
+                      disabled={thumbnailUploading || saving}
+                      aria-label="Đổi thumbnail"
+                    >
+                      <ImageIcon size={14} />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content="Xóa thumbnail">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="icon-sm"
+                      onClick={() => {
+                        setThumbnailUrl("");
+                        setThumbnailPreviewUrl(null);
+                      }}
+                      disabled={saving || thumbnailUploading}
+                      aria-label="Xóa thumbnail"
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Tooltip>
+                </div>
+              )}
+              <input
+                ref={thumbnailInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={thumbnailUploading || saving}
+                onChange={handleThumbnailSelect}
+                className="hidden"
+              />
             </div>
             {formErrors.thumbnailUrl && (
               <span className="block text-xs text-rose-500">
@@ -683,23 +799,58 @@ export function EpisodeWorkspace({
             </label>
             {file ? (
               <div className="grid gap-3 rounded-lg border border-cyan-500/30 bg-cyan-500/5 p-2.5 sm:grid-cols-[88px_minmax(0,1fr)] sm:items-center">
-                <button type="button" onClick={() => setLocalPreviewUrl(URL.createObjectURL(file))} className="relative aspect-video overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800" aria-label="Xem trước video tập đã chọn">
-                  {thumbnailPreviewUrl && <img src={thumbnailPreviewUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-                  <span className="absolute inset-0 grid place-items-center bg-slate-950/25 text-white"><Play size={19} fill="currentColor" /></span>
+                <button
+                  type="button"
+                  onClick={() => setLocalPreviewUrl(URL.createObjectURL(file))}
+                  className="relative aspect-video overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800"
+                  aria-label="Xem trước video tập đã chọn"
+                >
+                  {thumbnailPreviewUrl && (
+                    <img
+                      src={thumbnailPreviewUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                  <span className="absolute inset-0 grid place-items-center bg-slate-950/25 text-white">
+                    <Play size={19} fill="currentColor" />
+                  </span>
                 </button>
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <Film size={16} className="shrink-0 text-cyan-500" />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">{file.name}</p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{(file.size / (1024 * 1024)).toFixed(1)} MB · {isReadingDuration ? "Đang đọc thời lượng" : `${duration} phút`}</p>
+                      <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        {file.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {(file.size / (1024 * 1024)).toFixed(1)} MB ·{" "}
+                        {isReadingDuration
+                          ? "Đang đọc thời lượng"
+                          : formatVideoDuration(selectedVideoDurationSeconds)}
+                      </p>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <label className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-cyan-700 hover:bg-cyan-500/10 dark:text-cyan-300">
-                      Đổi tệp<input type="file" accept="video/mp4,video/webm,video/quicktime,.mkv" onChange={(event) => { selectFormVideo(event.target.files?.[0] || null); event.target.value = ""; }} className="hidden" />
+                      Đổi tệp
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime,.mkv"
+                        onChange={(event) => {
+                          selectFormVideo(event.target.files?.[0] || null);
+                          event.target.value = "";
+                        }}
+                        className="hidden"
+                      />
                     </label>
-                    <button type="button" onClick={() => selectFormVideo(null)} className="rounded-md px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400">Bỏ chọn</button>
+                    <button
+                      type="button"
+                      onClick={() => selectFormVideo(null)}
+                      className="rounded-md px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                    >
+                      Bỏ chọn
+                    </button>
                   </div>
                 </div>
               </div>
@@ -710,7 +861,8 @@ export function EpisodeWorkspace({
                   Chọn tệp video tập
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  MP4, MKV, WebM
+                  MP4, MKV, WebM · Thời lượng:{" "}
+                  {editing ? formatVideoDuration(editing.duration) : "0:00"}
                 </span>
                 <input
                   type="file"
@@ -782,6 +934,7 @@ export function EpisodeWorkspace({
         onEdit={open}
         onDelete={setDeleteTarget}
         onPublish={(episode) => void publish(episode)}
+        mutationsDisabled={mutationsDisabled}
         onUploadVideo={chooseRowVideo}
         onPreview={(episode) =>
           setPreviewTarget({

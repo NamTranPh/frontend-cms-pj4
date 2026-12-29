@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../../config/routes.config";
 import type { AdminUser } from "../../users/types/user.types";
-import { statusLabel } from "../../../utils/statusLabels";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";
 import { DashboardSection, SectionState } from "./DashboardShared";
 
 export function RecentUsersSection({
@@ -61,7 +61,7 @@ export function RecentUsersSection({
                   <span className="mt-0.5 block">
                     {user.isBanned
                       ? "Bị khóa"
-                      : statusLabel(user.accountStatus, "Hoạt động")}
+                      : statusMovieLabel(user.accountStatus, "Hoạt động")}
                   </span>
                 </span>
               </div>

@@ -4,7 +4,6 @@ import {
   UploadCloud,
   Film,
   Tv,
-  Crown,
   RotateCcw,
   Play,
   Clock3,
@@ -32,13 +31,17 @@ import type {
 import { GenreMultiSelect } from "./GenreMultiSelect";
 import { MovieActorManager } from "./MovieActorManager";
 import { MovieMediaFields } from "./MovieMediaFields";
+import { PlaybackMultiSelect } from "./PlaybackMultiSelect";
 import {
   MovieWorkspaceActions,
   type MovieSaveIntent,
 } from "./MovieWorkspaceActions";
 import { UploadProgressBar } from "../../upload/components/UploadProgressBar";
 import type { ChunkedUploadProgress } from "../../upload/hooks/useChunkedUpload";
-import { readVideoDurationMinutes } from "../../media/videoMetadata";
+import {
+  formatVideoDuration,
+  readVideoMetadata,
+} from "../../media/videoMetadata";
 import { LocalVideoPreviewModal } from "../../media/LocalVideoPreviewModal";
 
 export interface MovieFormProps {
@@ -85,6 +88,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     new Date().getFullYear(),
   );
   const [duration, setDuration] = useState<number | string>(0);
+  const [selectedVideoDurationSeconds, setSelectedVideoDurationSeconds] =
+    useState<number | null>(null);
   const [durationReadError, setDurationReadError] = useState("");
   const [isReadingDuration, setIsReadingDuration] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -208,6 +213,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     }
     durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError("");
     setErrors({});
@@ -223,12 +229,15 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     setSelectedVideoFile(file);
     setDurationReadError("");
     setIsReadingDuration(true);
-    void readVideoDurationMinutes(file)
-      .then((minutes) => {
-        if (durationReadRequestRef.current === requestId) setDuration(minutes);
+    void readVideoMetadata(file)
+      .then((metadata) => {
+        if (durationReadRequestRef.current !== requestId) return;
+        setDuration(metadata.durationSeconds);
+        setSelectedVideoDurationSeconds(metadata.durationSeconds);
       })
       .catch((error: unknown) => {
         if (durationReadRequestRef.current !== requestId) return;
+        setSelectedVideoDurationSeconds(null);
         if (!isEdit) setDuration(0);
         setDurationReadError(
           error instanceof Error
@@ -245,6 +254,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   const removeSelectedVideo = () => {
     durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError("");
     setDuration(initialData?.duration ?? 0);
@@ -517,7 +527,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           rows={3}
           maxLength={1000}
           showCharCount
-          placeholder="Tóm tắt ngắn gọn cốt truyện chính, bối cảnh phim..."
+          placeholder="Tóm tắt ngắn gọn cốt truyện, bối cảnh phim..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={isLoading}
@@ -527,35 +537,34 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           {movieType === "SINGLE" ? (
             <div className="sm:col-span-3">
               <Input
-                type="number"
-                label="Thời lượng (Phút)"
+                type="text"
+                label="Thời lượng phim"
                 name="duration"
-                min={0}
-                max={600}
-                placeholder="Ví dụ: 120"
-                value={duration}
-                readOnly
+                placeholder="0:00"
+                value={formatVideoDuration(Number(duration))}
+                controlVariant="moviePlayback"
+                disabled
                 error={errors.duration}
-                disabled={isLoading}
               />
               <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <Clock3 size={12} />
                 {isReadingDuration
                   ? "Đang đọc thời lượng video..."
-                  : "Tự lấy từ video; bạn không cần nhập thủ công."}
+                  : "Thời lượng được tự động lấy từ video."}
               </p>
             </div>
           ) : (
             <div className="sm:col-span-3">
               <Input
                 type="number"
-                label="Tổng số tập (Dự kiến)"
+                label="Tổng số tập"
                 name="totalEpisodes"
                 required
                 min={1}
                 max={500}
                 placeholder="Ví dụ: 16"
                 value={totalEpisodes}
+                controlVariant="moviePlayback"
                 onChange={(e) =>
                   setTotalEpisodes(normalizeNumberInput(e.target.value))
                 }
@@ -573,6 +582,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               min={1900}
               max={2100}
               value={releaseYear}
+              controlVariant="moviePlayback"
               onChange={(e) =>
                 setReleaseYear(normalizeNumberInput(e.target.value))
               }
@@ -581,14 +591,14 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           </div>
 
           <div className="sm:col-span-3">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 select-none">
+            <label className="mb-1.5 block select-none text-xs font-semibold text-slate-700 dark:text-slate-300">
               Giới hạn độ tuổi
             </label>
             <select
               value={ageRating}
               onChange={(e) => setAgeRating(e.target.value as AgeRating)}
               disabled={isLoading}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+              className="mt-2 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 outline-none transition-colors hover:border-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600 dark:focus:border-cyan-400 dark:focus:ring-cyan-400"
             >
               <option value="P">P - Mọi lứa tuổi (Phổ biến)</option>
               <option value="K">K - Dưới 13 tuổi có phụ huynh kèm</option>
@@ -606,87 +616,57 @@ export const MovieForm: React.FC<MovieFormProps> = ({
               value={country}
               onChange={setCountry}
               disabled={isLoading}
+              controlVariant="moviePlayback"
             />
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <fieldset className="rounded-xl border border-cyan-500/20 p-3">
-            <legend className="px-1 text-xs font-semibold text-cyan-600 dark:text-cyan-300">
-              Chất lượng video
-            </legend>
-            {(
-              [
-                ["HD", "HD"],
-                ["FULL_HD", "Full HD"],
-                ["FOUR_K", "4K"],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={videoQualities.includes(value)}
-                  onChange={(event) =>
-                    setVideoQualities((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="rounded-xl border border-violet-500/20 p-3">
-            <legend className="px-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
-              Âm thanh / phụ đề
-            </legend>
-            {(
-              [
-                ["VIETSUB", "Vietsub"],
-                ["DUBBED", "Lồng tiếng"],
-                ["VOICEOVER", "Thuyết minh"],
-                ["MULTI_AUDIO", "Đa âm thanh"],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={audioTracks.includes(value)}
-                  onChange={(event) =>
-                    setAudioTracks((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+        <div
+          className={`grid gap-4 ${isEdit ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+        >
+          <PlaybackMultiSelect
+            label="Chất lượng video"
+            placeholder="Chọn chất lượng"
+            value={videoQualities}
+            onChange={setVideoQualities}
+            disabled={isLoading}
+            options={[
+              { value: "HD", label: "HD" },
+              { value: "FULL_HD", label: "Full HD" },
+              { value: "FOUR_K", label: "4K" },
+            ]}
+          />
+          <PlaybackMultiSelect
+            label="Âm thanh / phụ đề"
+            placeholder="Chọn âm thanh / phụ đề"
+            value={audioTracks}
+            onChange={setAudioTracks}
+            disabled={isLoading}
+            options={[
+              { value: "VIETSUB", label: "Vietsub" },
+              { value: "DUBBED", label: "Lồng tiếng" },
+              { value: "VOICEOVER", label: "Thuyết minh" },
+              { value: "MULTI_AUDIO", label: "Đa âm thanh" },
+            ]}
+          />
           {isEdit && (
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Quyền hiển thị
+            <div>
+              <label className="mb-1.5 block select-none text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Hiển thị
+              </label>
               <select
+                aria-label="Hiển thị"
                 value={visibility}
                 onChange={(event) =>
                   setVisibility(event.target.value as VideoVisibility)
                 }
-                className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-2 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-800 outline-none transition-colors hover:border-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600 dark:focus:border-cyan-400 dark:focus:ring-cyan-400"
               >
                 <option value="PRIVATE">Riêng tư</option>
                 <option value="MEMBERS_ONLY">Chỉ hội viên</option>
                 <option value="PUBLIC">Công khai</option>
               </select>
-            </label>
+            </div>
           )}
         </div>
 
@@ -703,7 +683,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         <MovieActorManager value={movieActors} onChange={setMovieActors} />
 
         <h2 className="text-base font-bold text-cyan-600 dark:text-cyan-300">
-          3. Hình ảnh và trailer
+          3. Ảnh và trailer
         </h2>
         <MovieMediaFields
           poster={{
@@ -781,15 +761,20 @@ export const MovieForm: React.FC<MovieFormProps> = ({
                   />
                 )}
                 <div className="absolute inset-0 grid place-items-center bg-slate-950/25">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-cyan-500 text-slate-950 shadow-lg">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-cyan-500/60 text-white/90 shadow-lg">
                     <Play size={17} fill="currentColor" />
                   </span>
                 </div>
-                {selectedVideoFile && (
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-slate-950/75 px-1.5 py-0.5 text-[10px] text-white">
-                    Tệp mới
-                  </span>
-                )}
+                <span className="absolute bottom-1.5 right-1.5 rounded bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white">
+                  {selectedVideoFile
+                    ? formatVideoDuration(selectedVideoDurationSeconds)
+                    : isEdit &&
+                        (initialData?.status === "READY" ||
+                          initialData?.status === "PUBLISHED" ||
+                          initialData?.status === "PROCESSING")
+                      ? formatVideoDuration(initialData?.duration)
+                      : "0:00"}
+                </span>
               </button>
               <div className="flex min-w-0 items-center">
                 <div className="min-w-0">
@@ -799,10 +784,10 @@ export const MovieForm: React.FC<MovieFormProps> = ({
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {selectedVideoFile
-                      ? `${(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · ${isReadingDuration ? "Đang đọc thời lượng" : `${duration} phút`}`
+                      ? `${(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB · ${isReadingDuration ? "Đang đọc thời lượng" : formatVideoDuration(selectedVideoDurationSeconds)}`
                       : isEdit
-                        ? `${initialData?.duration ?? 0} phút · ${initialData?.status === "READY" ? "Sẵn sàng phát" : initialData?.status === "PROCESSING" ? "Đang xử lý" : "Chưa có video sẵn sàng"}`
-                        : "Có thể lưu nháp trước rồi tải video sau."}
+                        ? `${formatVideoDuration(initialData?.duration)} · ${initialData?.status === "READY" ? "Sẵn sàng phát" : initialData?.status === "PROCESSING" ? "Đang xử lý" : "Chưa có video sẵn sàng"}`
+                        : "0:00 · Chưa tải video"}
                   </p>
                   {durationReadError && (
                     <p

@@ -1,5 +1,9 @@
-/** Reads duration from a local video file without starting playback. */
-export function readVideoDurationMinutes(file: File): Promise<number> {
+export type VideoMetadata = {
+  durationSeconds: number;
+};
+
+/** Reads the exact whole-second duration used by the backend API. */
+export function readVideoMetadata(file: File): Promise<VideoMetadata> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const video = document.createElement("video");
@@ -20,7 +24,8 @@ export function readVideoDurationMinutes(file: File): Promise<number> {
         reject(new Error("Không đọc được thời lượng từ tệp video này."));
         return;
       }
-      resolve(Math.max(1, Math.round(seconds / 60)));
+      const durationSeconds = Math.floor(seconds);
+      resolve({ durationSeconds });
     };
 
     video.onerror = () => {
@@ -30,6 +35,17 @@ export function readVideoDurationMinutes(file: File): Promise<number> {
 
     video.src = objectUrl;
   });
+}
+
+export function formatVideoDuration(seconds?: number | null): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainder = totalSeconds % 60;
+  const paddedMinutes = String(minutes).padStart(2, "0");
+  const paddedSeconds = String(remainder).padStart(2, "0");
+  return hours > 0 ? `${hours}:${paddedMinutes}:${paddedSeconds}` : `${minutes}:${paddedSeconds}`;
 }
 
 /** Prefer a browser-ready URL; never pass a relative object key to an img. */

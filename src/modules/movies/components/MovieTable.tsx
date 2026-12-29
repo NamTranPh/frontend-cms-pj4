@@ -22,6 +22,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { Tooltip } from "../../../components/ui/Tooltip";
 import type { MovieItem } from "../types/movie.types";
 import { movieRating } from "../utils/movieRating";
+import { formatVideoDuration } from "../../media/videoMetadata";
 
 const formatCount = (num: number): string => {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -56,7 +57,6 @@ export const MovieTable: React.FC<MovieTableProps> = ({
   onUploadVideo,
   onOpenComments,
 }) => {
-  
   if (isLoading) {
     return (
       <Table>
@@ -78,7 +78,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
               Trạng thái
             </th>
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase">
-              Đối tượng
+              Hiển thị
             </th>
             <th className="py-3 px-4 text-xs font-semibold text-slate-500 uppercase text-right">
               Thao tác
@@ -152,7 +152,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
           <th className="py-3.5 px-4 min-w-[150px]">Thể loại</th>
           <th className="py-3.5 px-4 min-w-[120px]">Định dạng</th>
           <th className="py-3.5 px-4 w-32">Trạng thái</th>
-          <th className="py-3.5 px-4 min-w-[130px]">Đối tượng</th>
+          <th className="py-3.5 px-4 min-w-[130px]">Hiển thị</th>
           <th className="py-3.5 px-4 w-44 text-right">Thao tác</th>
         </tr>
       </thead>
@@ -266,7 +266,8 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                     {movie.releaseYear && <span>Năm: {movie.releaseYear}</span>}
                     {movie.duration ? (
                       <span className="flex items-center gap-1">
-                        <Clock size={11} /> {movie.duration} phút
+                        <Clock size={11} />{" "}
+                        {formatVideoDuration(movie.duration)}
                       </span>
                     ) : isSeries ? (
                       <span>{movie.totalEpisodes ?? 0} tập</span>
@@ -296,11 +297,6 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                         className="fill-amber-500 text-amber-500"
                       />
                       {movieRating(movie).score}
-                      {movieRating(movie).count && (
-                        <span className="text-[10px] text-slate-400 font-normal">
-                          ({movieRating(movie).count})
-                        </span>
-                      )}
                     </span>
                     <button
                       type="button"
@@ -322,21 +318,21 @@ export const MovieTable: React.FC<MovieTableProps> = ({
 
               {/* Thể loại */}
               <td className="py-3 px-4">
-                <div className="flex flex-wrap gap-1 max-w-xs">
+                <div className="flex flex-wrap items-center gap-1 max-w-xs">
                   {movie.genres && movie.genres.length > 0 ? (
-                    movie.genres.slice(0, 3).map((g) => (
+                    movie.genres.slice(0, 2).map((g) => (
                       <Badge key={g.id} variant="cyan" size="sm">
                         {g.name}
                       </Badge>
                     ))
                   ) : (
                     <span className="text-xs text-slate-400 italic">
-                      Chưa gán
+                      Chưa có thể loại
                     </span>
                   )}
-                  {movie.genres && movie.genres.length > 3 && (
+                  {movie.genres && movie.genres.length > 2 && (
                     <span className="text-[10px] text-slate-400 font-medium">
-                      +{movie.genres.length - 3}
+                      (+{movie.genres.length - 2})
                     </span>
                   )}
                 </div>
@@ -376,7 +372,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                 )}
               </td>
 
-              {/* Đối tượng được xem */}
+              {/* Phạm vi hiển thị */}
               <td className="py-3 px-4">
                 <Badge
                   variant={
@@ -527,7 +523,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                       </Button>
                     </Tooltip>
                   ) : (
-                    <Tooltip content="Xóa mềm phim">
+                    <Tooltip content="Xóa phim">
                       <Button
                         type="button"
                         variant="danger"

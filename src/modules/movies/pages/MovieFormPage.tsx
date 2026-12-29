@@ -299,27 +299,13 @@ export const MovieFormPage: React.FC = () => {
         </div>
       </div>
       {initialData && (
-        <MoviePublicationPanel
-          movie={initialData}
-          busy={isPublishing}
-          onPublish={
-            initialData.movieType === "SINGLE"
-              ? () => void publishMovie()
-              : undefined
-          }
-          onPreview={
-            initialData.movieType === "SINGLE"
-              ? () => setPreviewOpen(true)
-              : undefined
-          }
-        />
+        <MoviePublicationPanel movie={initialData} />
       )}
-
       {/* Form */}
-      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#131c2e] sm:p-6">
         {isLoadingDetail ? (
           <div className="flex items-center justify-center py-16 text-slate-400">
-            <Loader2 size={22} className="animate-spin text-cyan-500 mr-2" />
+            <Loader2 size={22} className="mr-2 animate-spin text-cyan-500" />
             Đang tải thông tin phim...
           </div>
         ) : (
