@@ -32,9 +32,9 @@ import {
   getBrowserImageUrl,
   formatVideoDuration,
   readVideoMetadata,
-} from "../../media/videoMetadata";
+} from "../../../utils/videoMetadata";
 import { DatePicker } from "../../../components/ui/DatePicker";
-import { LocalVideoPreviewModal } from "../../media/LocalVideoPreviewModal";
+import { LocalVideoPreviewModal } from "../../../components/ui/LocalVideoPreviewModal";
 import { Tooltip } from "../../../components/ui/Tooltip";
 
 type Props = {

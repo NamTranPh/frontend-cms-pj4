@@ -22,7 +22,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { Tooltip } from "../../../components/ui/Tooltip";
 import type { MovieItem } from "../types/movie.types";
 import { movieRating } from "../utils/movieRating";
-import { formatVideoDuration } from "../../media/videoMetadata";
+import { formatVideoDuration } from "../../../utils/videoMetadata";
 
 const formatCount = (num: number): string => {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;

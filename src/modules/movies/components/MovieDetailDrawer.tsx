@@ -21,7 +21,7 @@ import { Badge } from "../../../components/ui/Badge";
 import { Avatar } from "../../../components/ui/Avatar";
 import type { MovieItem } from "../types/movie.types";
 import { movieRating } from "../utils/movieRating";
-import { formatVideoDuration } from "../../media/videoMetadata";
+import { formatVideoDuration } from "../../../utils/videoMetadata";
 
 interface MovieDetailDrawerProps {
   isOpen: boolean;
