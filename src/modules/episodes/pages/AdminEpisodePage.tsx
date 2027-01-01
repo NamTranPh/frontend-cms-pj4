@@ -5,6 +5,7 @@ import { RefreshButton } from '../../../components/ui/RefreshButton';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
+import { getFriendlyErrorMessage } from '../../../api/errorMessages';
 import { adminEpisodeService } from '../services/adminEpisodeService';
 import { adminMovieService } from '../../movies/services/adminMovieService';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
@@ -92,7 +93,7 @@ export const AdminEpisodePage: React.FC = () => {
       const sorted = [...data.items].sort((a, b) => a.episodeNumber - b.episodeNumber);
       setEpisodes(sorted);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể tải danh sách tập phim';
+      const msg = getFriendlyErrorMessage(err, 'Không thể tải danh sách tập phim');
       toast.error(msg);
       setEpisodes([]);
     } finally {
@@ -193,7 +194,7 @@ export const AdminEpisodePage: React.FC = () => {
       setEditingEpisode(null);
       fetchEpisodes();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lưu tập phim thất bại';
+      const msg = getFriendlyErrorMessage(err, 'Lưu tập phim thất bại');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -210,7 +211,7 @@ export const AdminEpisodePage: React.FC = () => {
       setEpisodeToDelete(null);
       fetchEpisodes();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xóa tập phim thất bại';
+      const msg = getFriendlyErrorMessage(err, 'Xóa tập phim thất bại');
       toast.error(msg);
     } finally {
       setIsDeleting(false);
@@ -225,7 +226,7 @@ export const AdminEpisodePage: React.FC = () => {
       toast.success(`Đã nhận yêu cầu xuất bản tập ${episode.episodeNumber}`);
       fetchEpisodes();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xuất bản tập phim thất bại';
+      const msg = getFriendlyErrorMessage(err, 'Xuất bản tập phim thất bại');
       toast.error(msg);
     }
   };

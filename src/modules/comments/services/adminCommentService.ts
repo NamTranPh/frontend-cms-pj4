@@ -16,6 +16,7 @@ export const adminCommentService = {
     if (params?.page) query.append('page', String(params.page));
     if (params?.limit) query.append('limit', String(params.limit));
     if (params?.movieId) query.append('movieId', params.movieId);
+    if (params?.deleted) query.append('deleted', 'true');
     if (params?.isApproved !== undefined) query.append('isApproved', String(params.isApproved));
     if (params?.search) query.append('search', params.search);
     if (params?.sortBy) query.append('sortBy', params.sortBy);
@@ -28,11 +29,9 @@ export const adminCommentService = {
   },
 
   // Ẩn hoặc Hiện bình luận (ẩn bình luận sẽ ẩn luôn cả nhánh trả lời bên dưới)
-  setApproval: (commentId: string, isApproved: boolean) =>
+  setApproval: (commentId: string, isApproved: boolean, reason?: string) =>
     fetchClient<void>(`/admin/comments/${commentId}/approval`, {
       method: 'PATCH',
-      body: JSON.stringify({ isApproved }),
+      body: JSON.stringify({ isApproved, reason }),
     }),
-  deleteComment: (commentId: string) =>
-    fetchClient<void>(`/comments/${commentId}`, { method: 'DELETE' }),
 };

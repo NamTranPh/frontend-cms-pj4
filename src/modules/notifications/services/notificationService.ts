@@ -45,4 +45,10 @@ export const notificationService = {
     fetchClient<void>(`/me/notifications/${id}/read`, {
       method: 'PUT',
     }),
+  markAsUnread: (id: string) =>
+    fetchClient<void>(`/me/notifications/${id}/unread`, {
+      method: 'PUT',
+    }),
+  markAllAsRead: () => fetchClient<void>('/me/notifications/read-all', { method: 'PUT' }),
+  deleteNotification: (id: string) => fetchClient<void>(`/me/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

@@ -4,7 +4,9 @@ export type NotificationType =
   | 'NEW_EPISODE'
   | 'MEMBERSHIP_EXPIRY'
   | 'COMMENT_REPLY'
-  | 'SYSTEM';
+  | 'SYSTEM'
+  | 'NEW_REFUND_REQUEST'
+  | 'VIDEO_PROCESSING_FAILED';
 
 export interface NotificationItem {
   id: string;

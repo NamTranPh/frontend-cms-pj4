@@ -2,6 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Giữ ô nhập số gọn và nhất quán trên Chromium, Safari và Firefox. */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 :root {
   --cms-bg: #f4f7fc;
   --cms-surface: #ffffff;
@@ -142,4 +154,28 @@
 
 :where(.dark) ::-webkit-scrollbar-thumb:hover {
   background: #06b6d4;
+}
+
+.notification-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #4b6b82 transparent;
+}
+
+.notification-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notification-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notification-scrollbar::-webkit-scrollbar-thumb {
+  background: #4b6b82;
+  border-radius: 9999px;
+}
+
+.notification-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }

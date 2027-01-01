@@ -16,8 +16,12 @@ import { Select } from "../../../components/ui/Select";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
-import { CreatedAtSort, type CreatedAtSortValue } from '../../../components/ui/Sort';
+import {
+  CreatedAtSort,
+  type CreatedAtSortValue,
+} from "../../../components/ui/Sort";
 import { getErrorPresentation } from "../../../api/errorMessages";
 
 export const AdminPlanPage: React.FC = () => {
@@ -37,7 +41,7 @@ export const AdminPlanPage: React.FC = () => {
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
   const activeFilter = getParam("isActive") || "ALL";
-  const sort = (getParam('sortDir') || '') as CreatedAtSortValue;
+  const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
 
   // Data states
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -75,7 +79,7 @@ export const AdminPlanPage: React.FC = () => {
         limit,
         search: debouncedSearch || undefined,
         isActive: isActiveParam,
-        sortBy: sort ? 'createdAt' : undefined,
+        sortBy: sort ? "createdAt" : undefined,
         sortDir: sort || undefined,
       });
 
@@ -86,8 +90,7 @@ export const AdminPlanPage: React.FC = () => {
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const message =
-        err instanceof Error ? err.message : "Không thể tải danh sách gói VIP.";
+      const message = getFriendlyErrorMessage(err, "Không thể tải danh sách gói VIP.");
       toast.error(message);
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
@@ -96,7 +99,9 @@ export const AdminPlanPage: React.FC = () => {
 
   useEffect(() => {
     void fetchPlans();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchPlans]);
 
   // Xử lý tạo mới hoặc sửa gói
@@ -119,8 +124,7 @@ export const AdminPlanPage: React.FC = () => {
       setEditingPlan(null);
       fetchPlans();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Thao tác không thành công.";
+      const message = getFriendlyErrorMessage(err, "Thao tác không thành công.");
       const presentation = getErrorPresentation(err);
       if (presentation.message) toast.error(presentation.message || message);
       throw err;
@@ -139,8 +143,7 @@ export const AdminPlanPage: React.FC = () => {
       setPlanToDelete(null);
       fetchPlans();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Không thể xóa gói VIP.";
+      const message = getFriendlyErrorMessage(err, "Không thể xóa gói VIP.");
       toast.error(message);
     } finally {
       setIsDeleting(false);
@@ -160,7 +163,7 @@ export const AdminPlanPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
             Quản Lý Gói VIP
@@ -196,7 +199,10 @@ export const AdminPlanPage: React.FC = () => {
           />
         </div>
 
-        <CreatedAtSort value={sort} onChange={(value) => setParam('sortDir', value)} />
+        <CreatedAtSort
+          value={sort}
+          onChange={(value) => setParam("sortDir", value)}
+        />
         <div className="w-full sm:w-52 sm:shrink-0">
           <Select
             value={activeFilter}
@@ -210,7 +216,12 @@ export const AdminPlanPage: React.FC = () => {
           />
         </div>
         {(search || activeFilter !== "ALL" || sort) && (
-          <Button type="button" variant="ghost" size="md" onClick={resetFilters}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            onClick={resetFilters}
+          >
             <RotateCcw size={15} /> Đặt lại
           </Button>
         )}

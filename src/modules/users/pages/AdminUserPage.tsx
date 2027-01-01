@@ -3,13 +3,14 @@ import { UserPageHeading } from "../components/UserPageHeading";
 import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
 import { UserOverview } from "../components/UserOverview";
 import { adminUserService } from "../services/adminUserService";
-import type { AdminUser } from "../types/user.types";
+import type { AdminUser, AdminUserStatistics } from "../types/user.types";
 import { UserTable } from "../components/UserTable";
 import { UserFilterBar } from "../components/UserFilterBar";
 import { UserDetailDrawer } from "../components/UserDetailDrawer";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
 import type { CreatedAtSortValue } from "../../../components/ui/Sort";
@@ -18,7 +19,7 @@ export const AdminUserPage: React.FC = () => {
   const toast = useToast();
   const { profile: currentAdmin } = useProfile();
 
-  // Quản lý URL params (page, limit, search debounce, role, status)
+  // Quản lý URL params (page, limit, search debounce, status)
   const {
     page,
     limit,
@@ -32,16 +33,49 @@ export const AdminUserPage: React.FC = () => {
     resetFilters,
   } = useTableUrlParams({ defaultPage: 1, defaultLimit: 10, debounceMs: 400 });
 
-  const roleFilter = getParam("role") || "ALL";
   const statusFilter = getParam("status") || "ALL";
   const sort = (getParam("sortDir") || "") as CreatedAtSortValue;
 
   // State dữ liệu
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [totalItems, setTotalItems] = useState(0);
+  const [statistics, setStatistics] = useState<AdminUserStatistics | null>(
+    null,
+  );
+  const [statisticsLoading, setStatisticsLoading] = useState(true);
+  const [statisticsError, setStatisticsError] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const requestId = useRef(0);
+  const statisticsRequestId = useRef(0);
+
+  const fetchStatistics = useCallback(async () => {
+    const currentRequest = ++statisticsRequestId.current;
+    setStatisticsLoading(true);
+    setStatisticsError("");
+    try {
+      const result = await adminUserService.getStatistics();
+      if (currentRequest === statisticsRequestId.current) setStatistics(result);
+    } catch (error) {
+      if (currentRequest === statisticsRequestId.current) {
+        setStatistics(null);
+        setStatisticsError(
+          getFriendlyErrorMessage(error, "Không thể tải thống kê người dùng."),
+        );
+      }
+    } finally {
+      if (currentRequest === statisticsRequestId.current) {
+        setStatisticsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchStatistics();
+    return () => {
+      statisticsRequestId.current += 1;
+    };
+  }, [fetchStatistics]);
 
   // State Drawer & ConfirmDialog
   const [selectedUserForDrawer, setSelectedUserForDrawer] =
@@ -60,16 +94,12 @@ export const AdminUserPage: React.FC = () => {
         page,
         limit,
         search: debouncedSearch || undefined,
-        sortBy: sort ? 'createdAt' : undefined,
+        sortBy: sort ? "createdAt" : undefined,
         sortDir: sort || undefined,
       });
       if (currentRequest !== requestId.current) return;
 
       let items = res.items || [];
-
-      if (roleFilter !== "ALL") {
-        items = items.filter((u) => u.role === roleFilter);
-      }
       if (statusFilter !== "ALL") {
         items = items.filter((u) =>
           statusFilter === "BANNED" ? u.isBanned : !u.isBanned,
@@ -85,22 +115,20 @@ export const AdminUserPage: React.FC = () => {
       );
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Không thể tải danh sách người dùng";
+      const msg = getFriendlyErrorMessage(err, "Không thể tải danh sách người dùng");
       toast.error(msg, "Lỗi kết nối");
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, roleFilter, statusFilter, sort, toast]);
+  }, [page, limit, debouncedSearch, statusFilter, sort, toast]);
 
   useEffect(() => {
     void fetchUsers();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchUsers]);
 
-  // Thao tác xem chi tiết
   const handleViewDetail = (user: AdminUser) => {
     setSelectedUserForDrawer(user);
   };
@@ -144,9 +172,9 @@ export const AdminUserPage: React.FC = () => {
         "Thành công",
       );
       setUserToToggleBan(null);
+      void fetchStatistics();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Thao tác khóa/mở khóa thất bại";
+      const msg = getFriendlyErrorMessage(err, "Thao tác khóa/mở khóa thất bại");
       toast.error(msg, "Lỗi");
     } finally {
       setIsBanningLoading(false);
@@ -154,38 +182,47 @@ export const AdminUserPage: React.FC = () => {
   };
 
   const hasActiveFilters = Boolean(
-    search ||
-    (roleFilter && roleFilter !== "ALL") ||
-    (statusFilter && statusFilter !== "ALL") ||
-    sort,
+    search || (statusFilter && statusFilter !== "ALL") || sort,
   );
+  const handleRefresh = async () => {
+    await Promise.all([fetchUsers(), fetchStatistics()]);
+  };
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <UserPageHeading
         totalItems={totalItems}
-        loading={isLoading}
-        onRefresh={fetchUsers}
+        loading={isLoading || statisticsLoading}
+        onRefresh={() => void handleRefresh()}
       />
-      <UserOverview users={users} totalItems={totalItems} loading={isLoading && users.length === 0} />
+      <UserOverview
+        statistics={statistics}
+        loading={statisticsLoading}
+        error={statisticsError}
+        onRetry={() => void fetchStatistics()}
+      />
 
-      {/* 2. Thanh lọc & Tìm kiếm */}
       <UserFilterBar
         search={search}
         onSearchChange={setSearch}
         sort={sort}
-        onSortChange={(value) => { setParam('sortDir', value); }}
-        roleFilter={roleFilter}
-        onRoleFilterChange={(val) => setParam("role", val)}
+        onSortChange={(value) => {
+          setParam("sortDir", value);
+        }}
         statusFilter={statusFilter}
         onStatusFilterChange={(val) => setParam("status", val)}
         onReset={resetFilters}
         hasActiveFilters={hasActiveFilters}
       />
 
-      {/* 3. Bảng Dữ Liệu Người Dùng */}
-      <section aria-label="Danh sách tài khoản" aria-busy={isLoading} className="relative space-y-4">
-        {isLoading && users.length > 0 && <DataUpdatingStatus label="Đang cập nhật người dùng" />}
+      <section
+        aria-label="Danh sách tài khoản"
+        aria-busy={isLoading}
+        className="relative space-y-4"
+      >
+        {isLoading && users.length > 0 && (
+          <DataUpdatingStatus label="Đang cập nhật người dùng" />
+        )}
         <UserTable
           users={users}
           isLoading={isLoading && users.length === 0}
@@ -194,7 +231,6 @@ export const AdminUserPage: React.FC = () => {
           onToggleBan={handlePromptToggleBan}
         />
 
-        {/* 4. Thanh phân trang đồng bộ URL */}
         <Pagination
           page={page}
           totalPages={totalPages}
@@ -205,7 +241,6 @@ export const AdminUserPage: React.FC = () => {
         />
       </section>
 
-      {/* 5. Drawer Xem Chi Tiết Người Dùng */}
       <UserDetailDrawer
         isOpen={Boolean(selectedUserForDrawer)}
         onClose={() => setSelectedUserForDrawer(null)}
@@ -214,7 +249,6 @@ export const AdminUserPage: React.FC = () => {
         isCurrentAdmin={selectedUserForDrawer?.id === currentAdmin?.id}
       />
 
-      {/* 6. ConfirmDialog Khóa / Mở Khóa Tài Khoản */}
       <ConfirmDialog
         isOpen={Boolean(userToToggleBan)}
         onClose={() => setUserToToggleBan(null)}

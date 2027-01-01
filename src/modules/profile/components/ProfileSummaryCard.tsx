@@ -58,7 +58,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         </span>
         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
           <CheckCircle2 size={12} />
-          {statusLabel(user?.accountStatus, "Hoạt động")}
+          {statusMovieLabel(user?.accountStatus, "Hoạt động")}
         </span>
       </div>
 
@@ -85,4 +85,4 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
     </div>
   );
 };
-import { statusLabel } from "../../../utils/statusLabels";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";

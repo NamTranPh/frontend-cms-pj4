@@ -17,6 +17,13 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface AdminUserStatistics {
+  totalUsers: number;
+  activeUsers: number;
+  vipMembers: number;
+  bannedUsers: number;
+}
+
 export interface ToggleBanRequest {
   banned: boolean;
 }
@@ -25,7 +32,6 @@ export interface UserFilterParams {
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
   search?: string;
-  role?: UserRole;
   status?: string;
   page?: number;
   limit?: number;

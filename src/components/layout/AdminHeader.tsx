@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { breadcrumbForPath } from './breadcrumbs';
+import { breadcrumbForPath } from "./breadcrumbs";
 import { Menu, LogOut, User, Bell, ChevronDown, KeyRound } from "lucide-react";
 import { ROUTES } from "../../config/routes.config";
 import { useAuth } from "../../modules/auth/hooks/useAuth";
@@ -10,7 +10,7 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Avatar } from "../ui/Avatar";
 import { NotificationDropdown } from "../../modules/notifications/components/NotificationDropdown";
 import { notificationService } from "../../modules/notifications/services/notificationService";
-import { statusLabel } from '../../utils/statusLabels';
+import { statusMovieLabel } from "../../utils/statusMovieLabels";
 
 interface AdminHeaderProps {
   isSidebarCollapsed: boolean;
@@ -30,6 +30,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const notificationAreaRef = useRef<HTMLDivElement>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchUnreadCount = React.useCallback(async () => {
@@ -46,6 +47,22 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     const interval = setInterval(fetchUnreadCount, 60000);
     return () => clearInterval(interval);
   }, [fetchUnreadCount]);
+
+  useEffect(() => {
+    if (!isNotificationOpen) return;
+    const handleNotificationOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest("[data-notification-menu]") ||
+        notificationAreaRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setIsNotificationOpen(false);
+    };
+    document.addEventListener("mousedown", handleNotificationOutside);
+    return () => document.removeEventListener("mousedown", handleNotificationOutside);
+  }, [isNotificationOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -107,24 +124,26 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       <div className="flex items-center gap-3 md:gap-4">
-        {/* Nút Theme */}
         <ThemeToggle />
 
-        {/* Nút thông báo kèm Dropdown */}
-        <div className="relative">
+        <div ref={notificationAreaRef} className="relative">
           <button
             type="button"
             onClick={() => {
               setIsNotificationOpen((prev) => !prev);
               setIsDropdownOpen(false);
             }}
-            className="relative p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+            className="relative inline-flex items-center justify-center p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
             title="Thông báo hệ thống"
           >
             <Bell size={18} />
+
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cyan-500 text-slate-950 font-bold text-[10px] flex items-center justify-center shadow-md shadow-cyan-500/30 animate-pulse">
-                {unreadCount > 99 ? '99+' : unreadCount}
+              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-60 animate-ping" />
+                <span className="relative inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-[#0d1224]">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
               </span>
             )}
           </button>
@@ -137,7 +156,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           />
         </div>
 
-        {/* Khung thông tin cá nhân */}
         <div
           ref={dropdownRef}
           className="relative pl-3 border-l border-slate-200 dark:border-slate-800"
@@ -179,7 +197,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           {/* Dropdown Menu */}
           {isDropdownOpen && (
             <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-800 shadow-xl shadow-black/10 dark:shadow-black/50 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-              {/* Profile info */}
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80">
                 <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {user?.name || "Administrator"}
@@ -192,12 +209,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     {user?.role || "ADMIN"}
                   </span>
                   <span className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    {statusLabel(user?.accountStatus, 'Hoạt động')}
+                    {statusMovieLabel(user?.accountStatus, "Hoạt động")}
                   </span>
                 </div>
               </div>
 
-              {/* Menu */}
               <div className="py-1">
                 <button
                   type="button"

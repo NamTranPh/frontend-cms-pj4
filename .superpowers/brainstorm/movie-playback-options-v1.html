@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock · Tùy chọn phát phim</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #090e1a;
+      --surface: #131c2e;
+      --surface-raised: #101a2d;
+      --border: #263754;
+      --border-soft: rgba(148, 163, 184, .15);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --label: #cbd5e1;
+      --accent: #00e5ff;
+      --accent-soft: rgba(0, 229, 255, .12);
+      --accent-border: rgba(0, 229, 255, .48);
+      --violet-soft: rgba(168, 85, 247, .13);
+      --violet-border: rgba(168, 85, 247, .45);
+      --shadow: 0 18px 50px rgba(0, 0, 0, .22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page);
+      color: var(--text);
+      font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      transition: background-color .2s ease, color .2s ease;
+    }
+    body.light {
+      color-scheme: light;
+      --page: #f3f6fb;
+      --surface: #fff;
+      --surface-raised: #f8fafc;
+      --border: #d7e1ee;
+      --border-soft: rgba(51, 65, 85, .13);
+      --text: #172033;
+      --muted: #64748b;
+      --label: #334155;
+      --accent: #0284c7;
+      --accent-soft: rgba(14, 165, 233, .09);
+      --accent-border: rgba(2, 132, 199, .4);
+      --violet-soft: rgba(139, 92, 246, .08);
+      --violet-border: rgba(124, 58, 237, .34);
+      --shadow: 0 14px 42px rgba(15, 23, 42, .08);
+    }
+    .page { width: min(1060px, calc(100% - 40px)); margin: 50px auto; }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; }
+    .eyebrow { color:var(--accent); font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    h1 { margin:5px 0 0; font-size:clamp(21px, 3vw, 28px); letter-spacing:-.025em; }
+    .theme-toggle { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:11px; padding:9px 12px; background:var(--surface); color:var(--label); font-weight:650; cursor:pointer; }
+    .theme-toggle:hover { border-color:var(--accent-border); color:var(--accent); }
+    .form-card { border:1px solid var(--border); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
+    .card-head { padding:20px 24px 17px; border-bottom:1px solid var(--border-soft); }
+    .card-head h2 { margin:0; font-size:17px; }
+    .card-head p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .settings { display:grid; grid-template-columns:minmax(0, 1fr) 230px; gap:0; }
+    .playback { padding:22px 24px 24px; min-width:0; }
+    .playback-options { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }
+    .option-row { min-width:0; }
+    .option-label { display:flex; align-items:center; gap:9px; color:var(--label); font-size:13px; font-weight:750; margin-bottom:9px; }
+    .symbol { display:inline-grid; place-items:center; width:25px; height:25px; border-radius:8px; background:var(--accent-soft); color:var(--accent); font-size:10px; font-weight:850; }
+    .symbol.cc { color:#c084fc; background:var(--violet-soft); }
+    .picker { position:relative; }
+    .picker-trigger { display:flex; width:100%; min-height:44px; align-items:center; gap:8px; padding:6px 11px; border:1px solid var(--border); border-radius:10px; background:var(--surface-raised); color:var(--label); font-family:inherit; text-align:left; cursor:pointer; transition:border-color .16s ease, box-shadow .16s ease; }
+    .picker-trigger:hover, .picker[aria-expanded="true"] .picker-trigger { border-color:var(--accent-border); box-shadow:0 0 0 3px var(--accent-soft); }
+    .picker.cc-picker .picker-trigger:hover, .picker.cc-picker[aria-expanded="true"] .picker-trigger { border-color:var(--violet-border); box-shadow:0 0 0 3px var(--violet-soft); }
+    .picker-summary { display:flex; flex:1; min-width:0; align-items:center; gap:6px; overflow:hidden; }
+    .summary-chip { flex:none; max-width:58%; overflow:hidden; padding:4px 8px; border:1px solid var(--accent-border); border-radius:7px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+    .cc-picker .summary-chip { border-color:var(--violet-border); background:var(--violet-soft); color:#c084fc; }
+    .summary-more { color:var(--muted); font-size:12px; white-space:nowrap; }
+    .chevron { margin-left:auto; color:var(--muted); font-size:13px; transition:transform .16s ease; }
+    .picker[aria-expanded="true"] .chevron { transform:rotate(180deg); }
+    .picker-menu { position:absolute; z-index:5; top:calc(100% + 6px); left:0; right:0; display:none; padding:5px; border:1px solid var(--border); border-radius:12px; background:var(--surface); box-shadow:var(--shadow); }
+    .picker[aria-expanded="true"] .picker-menu { display:block; animation:menu-in .14s ease-out; }
+    @keyframes menu-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+    .picker-option { display:flex; min-height:39px; align-items:center; gap:10px; padding:7px 9px; border-radius:8px; color:var(--label); font-size:13px; font-weight:550; cursor:pointer; }
+    .picker-option:hover { background:var(--accent-soft); }
+    .picker-option input { width:16px; height:16px; accent-color:#06b6d4; }
+    .cc-picker .picker-option input { accent-color:#a855f7; }
+    .hint { margin:7px 0 0; color:var(--muted); font-size:11px; }
+    .visibility { border-left:1px solid var(--border-soft); padding:22px 22px 24px; background:linear-gradient(145deg, transparent, var(--accent-soft)); }
+    .visibility label { display:block; margin-bottom:10px; color:var(--label); font-size:13px; font-weight:750; }
+    select { width:100%; min-height:42px; padding:0 12px; border:1px solid var(--border); border-radius:10px; outline:none; color:var(--text); background:var(--surface-raised); font-family:inherit; font-size:13px; font-weight:600; }
+    select:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .visibility-note { margin:10px 0 0; color:var(--muted); font-size:12px; }
+    .footer { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:15px 24px; border-top:1px solid var(--border-soft); color:var(--muted); font-size:12px; }
+    .footer strong { color:var(--label); font-weight:650; }
+    @media (max-width: 720px) {
+      .page { width:calc(100% - 24px); margin:22px auto; }
+      .settings { grid-template-columns:1fr; }
+      .playback { padding:19px 17px; }
+      .playback-options { grid-template-columns:1fr; gap:13px; }
+      .visibility { border-left:0; border-top:1px solid var(--border-soft); padding:17px; }
+      .card-head { padding:18px 17px 15px; }
+      .footer { align-items:flex-start; flex-direction:column; padding:13px 17px; }
+    }
+    @media (max-width: 440px) {
+      .topline { align-items:flex-start; }
+      .theme-toggle span { display:none; }
+      .option-label { margin-bottom:9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topline">
+      <div>
+        <div class="eyebrow">Movie workspace · Mockup</div>
+        <h1>Tùy chọn phát phim</h1>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Đổi theme"><span id="themeIcon">☼</span><span id="themeText">Chế độ sáng</span></button>
+    </div>
+
+    <section class="form-card" aria-labelledby="section-title">
+      <header class="card-head">
+        <h2 id="section-title">Cấu hình phát</h2>
+        <p>Mở từng danh sách để chọn các tùy chọn có sẵn cho phim.</p>
+      </header>
+      <div class="settings">
+        <div class="playback">
+          <div class="playback-options">
+            <section class="option-row" id="quality-options" aria-labelledby="quality-label">
+              <div class="option-label" id="quality-label"><span class="symbol">HD</span>Chất lượng video</div>
+              <div class="picker" data-picker="quality" aria-expanded="false">
+                <button class="picker-trigger" type="button" aria-label="Chọn chất lượng video" aria-expanded="false">
+                  <span class="picker-summary"></span><span class="chevron">⌄</span>
+                </button>
+                <div class="picker-menu" role="group" aria-label="Các mức chất lượng">
+                  <label class="picker-option"><input type="checkbox" value="HD" checked />HD</label>
+                  <label class="picker-option"><input type="checkbox" value="Full HD" />Full HD</label>
+                  <label class="picker-option"><input type="checkbox" value="4K" />4K</label>
+                </div>
+              </div>
+              <p class="hint">Có thể chọn nhiều mức chất lượng.</p>
+            </section>
+
+            <section class="option-row" id="audio-options" aria-labelledby="audio-label">
+              <div class="option-label" id="audio-label"><span class="symbol cc">CC</span>Âm thanh / phụ đề</div>
+              <div class="picker cc-picker" data-picker="audio" aria-expanded="false">
+                <button class="picker-trigger" type="button" aria-label="Chọn âm thanh hoặc phụ đề" aria-expanded="false">
+                  <span class="picker-summary"></span><span class="chevron">⌄</span>
+                </button>
+                <div class="picker-menu" role="group" aria-label="Các bản âm thanh và phụ đề">
+                  <label class="picker-option"><input type="checkbox" value="Vietsub" checked />Vietsub</label>
+                  <label class="picker-option"><input type="checkbox" value="Lồng tiếng" />Lồng tiếng</label>
+                  <label class="picker-option"><input type="checkbox" value="Thuyết minh" />Thuyết minh</label>
+                  <label class="picker-option"><input type="checkbox" value="Đa âm thanh" />Đa âm thanh</label>
+                </div>
+              </div>
+              <p class="hint">Có thể chọn nhiều tùy chọn.</p>
+            </section>
+          </div>
+        </div>
+
+        <aside class="visibility">
+          <label for="visibility">Hiển thị</label>
+          <select id="visibility">
+            <option>Công khai</option>
+            <option>Chỉ hội viên</option>
+            <option>Riêng tư</option>
+          </select>
+          <p class="visibility-note">Thiết lập phạm vi người xem phim.</p>
+        </aside>
+      </div>
+      <footer class="footer">
+        <span><strong>Đang chọn:</strong> <span id="selection">HD · Vietsub</span></span>
+        <span>Bấm vào ô để mở danh sách và tích chọn.</span>
+      </footer>
+    </section>
+  </main>
+  <script>
+    const pickerName = (picker) => picker.dataset.picker === 'quality' ? 'Chất lượng' : 'Âm thanh/phụ đề';
+    const syncPicker = (picker) => {
+      const selected = Array.from(picker.querySelectorAll('input:checked')).map((input) => input.value);
+      const summary = picker.querySelector('.picker-summary');
+      summary.innerHTML = selected.length
+        ? `<span class="summary-chip">${selected[0]}</span>${selected.length > 1 ? `<span class="summary-more">+${selected.length - 1}</span>` : ''}`
+        : `<span class="summary-more">Chưa chọn ${pickerName(picker).toLowerCase()}</span>`;
+      picker.querySelector('.picker-trigger').setAttribute('aria-expanded', picker.getAttribute('aria-expanded'));
+      return selected;
+    };
+    const syncSelection = () => {
+      const quality = syncPicker(document.querySelector('[data-picker="quality"]'));
+      const audio = syncPicker(document.querySelector('[data-picker="audio"]'));
+      document.getElementById('selection').textContent = `${quality.join(', ') || 'Chưa chọn chất lượng'} · ${audio.join(', ') || 'Chưa chọn âm thanh/phụ đề'}`;
+    };
+    document.querySelectorAll('.picker').forEach((picker) => {
+      syncPicker(picker);
+      picker.querySelector('.picker-trigger').addEventListener('click', () => {
+        const shouldOpen = picker.getAttribute('aria-expanded') !== 'true';
+        document.querySelectorAll('.picker').forEach((other) => {
+          other.setAttribute('aria-expanded', 'false');
+          other.querySelector('.picker-trigger').setAttribute('aria-expanded', 'false');
+        });
+        picker.setAttribute('aria-expanded', String(shouldOpen));
+        picker.querySelector('.picker-trigger').setAttribute('aria-expanded', String(shouldOpen));
+      });
+      picker.querySelectorAll('input').forEach((input) => input.addEventListener('change', syncSelection));
+    });
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light');
+      document.getElementById('themeIcon').textContent = isLight ? '☾' : '☼';
+      document.getElementById('themeText').textContent = isLight ? 'Chế độ tối' : 'Chế độ sáng';
+    });
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { Camera, Trash2, Upload, X } from "lucide-react";
 import { ConfirmDialog, useToast } from "../../../components/feedback";
 import { Avatar } from "../../../components/ui/Avatar";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 
 export interface AvatarEditModalProps {
   isOpen: boolean;
@@ -67,7 +68,7 @@ export const AvatarEditModal: React.FC<AvatarEditModalProps> = ({
       onClose();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Không thể xóa ảnh đại diện.",
+        getFriendlyErrorMessage(error, "Không thể xóa ảnh đại diện."),
       );
     } finally {
       setBusy(false);

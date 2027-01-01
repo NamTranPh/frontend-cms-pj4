@@ -13,7 +13,7 @@ export interface Episode {
   episodeNumber: number;
   title: string;
   description?: string;
-  duration?: number;
+  duration?: number; // Giây
   status: VideoStatus;
   thumbnailUrl?: string;
   rawFileKey?: string;
@@ -34,7 +34,7 @@ export interface CreateEpisodeRequest {
   episodeNumber: number;
   title?: string;
   description?: string;
-  duration?: number;
+  duration?: number; // Giây
   airDate?: string;
   thumbnailUrl?: string;
 }
@@ -43,7 +43,7 @@ export interface UpdateEpisodeRequest {
   episodeNumber?: number;
   title?: string;
   description?: string;
-  duration?: number;
+  duration?: number; // Giây
   airDate?: string;
   thumbnailUrl?: string;
 }

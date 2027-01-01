@@ -1,19 +1,18 @@
 export type PaymentOrderStatus =
-  | 'PENDING'
-  | 'COMPLETED'
-  | 'FAILED'
-  | 'CANCELLED'
-  | 'REFUNDED';
-
+  | "PENDING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUNDED";
 export type RefundStatus =
-  | 'REQUESTED'
-  | 'PROCESSING'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'REJECTED';
+  | "REQUESTED"
+  | "COMPLETED"
+  | "REJECTED";
 
 export interface PaymentOrder {
   id: string;
+  userName?: string;
+  userAvatarUrl?: string | null;
   planName: string;
   price: number;
   status: PaymentOrderStatus;
@@ -31,26 +30,29 @@ export interface PaymentOrder {
   createdAt: string;
   updatedAt?: string;
 }
-
 export interface UserSnapshot {
   id: string;
   email: string;
   name: string;
   profileUrl?: string;
 }
-
 export interface PlanSnapshot {
   id: string;
   name: string;
   durationDays: number;
   price: number;
 }
-
 export interface PaymentRefund {
   id: string;
   paymentOrderId: string;
   userId: string;
+  userName?: string;
+  userAvatarUrl?: string | null;
   amount: number;
+  planName?: string;
+  bankName?: string;
+  accountName?: string;
+  accountNumber?: string;
   status: RefundStatus;
   reason?: string;
   adminNote?: string;
@@ -60,7 +62,13 @@ export interface PaymentRefund {
   processedAt?: string;
   createdAt: string;
 }
-
+export interface AdminRefundStatistics {
+  totalRequests: number;
+  totalRefundedAmount: number;
+  completedRequests: number;
+  pendingRequests: number;
+  rejectedRequests: number;
+}
 export interface AdminPaymentDetail {
   id: string;
   user?: UserSnapshot;
@@ -84,31 +92,22 @@ export interface AdminPaymentDetail {
   updatedAt?: string;
   refundHistory?: PaymentRefund[];
 }
-
-export interface PlanRevenueItem {
-  planId: string;
-  planName: string;
-  revenue: number;
-  orderCount: number;
-}
-
 export interface AdminPaymentStatistics {
   grossRevenue: number;
   totalRefunded: number;
   netRevenue: number;
   totalOrders: number;
+  paidOrders: number;
   completedOrders: number;
   pendingOrders: number;
   cancelledOrders: number;
   failedOrders: number;
   refundedOrders: number;
   successRate: number;
-  revenueByPlan: PlanRevenueItem[];
 }
-
 export interface PaymentFilterParams {
   search?: string;
-  status?: PaymentOrderStatus | 'ALL';
+  status?: PaymentOrderStatus | "ALL";
   gateway?: string;
   membershipPlanId?: string;
   userId?: string;
@@ -117,12 +116,11 @@ export interface PaymentFilterParams {
   page?: number;
   limit?: number;
   sortBy?: string;
-  sortDir?: 'asc' | 'desc';
+  sortDir?: "asc" | "desc";
 }
-
 export interface RefundFilterParams {
   search?: string;
-  status?: RefundStatus | 'ALL';
+  status?: RefundStatus | "ALL";
   paymentOrderId?: string;
   userId?: string;
   fromDate?: string;
@@ -130,24 +128,18 @@ export interface RefundFilterParams {
   page?: number;
   limit?: number;
   sortBy?: string;
-  sortDir?: 'asc' | 'desc';
+  sortDir?: "asc" | "desc";
 }
-
-export interface CreateRefundRequest {
-  paymentOrderId: string;
-  amount: number;
-  reason: string;
-}
-
 export interface ProcessRefundRequest {
   refundTransactionCode: string;
   adminNote?: string;
 }
-
 export interface AdminCancelPaymentRequest {
   reason: string;
 }
-
 export interface AdminCancelRefundRequest {
   adminNote?: string;
+}
+export interface RejectRefundRequest {
+  adminNote: string;
 }

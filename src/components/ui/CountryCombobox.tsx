@@ -20,6 +20,7 @@ interface CountryComboboxProps {
   disabled?: boolean;
   error?: string;
   extraValues?: string[];
+  controlVariant?: "default" | "moviePlayback";
 }
 
 export function CountryCombobox({
@@ -31,6 +32,7 @@ export function CountryCombobox({
   disabled = false,
   error,
   extraValues = [],
+  controlVariant = "default",
 }: CountryComboboxProps) {
   const id = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -111,7 +113,11 @@ export function CountryCombobox({
             aria-label={label ? undefined : placeholder}
             aria-invalid={Boolean(error)}
             disabled={disabled}
-            className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/90 sm:h-10 ${error ? "border-rose-500 text-rose-600 dark:text-rose-300" : "border-slate-300 text-slate-800 hover:border-slate-400 dark:border-slate-700 dark:text-slate-100 dark:hover:border-slate-500"}`}
+            className={
+              controlVariant === "moviePlayback"
+                ? `mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white p-2 text-left text-sm text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900 dark:text-white dark:focus:border-cyan-400 dark:focus:ring-cyan-400 ${error ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20 dark:focus:border-rose-400" : "border-slate-300 hover:border-slate-400 focus:border-cyan-500 dark:border-slate-700 dark:hover:border-slate-600"}`
+                : `flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/90 sm:h-10 ${error ? "border-rose-500 text-rose-600 dark:text-rose-300" : "border-slate-300 text-slate-800 hover:border-slate-400 dark:border-slate-700 dark:text-slate-100 dark:hover:border-slate-500"}`
+            }
           >
             <span className={`truncate ${!value ? "text-slate-400" : ""}`}>
               {value || placeholder}

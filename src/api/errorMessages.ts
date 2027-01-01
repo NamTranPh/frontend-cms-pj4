@@ -75,9 +75,9 @@ const messages: Record<string, string> = {
   refund_not_found: "Không tìm thấy yêu cầu hoàn tiền.",
   refund_cannot_be_processed:
     "Không thể xử lý yêu cầu hoàn tiền ở trạng thái này.",
-  refund_cannot_be_cancelled:
-    "Không thể hủy yêu cầu hoàn tiền ở trạng thái này.",
   payment_order_not_refundable: "Đơn thanh toán không đủ điều kiện hoàn tiền.",
+  refund_window_expired: "Đã quá 24 giờ kể từ khi thanh toán thành công. Đơn hàng không còn đủ điều kiện yêu cầu hoàn tiền.",
+  refund_already_requested: "Đơn hàng này đã có yêu cầu hoàn tiền. Hãy xem trạng thái yêu cầu bên dưới.",
   episode_not_ready: "Tập phim chưa sẵn sàng phát.",
   movie_not_single: "Phim này không phải phim lẻ.",
   movie_not_ready: "Phim chưa sẵn sàng phát.",
@@ -153,4 +153,11 @@ export function getErrorPresentation(error: unknown): {
       : (error.code && messages[error.code]) ||
         "Có lỗi xảy ra. Vui lòng thử lại.",
   };
+}
+
+/** Thông điệp một dòng dùng cho toast và trạng thái lỗi không gắn với ô nhập. */
+export function getFriendlyErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const presentation = getErrorPresentation(error);
+  return presentation.message ?? Object.values(presentation.fields)[0] ?? fallback;
 }

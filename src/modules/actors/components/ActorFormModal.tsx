@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { getErrorPresentation } from '../../../api/errorMessages';
-import { User, Upload, X, Loader2 } from 'lucide-react';
-import { Modal } from '../../../components/ui/Modal';
-import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
-import { CountryCombobox } from '../../../components/ui/CountryCombobox';
-import { Avatar } from '../../../components/ui/Avatar';
-import { ImageCropModal } from '../../../components/ui/ImageCropModal';
-import { adminActorService } from '../services/adminActorService';
-import { useToast } from '../../../components/feedback';
+import React, { useState, useEffect } from "react";
+import {
+  getErrorPresentation,
+  getFriendlyErrorMessage,
+} from "../../../api/errorMessages";
+import { Upload, X, Loader2 } from "lucide-react";
+import { Modal } from "../../../components/ui/Modal";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { CountryCombobox } from "../../../components/ui/CountryCombobox";
+import { DatePicker } from "../../../components/ui/DatePicker";
+import { Avatar } from "../../../components/ui/Avatar";
+import { ImageCropModal } from "../../../components/ui/ImageCropModal";
+import { adminActorService } from "../services/adminActorService";
+import { useToast } from "../../../components/feedback";
 import type {
   ActorItem,
   CreateActorRequest,
   UpdateActorRequest,
-} from '../types/actor.types';
+} from "../types/actor.types";
 
 interface ActorFormModalProps {
   isOpen: boolean;
@@ -33,12 +37,12 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
   const isEdit = Boolean(initialData);
   const toast = useToast();
 
-  const [name, setName] = useState('');
-  const [originalName, setOriginalName] = useState('');
-  const [nationality, setNationality] = useState('Việt Nam');
-  const [birthDate, setBirthDate] = useState('');
-  const [bio, setBio] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
+  const [name, setName] = useState("");
+  const [originalName, setOriginalName] = useState("");
+  const [nationality, setNationality] = useState("Việt Nam");
+  const [birthDate, setBirthDate] = useState("");
+  const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
@@ -46,19 +50,19 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
 
   useEffect(() => {
     if (initialData) {
-      setName(initialData.name || '');
-      setOriginalName(initialData.originalName || '');
-      setNationality(initialData.nationality || 'Việt Nam');
-      setBirthDate(initialData.birthDate || '');
-      setBio(initialData.bio || '');
-      setAvatarUrl(initialData.avatarUrl || '');
+      setName(initialData.name || "");
+      setOriginalName(initialData.originalName || "");
+      setNationality(initialData.nationality || "Việt Nam");
+      setBirthDate(initialData.birthDate || "");
+      setBio(initialData.bio || "");
+      setAvatarUrl(initialData.avatarUrl || "");
     } else {
-      setName('');
-      setOriginalName('');
-      setNationality('Việt Nam');
-      setBirthDate('');
-      setBio('');
-      setAvatarUrl('');
+      setName("");
+      setOriginalName("");
+      setNationality("Việt Nam");
+      setBirthDate("");
+      setBio("");
+      setAvatarUrl("");
     }
     setErrors({});
   }, [initialData, isOpen]);
@@ -67,19 +71,19 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.warning('Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)');
+    if (!file.type.startsWith("image/")) {
+      toast.warning("Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp...)");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.warning('Kích thước ảnh tối đa là 5MB');
+      toast.warning("Kích thước ảnh tối đa là 5MB");
       return;
     }
 
     setCropFile(file);
     setIsCropOpen(true);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleCropComplete = async (croppedFile: File) => {
@@ -89,12 +93,12 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
       const url = res.previewUrl || res.objectKey;
       if (url) {
         setAvatarUrl(url);
-        toast.success('Tải lên ảnh đại diện đã cắt thành công');
+        toast.success("Tải lên ảnh đại diện đã cắt thành công");
       } else {
-        toast.error('Không nhận được URL ảnh từ máy chủ');
+        toast.error("Không nhận được URL ảnh từ máy chủ");
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Upload Avatar thất bại';
+      const msg = getFriendlyErrorMessage(err, "Upload Avatar thất bại");
       toast.error(msg);
     } finally {
       setIsUploadingAvatar(false);
@@ -105,7 +109,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
     e.preventDefault();
 
     if (!name.trim()) {
-      setErrors({ name: 'Tên diễn viên không được để trống' });
+      setErrors({ name: "Tên diễn viên không được để trống" });
       return;
     }
 
@@ -134,10 +138,11 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
       onClose={onClose}
       size="md"
       title={
-        <div className="flex items-center gap-2">
-          <User className="w-5 h-5 text-cyan-500" />
-          <span>{isEdit ? `Chỉnh Sửa Diễn Viên: ${initialData?.name}` : 'Thêm Mới Diễn Viên'}</span>
-        </div>
+        <span className="flex items-center">
+          {isEdit
+            ? `Chỉnh Sửa Thông Tin Diễn Viên: ${initialData?.name}`
+            : "Thêm Mới Diễn Viên"}
+        </span>
       }
       description="Điền thông tin hồ sơ, tải lên ảnh đại diện và lưu trữ thông tin diễn viên."
     >
@@ -155,7 +160,10 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
                   className="w-full h-full border-none"
                 />
                 <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <label className="p-1.5 rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer transition-colors" title="Đổi ảnh">
+                  <label
+                    className="p-1.5 rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer transition-colors"
+                    title="Đổi ảnh"
+                  >
                     <Upload size={14} />
                     <input
                       type="file"
@@ -167,7 +175,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
                   </label>
                   <button
                     type="button"
-                    onClick={() => setAvatarUrl('')}
+                    onClick={() => setAvatarUrl("")}
                     className="p-1.5 rounded-full bg-rose-500 text-white hover:bg-rose-600 cursor-pointer transition-colors"
                     title="Xóa avatar"
                   >
@@ -182,7 +190,9 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
                 ) : (
                   <>
                     <Upload size={20} className="text-slate-400 mb-1" />
-                    <span className="text-[10px] text-slate-400 font-medium">Tải ảnh</span>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      Tải ảnh
+                    </span>
                   </>
                 )}
                 <input
@@ -195,7 +205,6 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
               </label>
             )}
           </div>
-          <span className="text-xs text-slate-400 mt-1.5">Ảnh đại diện diễn viên (Tỷ lệ 1:1)</span>
         </div>
 
         {/* Tên & Tên gốc */}
@@ -228,13 +237,18 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
             onChange={setNationality}
             disabled={isLoading}
           />
-          <Input
-            type="date"
-            label="Ngày sinh"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-            disabled={isLoading}
-          />
+          <div className="text-xs">
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              Ngày sinh
+            </label>
+            <DatePicker
+              name="birthDate"
+              value={birthDate}
+              onChange={setBirthDate}
+              disabled={isLoading}
+              ariaLabel="Ngày sinh"
+            />
+          </div>
         </div>
 
         {/* Tiểu sử */}
@@ -266,7 +280,7 @@ export const ActorFormModal: React.FC<ActorFormModalProps> = ({
             isLoading={isLoading}
             disabled={isLoading || isUploadingAvatar}
           >
-            {isEdit ? 'Lưu thay đổi' : 'Thêm diễn viên'}
+            {isEdit ? "Lưu thay đổi" : "Thêm diễn viên"}
           </Button>
         </div>
       </form>

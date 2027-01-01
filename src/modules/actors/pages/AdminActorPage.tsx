@@ -126,8 +126,7 @@ export const AdminActorPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
             Quản Lý Diễn Viên
@@ -155,7 +154,6 @@ export const AdminActorPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Bộ Lọc Tìm Kiếm */}
       <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] shadow-xs flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <SearchInput
@@ -205,7 +203,6 @@ export const AdminActorPage: React.FC = () => {
         )}
       </div>
 
-      {/* Bảng Dữ Liệu */}
       <div className="relative space-y-4" aria-busy={isLoading}>
         {isLoading && actors.length > 0 && (
           <DataUpdatingStatus label="Đang cập nhật diễn viên" />
@@ -233,7 +230,6 @@ export const AdminActorPage: React.FC = () => {
         />
       </div>
 
-      {/* Modal Thêm / Sửa Diễn Viên */}
       <ActorFormModal
         isOpen={isFormOpen}
         onClose={() => {
@@ -245,7 +241,6 @@ export const AdminActorPage: React.FC = () => {
         isLoading={isSubmitting}
       />
 
-      {/* Dialog Xác Nhận Xóa Diễn Viên */}
       <ConfirmDialog
         isOpen={Boolean(actorToDelete)}
         onClose={() => setActorToDelete(null)}

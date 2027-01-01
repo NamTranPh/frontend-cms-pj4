@@ -62,8 +62,8 @@ src/
 │   └── store.ts                      # Redux Toolkit store
 │
 ├── modules/                          # Các Feature Module nghiệp vụ CMS
-│   ├── dashboard/                    # Thống kê tổng quan: Số phim, User, Doanh thu VIP
-│   │   ├── components/               # StatCard.tsx, RevenueChart.tsx
+│   ├── dashboard/                    # Khung Dashboard, card placeholder, người dùng mới và báo cáo chờ gần đây
+│   │   ├── components/               # Placeholder cards and recent-list sections
 │   │   └── pages/                    # DashboardPage.tsx
 │   │
 │   ├── movies/                       # Quản trị Phim (CRUD, Xóa mềm, Khôi phục, Publish)
@@ -398,6 +398,8 @@ Mọi dự án CMS phải có các UI Primitives chuẩn trong `src/components/u
 ---
 
 ## 19. Khớp nối Contract API Backend Spring Boot (ApiResponseDto)
+
+`duration` của movie và episode trong API backend là số giây. Form CMS đọc metadata video theo giây, gửi nguyên số giây lên API và chỉ định dạng `mm:ss`/`h:mm:ss` tại giao diện; không làm tròn sang phút trước khi lưu.
 
 Backend Spring Boot trả về cấu trúc phẳng (`ApiResponseDto`):
 

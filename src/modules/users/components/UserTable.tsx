@@ -1,25 +1,18 @@
-import React from 'react';
-import {
-  Eye,
-  Lock,
-  Unlock,
-  Shield,
-  Crown,
-} from 'lucide-react';
+import { Crown, Eye, Lock, Unlock } from "lucide-react";
+import React from "react";
+import { Avatar } from "../../../components/ui/Avatar";
+import { Badge } from "../../../components/ui/Badge";
 import {
   Table,
-  TableHeader,
-  TableHead,
   TableBody,
-  TableRow,
   TableCell,
   TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
   TableSkeleton,
-} from '../../../components/ui/Table';
-import { Badge } from '../../../components/ui/Badge';
-import { Avatar } from '../../../components/ui/Avatar';
-import type { AdminUser } from '../types/user.types';
-import { statusLabel } from '../../../utils/statusLabels';
+} from "../../../components/ui/Table";
+import type { AdminUser } from "../types/user.types";
 
 export interface UserTableProps {
   users: AdminUser[];
@@ -41,9 +34,9 @@ export const UserTable: React.FC<UserTableProps> = ({
       <TableHeader>
         <TableRow>
           <TableHead>Người dùng</TableHead>
-          <TableHead>Vai trò</TableHead>
           <TableHead>Gói VIP</TableHead>
           <TableHead>Trạng thái</TableHead>
+          <TableHead>Tình trạng tài khoản</TableHead>
           <TableHead>Ngày tham gia</TableHead>
           <TableHead className="text-right">Thao tác</TableHead>
         </TableRow>
@@ -62,16 +55,19 @@ export const UserTable: React.FC<UserTableProps> = ({
           users.map((user, index) => {
             const isSelf = user.id === currentAdminId;
             const formattedDate = user.createdAt
-              ? new Date(user.createdAt).toLocaleDateString('vi-VN', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
+              ? new Date(user.createdAt).toLocaleDateString("vi-VN", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
                 })
-              : '—';
+              : "—";
 
             return (
-              <TableRow key={user.id} className="cms-data-enter" style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}>
-                {/* Người dùng: Avatar + Tên + Email */}
+              <TableRow
+                key={user.id}
+                className="cms-data-enter"
+                style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+              >
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar
@@ -92,60 +88,58 @@ export const UserTable: React.FC<UserTableProps> = ({
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-slate-400 dark:text-slate-500 block truncate">
+                      <span className="text-xs text-slate-400 dark:text-slate-400 block truncate">
                         {user.email}
                       </span>
                     </div>
                   </div>
                 </TableCell>
 
-                {/* Vai trò */}
-                <TableCell>
-                  <Badge
-                    variant={user.role === 'ADMIN' ? 'cyan' : 'slate'}
-                    size="sm"
-                  >
-                    <Shield size={11} />
-                    <span>{user.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'}</span>
-                  </Badge>
-                </TableCell>
-
-                {/* Gói VIP */}
                 <TableCell>
                   {user.isVip ? (
                     <Badge variant="purple" size="sm">
                       <Crown size={11} />
-                      <span>{user.currentPlanName || 'VIP'}</span>
+                      <span>{user.currentPlanName || "VIP"}</span>
                     </Badge>
                   ) : (
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      Miễn phí
-                    </span>
+                    <Badge variant="default" size="sm">
+                      <span>Miễn phí</span>
+                    </Badge>
                   )}
                 </TableCell>
 
-                {/* Trạng thái */}
                 <TableCell>
                   <Badge
-                    variant={user.isBanned ? 'danger' : 'success'}
+                    variant={
+                      user.accountStatus === "ACTIVE" ? "success" : "default"
+                    }
                     size="sm"
                     dot
                   >
-                    <span>{user.isBanned ? 'Đã khóa' : statusLabel(user.accountStatus, 'Hoạt động')}</span>
+                    {user.accountStatus === "ACTIVE"
+                      ? "Hoạt động"
+                      : "Ngừng hoạt động"}
                   </Badge>
                 </TableCell>
 
-                {/* Ngày tham gia */}
+                <TableCell>
+                  <Badge
+                    variant={user.isBanned ? "danger" : "success"}
+                    size="sm"
+                    dot
+                  >
+                    {user.isBanned ? "Đã khóa" : "Bình thường"}
+                  </Badge>
+                </TableCell>
+
                 <TableCell>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     {formattedDate}
                   </span>
                 </TableCell>
 
-                {/* Thao tác */}
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    {/* Nút Xem chi tiết */}
                     <button
                       type="button"
                       onClick={() => onViewDetail(user)}
@@ -156,20 +150,25 @@ export const UserTable: React.FC<UserTableProps> = ({
                       <Eye size={16} />
                     </button>
 
-                    {/* Nút Khóa / Mở khóa (Ẩn nếu là chính mình) */}
                     {!isSelf && (
                       <button
                         type="button"
                         onClick={() => onToggleBan(user)}
                         className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                           user.isBanned
-                            ? 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10'
-                            : 'text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10'
+                            ? "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+                            : "text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                         }`}
-                        title={user.isBanned ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
-                        aria-label={`${user.isBanned ? 'Mở khóa' : 'Khóa'} tài khoản ${user.name || user.email}`}
+                        title={
+                          user.isBanned ? "Mở khóa tài khoản" : "Khóa tài khoản"
+                        }
+                        aria-label={`${user.isBanned ? "Mở khóa" : "Khóa"} tài khoản ${user.name || user.email}`}
                       >
-                        {user.isBanned ? <Unlock size={16} /> : <Lock size={16} />}
+                        {user.isBanned ? (
+                          <Unlock size={16} />
+                        ) : (
+                          <Lock size={16} />
+                        )}
                       </button>
                     )}
                   </div>

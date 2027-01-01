@@ -37,6 +37,13 @@ export interface MovieActorResult {
   orderIndex: number;
 }
 
+export interface AdminMovieStatistics {
+  totalMovies: number;
+  publishedMovies: number;
+  processingOrFailedMovies: number;
+  totalViews: number;
+}
+
 export interface MovieItem {
   id: string;
   slug: string;
@@ -44,7 +51,7 @@ export interface MovieItem {
   originalTitle?: string;
   description?: string;
   releaseYear?: number;
-  duration?: number; // Chỉ có ở phim lẻ SINGLE
+  duration?: number; // Giây; chỉ có ở phim lẻ SINGLE
   director?: string;
   country?: string;
   language?: string;
@@ -76,7 +83,7 @@ export interface CreateMovieRequest {
   originalTitle?: string;
   description?: string;
   releaseYear?: number;
-  duration?: number;
+  duration?: number; // Giây
   director?: string;
   movieActors?: MovieActorAssignment[];
   country?: string;
@@ -97,7 +104,7 @@ export interface UpdateMovieRequest {
   originalTitle?: string;
   description?: string;
   releaseYear?: number;
-  duration?: number;
+  duration?: number; // Giây
   director?: string;
   movieActors?: MovieActorAssignment[];
   country?: string;
