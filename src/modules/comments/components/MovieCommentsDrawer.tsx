@@ -12,7 +12,7 @@ export interface MovieCommentsDrawerProps {
 
 export function MovieCommentsDrawer({ isOpen, onClose, movie, onCommentCountChange }: MovieCommentsDrawerProps) {
   if (!movie) return null;
-  return <Drawer isOpen={isOpen} onClose={onClose} width="lg" title={<span className="flex items-center gap-2"><MessageSquare size={18} className="text-cyan-400" /> Bình luận · {movie.title}</span>} description="Xem, lọc và xử lý bình luận của phim này.">
+  return <Drawer isOpen={isOpen} onClose={onClose} width="xl" title={<span className="flex items-center gap-2"><MessageSquare size={18} className="text-cyan-400" /> Bình luận · {movie.title}</span>} description="Xem, lọc và xử lý bình luận của phim này.">
     <CommentModerationList movieId={movie.id} active={isOpen} onChanged={onCommentCountChange} />
   </Drawer>;
 }

@@ -10,6 +10,8 @@ export type ReportReason =
 export interface AdminReport {
   id: string;
   reporterId: string;
+  reporterName?: string | null;
+  reporterAvatarUrl?: string | null;
   targetType: ReportTargetType;
   targetId: string;
   reason: ReportReason;

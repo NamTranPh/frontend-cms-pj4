@@ -11,7 +11,6 @@ import type {
 import { RefundTable, ProcessRefundModal } from "../components";
 import { Button } from "../../../components/ui/Button";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
-import { Input } from "../../../components/ui/Input";
 import { SearchInput } from "../../../components/ui/SearchInput";
 import { DateRangePicker } from "../../../components/ui/DateRangePicker";
 import {
@@ -74,7 +73,9 @@ export const AdminRefundPage = () => {
   const [refundToReject, setRefundToReject] = useState<PaymentRefund | null>(
     null,
   );
-  const [rejectNote, setRejectNote] = useState("");
+  const [rejectTemplate, setRejectTemplate] = useState("");
+  const [rejectDetail, setRejectDetail] = useState("");
+  const rejectNote = [rejectTemplate, rejectDetail.trim()].filter(Boolean).join("\n\nThông tin bổ sung: ");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
 
@@ -156,7 +157,7 @@ export const AdminRefundPage = () => {
     }
   };
   const reject = async () => {
-    if (!refundToReject || !rejectNote.trim()) return;
+    if (!refundToReject || !rejectTemplate) return;
     setIsRejecting(true);
     try {
       await adminPaymentService.rejectRefund(
@@ -165,7 +166,8 @@ export const AdminRefundPage = () => {
       );
       toast.success("Đã từ chối yêu cầu hoàn tiền.");
       setRefundToReject(null);
-      setRejectNote("");
+      setRejectTemplate("");
+      setRejectDetail("");
       await Promise.all([loadRefunds(), loadStatistics()]);
     } catch (error) {
       toast.error(
@@ -299,16 +301,20 @@ export const AdminRefundPage = () => {
               Yêu cầu <strong>#{refundToReject?.id.slice(0, 8)}</strong> sẽ
               chuyển sang trạng thái bị từ chối.
             </p>
-            <Input
-              as="textarea"
-              label="Lý do từ chối"
-              required
-              rows={3}
-              maxLength={500}
-              value={rejectNote}
-              onChange={(event) => setRejectNote(event.target.value)}
-              placeholder="Nêu rõ lý do để người dùng theo dõi"
-            />
+            <label className="block text-sm font-medium">Lý do từ chối
+              <select value={rejectTemplate} onChange={(event) => setRejectTemplate(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                <option value="">Chọn lý do</option>
+                {[
+                  "Yêu cầu không đáp ứng điều kiện hoàn tiền.",
+                  "Thông tin tài khoản ngân hàng chưa hợp lệ hoặc chưa thể xác minh.",
+                  "Giao dịch thanh toán chưa đủ điều kiện để hoàn tiền.",
+                ].map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-medium">Thông tin bổ sung (không bắt buộc)
+              <textarea rows={3} maxLength={1600} value={rejectDetail} onChange={(event) => setRejectDetail(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+            </label>
+            {rejectNote && <p className="whitespace-pre-wrap rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900">{rejectNote}</p>}
           </div>
         }
       />

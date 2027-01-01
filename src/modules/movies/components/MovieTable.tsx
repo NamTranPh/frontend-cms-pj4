@@ -286,7 +286,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                       title="Lượt xem"
                     >
                       <Eye size={12} className="text-cyan-500" />
-                      {formatCount(movie.viewCount || 0)}
+                      {movie.viewCount == null ? "—" : formatCount(movie.viewCount)}
                     </span>
                     <span
                       className="flex items-center gap-1 font-semibold text-amber-500"
@@ -297,6 +297,9 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                         className="fill-amber-500 text-amber-500"
                       />
                       {movieRating(movie).score}
+                      <span className="font-normal text-slate-500 dark:text-slate-400">
+                        ({movie.ratingCount == null ? "—" : movie.ratingCount.toLocaleString("vi-VN")})
+                      </span>
                     </span>
                     <button
                       type="button"
@@ -309,7 +312,7 @@ export const MovieTable: React.FC<MovieTableProps> = ({
                         className="text-purple-400 group-hover:scale-110 transition-transform"
                       />
                       <span className="group-hover:underline underline-offset-2">
-                        {movie.commentCount || 0}
+                        {movie.commentCount ?? "—"}
                       </span>
                     </button>
                   </div>

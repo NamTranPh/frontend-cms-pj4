@@ -376,11 +376,18 @@ export const AdminMoviePage: React.FC = () => {
         </div>
       </div>
 
+      {(loadError || statisticsError) && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+          <span>{loadError || statisticsError}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void refreshAll()} disabled={isLoading || statisticsLoading}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+
       <MovieStatisticsCards
         statistics={movieStatistics}
         loading={statisticsLoading}
-        error={statisticsError}
-        onRetry={() => void fetchMovieStatistics()}
       />
 
       <MovieFilterBar
@@ -415,22 +422,6 @@ export const AdminMoviePage: React.FC = () => {
         onReset={resetFilters}
       />
 
-      {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pink-500/30 bg-pink-500/10 p-4 text-sm text-pink-300"
-        >
-          <span>{loadError}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={fetchMovies}
-          >
-            Thử lại
-          </Button>
-        </div>
-      )}
       <div aria-busy={isLoading} className="relative">
         {isLoading && movies.length > 0 && (
           <DataUpdatingStatus label="Đang cập nhật phim" />

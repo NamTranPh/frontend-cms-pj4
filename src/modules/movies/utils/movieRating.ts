@@ -15,14 +15,9 @@ export function movieRating(movie: Pick<MovieItem, "rating" | "ratingCount">) {
     typeof movie.ratingCount === "number" && movie.ratingCount >= 0
       ? movie.ratingCount
       : null;
-  if (!hasScore) return { score: decimal.format(0), count: "" };
+  if (!hasScore) return { score: decimal.format(0), count: count === null ? "—" : `${integer.format(count)} lượt` };
   return {
-    score: `${decimal.format(movie.rating!)}/5`,
-    count:
-      count === null
-        ? "Chưa rõ số lượt"
-        : count === 0
-          ? ""
-          : `${integer.format(count)} lượt`,
+    score: decimal.format(movie.rating!),
+    count: count === null ? "—" : `${integer.format(count)} lượt`,
   };
 }

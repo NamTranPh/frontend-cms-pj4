@@ -133,7 +133,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <Eye size={12} className="text-cyan-500" /> Lượt xem
             </div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-              {movie.viewCount || 0}
+              {movie.viewCount ?? "—"}
             </div>
           </div>
 
@@ -144,11 +144,9 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
             </div>
             <div className="text-sm font-bold text-amber-500 mt-0.5">
               {movieRating(movie).score}
-              {movieRating(movie).count && (
-                <span className="text-[10px] text-slate-400 font-normal ml-1">
-                  ({movieRating(movie).count})
-                </span>
-              )}
+              <span className="text-[10px] text-slate-400 font-normal ml-1">
+                ({movieRating(movie).count})
+              </span>
             </div>
           </div>
 
@@ -162,7 +160,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               <MessageSquare size={12} className="text-purple-400" /> Bình luận
             </div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 group-hover:text-purple-400 group-hover:underline underline-offset-2">
-              {movie.commentCount || 0}
+              {movie.commentCount ?? "—"}
             </div>
           </button>
 
@@ -348,7 +346,7 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
               className="flex-1 flex items-center justify-center gap-1.5"
             >
               <MessageSquare size={14} className="text-purple-400" />
-              Bình luận ({movie.commentCount || 0})
+              Bình luận ({movie.commentCount ?? "—"})
             </Button>
           )}
 

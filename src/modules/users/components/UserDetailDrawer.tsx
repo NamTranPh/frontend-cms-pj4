@@ -22,7 +22,7 @@ export interface UserDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   user: AdminUser | null;
-  onToggleBan: (user: AdminUser) => void;
+  onToggleBan?: (user: AdminUser) => void;
   isCurrentAdmin?: boolean;
 }
 
@@ -74,7 +74,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
             {isCurrentAdmin && "(Tài khoản của bạn)"}
           </div>
           <div className="flex items-center gap-2">
-            {!isCurrentAdmin && (
+            {!isCurrentAdmin && onToggleBan && (
               <button
                 type="button"
                 onClick={() => onToggleBan(user)}

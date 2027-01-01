@@ -4,8 +4,6 @@ import type { AdminMovieStatistics } from "../types/movie.types";
 interface MovieStatisticsCardsProps {
   statistics: AdminMovieStatistics | null;
   loading?: boolean;
-  error?: string;
-  onRetry?: () => void;
 }
 
 const formatNumber = (value: number) =>
@@ -14,8 +12,6 @@ const formatNumber = (value: number) =>
 export function MovieStatisticsCards({
   statistics,
   loading = false,
-  error = "",
-  onRetry,
 }: MovieStatisticsCardsProps) {
   const cards = [
     {
@@ -67,18 +63,6 @@ export function MovieStatisticsCards({
 
   return (
     <section aria-label="Thống kê phim" className="space-y-3">
-      {error && (
-        <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={onRetry}
-            className="font-semibold underline underline-offset-2"
-          >
-            Thử tải lại
-          </button>
-        </p>
-      )}
       {loading ? (
         <div
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
