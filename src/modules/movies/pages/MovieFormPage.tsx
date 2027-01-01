@@ -40,6 +40,8 @@ export const MovieFormPage: React.FC = () => {
   const createdMovieRef = useRef<MovieItem | null>(null);
   const pendingIntentRef = useRef<MovieSaveIntent>("draft");
   const uploadedFileRef = useRef<{ movieId: string; file: File } | null>(null);
+  const uploadedImageRef = useRef<{ poster?: { file: File; key: string }; backdrop?: { file: File; key: string } }>({});
+  const uploadedTrailerRef = useRef<{ movieId: string; file: File } | null>(null);
 
   useEffect(() => {
     createdMovieRef.current = null;
@@ -47,6 +49,8 @@ export const MovieFormPage: React.FC = () => {
     pendingMovieIdRef.current = null;
     pendingIntentRef.current = "draft";
     uploadedFileRef.current = null;
+    uploadedImageRef.current = {};
+    uploadedTrailerRef.current = null;
     upload.resetUpload();
 
     if (!id) {
@@ -149,25 +153,45 @@ export const MovieFormPage: React.FC = () => {
     videoFile?: File | null,
     intent: MovieSaveIntent = "draft",
     preferences?: { isPremium: boolean },
+    media?: { poster?: File | null; backdrop?: File | null; trailer?: File | null; removeTrailer?: boolean },
   ) => {
     setIsSaving(true);
     pendingIntentRef.current = intent;
+    let metadataSaved = false;
+    let savingTrailer = false;
     try {
+      const payload = { ...data };
+      if (media?.poster) {
+        let uploaded = uploadedImageRef.current.poster;
+        if (uploaded?.file !== media.poster) {
+          const result = await adminMovieService.uploadPoster(media.poster);
+          uploaded = { file: media.poster, key: result.objectKey };
+          uploadedImageRef.current.poster = uploaded;
+        }
+        payload.posterUrl = uploaded.key;
+      }
+      if (media?.backdrop) {
+        let uploaded = uploadedImageRef.current.backdrop;
+        if (uploaded?.file !== media.backdrop) {
+          const result = await adminMovieService.uploadBackdrop(media.backdrop);
+          uploaded = { file: media.backdrop, key: result.objectKey };
+          uploadedImageRef.current.backdrop = uploaded;
+        }
+        payload.backdropUrl = uploaded.key;
+      }
       let saved: MovieItem;
       if (createdMovieRef.current) {
         saved = await adminMovieService.updateMovie(
           createdMovieRef.current.id,
-          { ...data, isPremium: preferences?.isPremium } as UpdateMovieRequest,
+          { ...payload, isPremium: preferences?.isPremium } as UpdateMovieRequest,
         );
-        toast.success(`Cập nhật phim "${data.title}" thành công.`);
       } else if (isEdit && id) {
         saved = await adminMovieService.updateMovie(
           id,
-          data as UpdateMovieRequest,
+          payload as UpdateMovieRequest,
         );
-        toast.success(`Cập nhật phim "${data.title}" thành công.`);
       } else {
-        saved = await adminMovieService.createMovie(data as CreateMovieRequest);
+        saved = await adminMovieService.createMovie(payload as CreateMovieRequest);
         createdMovieRef.current = saved;
         if (preferences?.isPremium) {
           saved = await adminMovieService.updateMovie(saved.id, {
@@ -176,6 +200,19 @@ export const MovieFormPage: React.FC = () => {
           createdMovieRef.current = saved;
         }
       }
+
+      metadataSaved = true;
+      if (media?.trailer) {
+        savingTrailer = true;
+        if (uploadedTrailerRef.current?.movieId !== saved.id || uploadedTrailerRef.current.file !== media.trailer) {
+          saved = await adminMovieService.uploadTrailer(saved.id, media.trailer);
+          uploadedTrailerRef.current = { movieId: saved.id, file: media.trailer };
+        }
+      } else if (media?.removeTrailer && saved.trailerUrl) {
+        savingTrailer = true;
+        saved = await adminMovieService.removeTrailer(saved.id);
+      }
+      savingTrailer = false;
 
       if (
         videoFile &&
@@ -189,12 +226,11 @@ export const MovieFormPage: React.FC = () => {
         const result = await upload.startMovieUpload(videoFile, saved.id);
         if (!result) {
           toast.error(
-            'Thông tin phim đã được lưu nhưng tải video thất bại. Bấm "Thử tải lại" để tiếp tục.',
+            'Tải video thất bại. Bản nháp đã được giữ; bấm "Thử tải lại" để tiếp tục.',
           );
           return;
         }
         uploadedFileRef.current = { movieId: saved.id, file: videoFile };
-        if (intent === "draft") toast.success("Tải video lên thành công.");
       }
 
       pendingFileRef.current = null;
@@ -230,7 +266,11 @@ export const MovieFormPage: React.FC = () => {
       }
     } catch (err: unknown) {
       const message = getFriendlyErrorMessage(err, "Thao tác lưu phim thất bại.");
-      if (getErrorPresentation(err).message) toast.error(message);
+      if (getErrorPresentation(err).message) {
+        toast.error(metadataSaved && savingTrailer
+          ? `Tải trailer thất bại. Bản nháp đã được giữ để thử lại: ${message}`
+          : message);
+      }
       throw err;
     } finally {
       setIsSaving(false);

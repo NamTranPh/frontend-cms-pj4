@@ -88,7 +88,12 @@ export function EpisodeWorkspace({
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(
     null,
   );
+  useEffect(() => {
+    if (!thumbnailPreviewUrl?.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(thumbnailPreviewUrl);
+  }, [thumbnailPreviewUrl]);
   const [thumbnailUploading, setThumbnailUploading] = useState(false);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -211,6 +216,7 @@ export function EpisodeWorkspace({
     setDuration(episode?.duration ?? 0);
     setAirDate(episode?.airDate?.slice(0, 10) || "");
     setThumbnailUrl(episode?.thumbnailUrl || "");
+    setThumbnailFile(null);
     setThumbnailPreviewUrl(
       episode?.thumbnailUrl
         ? getBrowserImageUrl({ url: episode.thumbnailUrl })
@@ -312,6 +318,8 @@ export function EpisodeWorkspace({
         );
       } catch (cause) {
         toast.error(getFriendlyErrorMessage(cause, "Đã tải video nhưng chưa gửi xử lý. Có thể phát hành từ dòng tập."));
+        await load(true);
+        return null;
       }
     } else toast.success(`Đã tải video tập ${episode.episodeNumber}.`);
     savedEpisode.current = null;
@@ -333,6 +341,15 @@ export function EpisodeWorkspace({
       thumbnailUrl: thumbnailUrl || undefined,
     };
     try {
+      if (thumbnailFile) {
+        setThumbnailUploading(true);
+        try {
+          const result = await adminEpisodeService.uploadThumbnail(movieId, thumbnailFile);
+          payload.thumbnailUrl = result.objectKey || result.url || result.previewUrl;
+        } finally {
+          setThumbnailUploading(false);
+        }
+      }
       const target = editing || savedEpisode.current;
       const result = target
         ? await adminEpisodeService.updateEpisode(movieId, target.id, payload)
@@ -345,12 +362,13 @@ export function EpisodeWorkspace({
       await load(true);
       if (video) {
         const uploaded = await performUpload(result, video, shouldPublish);
-        if (!uploaded) {
+        if (uploaded === false) {
           toast.error(
-            `Đã lưu tập ${result.episodeNumber}, nhưng tải video thất bại. Thử lại tại dòng tập.`,
+            `Tải video tập ${result.episodeNumber} thất bại. Bản nháp đã được giữ để thử lại tại dòng tập.`,
           );
           return;
         }
+        if (uploaded === null) return;
       } else if (shouldPublish) {
         try {
           const published = await adminEpisodeService.publishEpisode(
@@ -362,6 +380,7 @@ export function EpisodeWorkspace({
           toast.success(`Đã lưu tập ${episodeNumber} và gửi video xử lý.`);
         } catch (cause) {
           toast.error(getFriendlyErrorMessage(cause, "Đã lưu tập nhưng chưa gửi xử lý video. Có thể phát hành lại từ danh sách tập."));
+          return;
         }
       } else toast.success(`Đã lưu tập ${episodeNumber}`);
       savedEpisode.current = null;
@@ -470,24 +489,13 @@ export function EpisodeWorkspace({
     upload.resetUpload();
   };
 
-  const uploadThumbnail = async (image: File) => {
+  const uploadThumbnail = (image: File) => {
     if (!image.type.startsWith("image/")) {
       toast.error("Vui lòng chọn tệp ảnh.");
       return;
     }
-    setThumbnailUploading(true);
-    try {
-      const result = await adminEpisodeService.uploadThumbnail(movieId, image);
-      setThumbnailUrl(
-        result.objectKey || result.url || result.previewUrl || "",
-      );
-      setThumbnailPreviewUrl(getBrowserImageUrl(result));
-      toast.success("Đã tải ảnh tập phim.");
-    } catch (cause) {
-      toast.error(getFriendlyErrorMessage(cause, "Tải ảnh tập thất bại."));
-    } finally {
-      setThumbnailUploading(false);
-    }
+    setThumbnailFile(image);
+    setThumbnailPreviewUrl(URL.createObjectURL(image));
   };
 
   const handleThumbnailSelect = (event: ChangeEvent<HTMLInputElement>) => {
@@ -606,7 +614,7 @@ export function EpisodeWorkspace({
       {formOpen && (
         <form
           onSubmit={save}
-          className="space-y-3 rounded-xl border border-violet-500/30 bg-slate-50 p-4 dark:bg-[#0a1223]"
+          className="mx-auto max-w-5xl space-y-5 rounded-2xl border border-violet-500/30 bg-slate-50 p-4 dark:bg-[#0a1223] sm:p-6"
         >
           <div className="flex justify-between">
             <h3 className="font-semibold text-violet-700 dark:text-violet-300">
@@ -623,9 +631,10 @@ export function EpisodeWorkspace({
               <X size={17} />
             </button>
           </div>
+          <div className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:text-slate-200">Thông tin tập</div>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs">
-              Số tập
+              Tập số
               <input
                 name="episodeNumber"
                 type="number"
@@ -662,9 +671,9 @@ export function EpisodeWorkspace({
                 name="duration"
                 type="text"
                 min="0"
-                readOnly
+                disabled
                 value={formatVideoDuration(duration)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-100 p-2 text-sm dark:border-[#314264] dark:bg-slate-900/60"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-100 p-2 text-sm disabled:cursor-not-allowed dark:border-[#314264] dark:bg-slate-900/60"
               />
               <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">
                 {isReadingDuration
@@ -700,11 +709,12 @@ export function EpisodeWorkspace({
               )}
             </label>
           </div>
+          <div className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:text-slate-200">Hình ảnh &amp; video</div>
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Thumbnail tập phim (16:9)
             </label>
-            <div className="relative h-24 w-40 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-[#314264] dark:bg-slate-800">
+            <div className="relative aspect-video w-full max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-[#314264] dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => thumbnailInputRef.current?.click()}
@@ -757,6 +767,7 @@ export function EpisodeWorkspace({
                       size="icon-sm"
                       onClick={() => {
                         setThumbnailUrl("");
+                        setThumbnailFile(null);
                         setThumbnailPreviewUrl(null);
                       }}
                       disabled={saving || thumbnailUploading}
@@ -776,6 +787,7 @@ export function EpisodeWorkspace({
                 className="hidden"
               />
             </div>
+            {thumbnailFile && <p className="text-xs text-cyan-700 dark:text-cyan-300">{thumbnailFile.name} · Chưa lưu, ảnh sẽ được tải lên khi bấm Lưu.</p>}
             {formErrors.thumbnailUrl && (
               <span className="block text-xs text-rose-500">
                 {formErrors.thumbnailUrl}

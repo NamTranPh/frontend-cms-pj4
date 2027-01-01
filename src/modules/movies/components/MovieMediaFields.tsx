@@ -27,7 +27,7 @@ function MediaFieldCard({
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-        {label}
+        {label} {url.startsWith("blob:") && <span className="ml-2 font-medium text-cyan-700 dark:text-cyan-300">Chưa lưu</span>}
       </p>
       <div
         className={`relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 text-center transition-colors hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-cyan-400 ${aspect === "poster" ? "max-w-48 aspect-[2/3]" : "aspect-video"}`}

@@ -105,4 +105,11 @@ export const adminMovieService = {
       body: formData,
     });
   },
+  uploadTrailer: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return fetchClient<MovieItem>(`/admin/movies/${id}/trailer`, { method: 'POST', body: formData });
+  },
+  removeTrailer: (id: string) =>
+    fetchClient<MovieItem>(`/admin/movies/${id}/trailer`, { method: 'DELETE' }),
 };

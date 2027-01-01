@@ -266,18 +266,9 @@ export const MovieDetailDrawer: React.FC<MovieDetailDrawerProps> = ({
           </div>
 
           {movie.trailerUrl && (
-            <div className="flex justify-between items-center pt-1">
-              <span className="text-slate-400 flex items-center gap-1.5">
-                <Play size={13} /> Trailer:
-              </span>
-              <a
-                href={movie.trailerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-cyan-500 hover:underline font-mono text-xs truncate max-w-[200px]"
-              >
-                Xem
-              </a>
+            <div className="space-y-2 pt-2">
+              <span className="text-slate-400 flex items-center gap-1.5"><Play size={13} /> Trailer phim</span>
+              <video src={movie.trailerUrl} controls preload="metadata" className="aspect-video w-full rounded-xl bg-black object-contain" aria-label={`Xem trước trailer ${movie.title}`} />
             </div>
           )}
         </div>

@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Image as ImageIcon, Loader2, UploadCloud, Film, X } from 'lucide-react';
+import { Image as ImageIcon, UploadCloud, Film, X } from 'lucide-react';
 import { Drawer } from '../../../components/ui/Drawer/Drawer';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { useToast } from '../../../components/feedback';
-import { adminEpisodeService } from '../services/adminEpisodeService';
-import { getFriendlyErrorMessage } from '../../../api/errorMessages';
 import { UploadProgressBar } from '../../upload/components/UploadProgressBar';
 import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
@@ -21,7 +19,8 @@ export interface EpisodeFormDrawerProps {
   onClose: () => void;
   onSubmit: (
     data: CreateEpisodeRequest | UpdateEpisodeRequest,
-    videoFile?: File | null
+    videoFile?: File | null,
+    thumbnailFile?: File | null
   ) => Promise<void>;
   movieId: string;
   initialData?: Episode | null;
@@ -35,7 +34,6 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   isOpen,
   onClose,
   onSubmit,
-  movieId,
   initialData,
   suggestedEpisodeNumber = 1,
   isLoading = false,
@@ -55,11 +53,11 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   const [airDate, setAirDate] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const durationReadRequestRef = useRef(0);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
-  const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropOpen, setIsCropOpen] = useState(false);
 
@@ -89,6 +87,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
     }
     durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setThumbnailFile(null);
     setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError('');
@@ -99,6 +98,11 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
     if (!localPreviewUrl) return;
     return () => URL.revokeObjectURL(localPreviewUrl);
   }, [localPreviewUrl]);
+
+  useEffect(() => {
+    if (!thumbnailPreviewUrl?.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(thumbnailPreviewUrl);
+  }, [thumbnailPreviewUrl]);
 
   const selectVideoFile = (file: File | null) => {
     if (!file) {
@@ -150,26 +154,9 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
   };
 
   // Upload Thumbnail tập phim sau khi đã cắt chuẩn 16:9
-  const handleCropComplete = async (croppedFile: File) => {
-    if (!movieId) return;
-    setIsUploadingThumb(true);
-    try {
-      const res = await adminEpisodeService.uploadThumbnail(movieId, croppedFile);
-      const value = res.objectKey || res.url || res.previewUrl;
-      const preview = getBrowserImageUrl(res);
-      if (value) {
-        setThumbnailUrl(value);
-        setThumbnailPreviewUrl(preview);
-        toast.success('Tải lên ảnh thu nhỏ (Thumbnail) chuẩn 16:9 thành công');
-      } else {
-        toast.error('Không nhận được URL ảnh từ máy chủ');
-      }
-    } catch (err: unknown) {
-      const msg = getFriendlyErrorMessage(err, 'Tải lên Thumbnail thất bại');
-      toast.error(msg);
-    } finally {
-      setIsUploadingThumb(false);
-    }
+  const handleCropComplete = (croppedFile: File) => {
+    setThumbnailFile(croppedFile);
+    setThumbnailPreviewUrl(URL.createObjectURL(croppedFile));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -202,7 +189,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
       thumbnailUrl: thumbnailUrl.trim() || undefined,
     };
 
-    await onSubmit(payload, selectedVideoFile);
+    await onSubmit(payload, selectedVideoFile, thumbnailFile);
   };
 
   const isUploadBusy = Boolean(
@@ -228,7 +215,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
         {/* Số tập & Thời lượng */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="Số thứ tự tập (Episode Number) *"
+            label="Tập số *"
             type="number"
             min={1}
             value={episodeNumber}
@@ -244,8 +231,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
               type="text"
               min={0}
               value={formatVideoDuration(Number(duration))}
-              readOnly
-              disabled={isLoading || isUploadBusy}
+              disabled
             />
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {isReadingDuration ? 'Đang đọc thời lượng video...' : 'Lưu theo giây; tự lấy từ video đã chọn.'}
@@ -293,11 +279,11 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             Ảnh đại diện tập phim (Thumbnail 16:9)
           </label>
 
-          <div className="relative h-24 w-40 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+          <div className="relative aspect-video w-full max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => thumbnailInputRef.current?.click()}
-              disabled={isUploadingThumb || isLoading || isUploadBusy}
+              disabled={isLoading || isUploadBusy}
               aria-label={thumbnailPreviewUrl ? "Đổi thumbnail tập phim" : "Chọn thumbnail tập phim"}
               className="absolute inset-0 grid h-full w-full place-items-center text-slate-500 transition-colors hover:bg-cyan-500/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500 disabled:cursor-not-allowed"
             >
@@ -305,7 +291,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
                 <img src={thumbnailPreviewUrl} alt="Thumbnail tập phim" className="h-full w-full object-cover" />
               ) : (
                 <span className="flex flex-col items-center gap-1 text-[11px]">
-                  {isUploadingThumb ? <Loader2 size={20} className="animate-spin text-cyan-500" /> : <ImageIcon size={20} className="text-cyan-500" />}
+                  <ImageIcon size={20} className="text-cyan-500" />
                   Chọn / cắt ảnh
                 </span>
               )}
@@ -313,12 +299,12 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             {thumbnailPreviewUrl && (
               <div className="absolute right-1.5 top-1.5 z-10 flex gap-1">
                 <Tooltip content="Đổi thumbnail">
-                  <Button type="button" variant="secondary" size="icon-sm" onClick={() => thumbnailInputRef.current?.click()} disabled={isUploadingThumb || isLoading || isUploadBusy} aria-label="Đổi thumbnail">
+                  <Button type="button" variant="secondary" size="icon-sm" onClick={() => thumbnailInputRef.current?.click()} disabled={isLoading || isUploadBusy} aria-label="Đổi thumbnail">
                     <ImageIcon size={14} />
                   </Button>
                 </Tooltip>
                 <Tooltip content="Xóa thumbnail">
-                  <Button type="button" variant="danger" size="icon-sm" onClick={() => { setThumbnailUrl(''); setThumbnailPreviewUrl(null); }} disabled={isLoading || isUploadingThumb || isUploadBusy} aria-label="Xóa thumbnail">
+                  <Button type="button" variant="danger" size="icon-sm" onClick={() => { setThumbnailUrl(''); setThumbnailPreviewUrl(null); setThumbnailFile(null); }} disabled={isLoading || isUploadBusy} aria-label="Xóa thumbnail">
                     <X size={14} />
                   </Button>
                 </Tooltip>
@@ -329,10 +315,11 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleThumbnailSelect}
-              disabled={isUploadingThumb || isLoading || isUploadBusy}
+              disabled={isLoading || isUploadBusy}
               className="hidden"
             />
           </div>
+          {thumbnailFile && <p className="text-xs text-cyan-700 dark:text-cyan-300">{thumbnailFile.name} · Chưa lưu, ảnh sẽ được tải lên khi bấm Lưu.</p>}
         </div>
 
         {/* Chọn tệp video tập phim */}
@@ -405,7 +392,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             type="button"
             variant="ghost"
             onClick={onClose}
-            disabled={isLoading || isUploadingThumb || isUploadBusy || isReadingDuration}
+            disabled={isLoading || isUploadBusy || isReadingDuration}
           >
             Hủy bỏ
           </Button>
@@ -413,7 +400,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
             type="submit"
             variant="primary"
             isLoading={isLoading || isUploadBusy}
-            disabled={isLoading || isUploadingThumb || isUploadBusy || isReadingDuration}
+            disabled={isLoading || isUploadBusy || isReadingDuration}
           >
             {isEdit ? 'Lưu thay đổi' : 'Thêm tập phim'}
           </Button>
@@ -435,7 +422,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
         outputWidth={1280}
         outputHeight={720}
         onCropComplete={handleCropComplete}
-        isSubmitting={isUploadingThumb}
+        isSubmitting={false}
       />
       <LocalVideoPreviewModal
         src={localPreviewUrl}

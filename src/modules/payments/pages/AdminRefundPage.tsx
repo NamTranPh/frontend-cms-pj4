@@ -264,7 +264,8 @@ export const AdminRefundPage = () => {
           onProcess={setRefundToProcess}
           onReject={(refund) => {
             setRefundToReject(refund);
-            setRejectNote("");
+            setRejectTemplate("");
+            setRejectDetail("");
           }}
         />
         <Pagination
@@ -331,7 +332,8 @@ export const AdminRefundPage = () => {
           setSelected(null);
           if (detailId) setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete("refundId"); return next; });
           setRefundToReject(refund);
-          setRejectNote("");
+          setRejectTemplate("");
+          setRejectDetail("");
         }}
       />
     </div>

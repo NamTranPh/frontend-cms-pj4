@@ -150,11 +150,17 @@ export const AdminEpisodePage: React.FC = () => {
   // Thêm hoặc Cập nhật tập phim (kèm upload video nếu có)
   const handleFormSubmit = async (
     data: CreateEpisodeRequest | UpdateEpisodeRequest,
-    videoFile?: File | null
+    videoFile?: File | null,
+    thumbnailFile?: File | null
   ) => {
     if (!selectedMovieId) return;
     setIsSubmitting(true);
     try {
+      const payload = { ...data };
+      if (thumbnailFile) {
+        const image = await adminEpisodeService.uploadThumbnail(selectedMovieId, thumbnailFile);
+        payload.thumbnailUrl = image.objectKey || image.url || image.previewUrl;
+      }
       const targetEpisode = editingEpisode ?? createdEpisodeRef.current;
       let episodeId: string;
 
@@ -162,30 +168,27 @@ export const AdminEpisodePage: React.FC = () => {
         const updated = await adminEpisodeService.updateEpisode(
           selectedMovieId,
           targetEpisode.id,
-          data as UpdateEpisodeRequest
+          payload as UpdateEpisodeRequest
         );
         episodeId = updated.id;
-        toast.success(`Cập nhật tập ${data.episodeNumber} thành công`);
       } else {
         const created = await adminEpisodeService.createEpisode(
           selectedMovieId,
-          data as CreateEpisodeRequest
+          payload as CreateEpisodeRequest
         );
         createdEpisodeRef.current = created;
         episodeId = created.id;
-        toast.success(`Tạo mới tập ${data.episodeNumber} thành công`);
       }
 
       if (videoFile) {
         const result = await upload.startEpisodeUpload(videoFile, selectedMovieId, episodeId);
         if (!result) {
           toast.error(
-            'Tập phim đã được lưu nhưng tải video thất bại. Bấm "Lưu thay đổi" để thử lại.'
+            'Tải video thất bại. Bản nháp đã được giữ; bấm "Lưu thay đổi" để thử lại.'
           );
           fetchEpisodes();
           return;
         }
-        toast.success('Tải video tập phim thành công');
       }
 
       createdEpisodeRef.current = null;
@@ -193,6 +196,7 @@ export const AdminEpisodePage: React.FC = () => {
       setIsFormOpen(false);
       setEditingEpisode(null);
       fetchEpisodes();
+      toast.success(`${targetEpisode ? 'Cập nhật' : 'Tạo'} tập ${data.episodeNumber} thành công`);
     } catch (err: unknown) {
       const msg = getFriendlyErrorMessage(err, 'Lưu tập phim thất bại');
       toast.error(msg);

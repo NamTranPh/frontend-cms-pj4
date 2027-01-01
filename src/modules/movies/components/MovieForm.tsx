@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { getErrorPresentation, getFriendlyErrorMessage } from "../../../api/errorMessages";
+import { getErrorPresentation } from "../../../api/errorMessages";
 import {
   UploadCloud,
   Film,
@@ -13,7 +13,6 @@ import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { CountryCombobox } from "../../../components/ui/CountryCombobox";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
-import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
 import { useToast } from "../../../components/feedback";
 import type { GenreItem } from "../../genres/types/genre.types";
@@ -51,6 +50,7 @@ export interface MovieFormProps {
     videoFile?: File | null,
     intent?: MovieSaveIntent,
     preferences?: { isPremium: boolean },
+    media?: { poster?: File | null; backdrop?: File | null; trailer?: File | null; removeTrailer?: boolean },
   ) => Promise<void>;
   onCancel: () => void;
   onPreviewVideo?: () => void;
@@ -100,6 +100,10 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   const [country, setCountry] = useState("Việt Nam");
   const [language, setLanguage] = useState("Tiếng Việt");
   const [trailerUrl, setTrailerUrl] = useState("");
+  const [trailerFile, setTrailerFile] = useState<File | null>(null);
+  const [trailerPreview, setTrailerPreview] = useState<string | null>(null);
+  const [removeTrailer, setRemoveTrailer] = useState(false);
+  const trailerInputRef = useRef<HTMLInputElement>(null);
   const [ageRating, setAgeRating] = useState<AgeRating>("P");
   const [isPremium, setIsPremium] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
@@ -110,8 +114,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   // Media states
   const [posterUrl, setPosterUrl] = useState("");
   const [backdropUrl, setBackdropUrl] = useState("");
-  const [isUploadingPoster, setIsUploadingPoster] = useState(false);
-  const [isUploadingBackdrop, setIsUploadingBackdrop] = useState(false);
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [backdropFile, setBackdropFile] = useState<File | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [cropType, setCropType] = useState<"poster" | "backdrop" | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -213,6 +217,11 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     }
     durationReadRequestRef.current += 1;
     setSelectedVideoFile(null);
+    setPosterFile(null);
+    setBackdropFile(null);
+    setTrailerFile(null);
+    setTrailerPreview(null);
+    setRemoveTrailer(false);
     setSelectedVideoDurationSeconds(null);
     setIsReadingDuration(false);
     setDurationReadError("");
@@ -223,6 +232,19 @@ export const MovieForm: React.FC<MovieFormProps> = ({
     if (!localPreviewUrl) return;
     return () => URL.revokeObjectURL(localPreviewUrl);
   }, [localPreviewUrl]);
+
+  useEffect(() => {
+    if (!posterUrl.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(posterUrl);
+  }, [posterUrl]);
+  useEffect(() => {
+    if (!backdropUrl.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(backdropUrl);
+  }, [backdropUrl]);
+  useEffect(() => {
+    if (!trailerPreview) return;
+    return () => URL.revokeObjectURL(trailerPreview);
+  }, [trailerPreview]);
 
   const selectVideoFile = (file: File) => {
     const requestId = ++durationReadRequestRef.current;
@@ -304,42 +326,31 @@ export const MovieForm: React.FC<MovieFormProps> = ({
   };
 
   // Xử lý sau khi cắt ảnh thành công
-  const handleCropComplete = async (croppedFile: File) => {
+  const handleCropComplete = (croppedFile: File) => {
     if (cropType === "poster") {
-      setIsUploadingPoster(true);
-      try {
-        const res = await adminMovieService.uploadPoster(croppedFile);
-        const url = res.previewUrl || res.objectKey || res.url;
-        if (url) {
-          setPosterUrl(url);
-          toast.success("Tải lên ảnh Poster chuẩn 2:3 thành công");
-        } else {
-          toast.error("Không nhận được URL ảnh từ máy chủ");
-        }
-      } catch (err: unknown) {
-        const msg = getFriendlyErrorMessage(err, "Upload Poster thất bại");
-        toast.error(msg);
-      } finally {
-        setIsUploadingPoster(false);
-      }
+      setPosterFile(croppedFile);
+      setPosterUrl(URL.createObjectURL(croppedFile));
     } else if (cropType === "backdrop") {
-      setIsUploadingBackdrop(true);
-      try {
-        const res = await adminMovieService.uploadBackdrop(croppedFile);
-        const url = res.previewUrl || res.objectKey || res.url;
-        if (url) {
-          setBackdropUrl(url);
-          toast.success("Tải lên ảnh Backdrop chuẩn 16:9 thành công");
-        } else {
-          toast.error("Không nhận được URL ảnh từ máy chủ");
-        }
-      } catch (err: unknown) {
-        const msg = getFriendlyErrorMessage(err, "Upload Backdrop thất bại");
-        toast.error(msg);
-      } finally {
-        setIsUploadingBackdrop(false);
-      }
+      setBackdropFile(croppedFile);
+      setBackdropUrl(URL.createObjectURL(croppedFile));
     }
+  };
+
+  const selectTrailer = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!(["video/mp4", "video/webm"].includes(file.type)) || !/\.(mp4|webm)$/i.test(file.name)) {
+      toast.warning("Trailer phải là tệp MP4 hoặc WebM.");
+      return;
+    }
+    if (file.size > 200 * 1024 * 1024) {
+      toast.warning("Trailer tối đa 200 MB.");
+      return;
+    }
+    setTrailerFile(file);
+    setTrailerPreview(URL.createObjectURL(file));
+    setRemoveTrailer(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -384,9 +395,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
       director: director.trim() || undefined,
       country: country.trim() || undefined,
       language: language.trim() || undefined,
-      trailerUrl: trailerUrl.trim() || undefined,
-      posterUrl: posterUrl.trim() || undefined,
-      backdropUrl: backdropUrl.trim() || undefined,
+      posterUrl: posterFile ? undefined : posterUrl.trim() || undefined,
+      backdropUrl: backdropFile ? undefined : backdropUrl.trim() || undefined,
       movieType,
       ageRating,
       videoQualities,
@@ -421,6 +431,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           selectedVideoFile,
           intent,
           { isPremium },
+          { poster: posterFile, backdrop: backdropFile, trailer: trailerFile, removeTrailer },
         );
       } else {
         await onSubmit(
@@ -431,6 +442,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           selectedVideoFile,
           intent,
           { isPremium },
+          { poster: posterFile, backdrop: backdropFile, trailer: trailerFile, removeTrailer },
         );
       }
     } catch (error) {
@@ -689,8 +701,8 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             hint: "JPG, PNG, WebP · tối đa 10 MB",
             url: posterUrl,
             onSelect: handlePosterSelect,
-            onRemove: () => setPosterUrl(""),
-            uploading: isUploadingPoster,
+            onRemove: () => { setPosterUrl(""); setPosterFile(null); },
+            uploading: false,
             disabled: isLoading,
             aspect: "poster",
           }}
@@ -699,13 +711,13 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             hint: "Ảnh hiển thị ở trang chủ",
             url: backdropUrl,
             onSelect: handleBackdropSelect,
-            onRemove: () => setBackdropUrl(""),
-            uploading: isUploadingBackdrop,
+            onRemove: () => { setBackdropUrl(""); setBackdropFile(null); },
+            uploading: false,
             disabled: isLoading,
             aspect: "backdrop",
           }}
         />
-        {/* 7. Đạo diễn & Trailer URL */}
+        {/* 7. Đạo diễn */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-5">
             <Input
@@ -717,16 +729,27 @@ export const MovieForm: React.FC<MovieFormProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-7">
-            <Input
-              label="Trailer URL"
-              placeholder="https://www.video.com/watch?v=..."
-              value={trailerUrl}
-              onChange={(e) => setTrailerUrl(e.target.value)}
-              disabled={isLoading}
-            />
-          </div>
         </div>
+
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/40" aria-labelledby="movie-trailer-heading">
+          <div>
+            <h2 id="movie-trailer-heading" className="text-sm font-bold text-slate-900 dark:text-white">Trailer phim</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">MP4 hoặc WebM, tối đa 200 MB. Tệp được tải lên khi bấm Lưu phim.</p>
+          </div>
+          {(trailerPreview || (!removeTrailer && trailerUrl)) ? (
+            <video key={trailerPreview || trailerUrl} src={trailerPreview || trailerUrl} controls preload="metadata" className="aspect-video w-full max-w-xl rounded-xl bg-black object-contain" aria-label="Xem trước trailer phim" />
+          ) : (
+            <button type="button" onClick={() => trailerInputRef.current?.click()} disabled={isLoading} className="flex aspect-video w-full max-w-xl flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-cyan-500 dark:border-slate-700 dark:text-slate-300">
+              <UploadCloud size={24} aria-hidden="true" /><span>Chọn trailer phim</span>
+            </button>
+          )}
+          {trailerFile && <p className="text-xs text-cyan-700 dark:text-cyan-300">{trailerFile.name} · {(trailerFile.size / 1024 / 1024).toFixed(1)} MB · Chưa lưu</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => trailerInputRef.current?.click()} disabled={isLoading}>{trailerFile || (trailerUrl && !removeTrailer) ? "Đổi trailer" : "Chọn trailer"}</Button>
+            {(trailerFile || (trailerUrl && !removeTrailer)) && <Button type="button" variant="danger" onClick={() => { setTrailerFile(null); setTrailerPreview(null); setRemoveTrailer(Boolean(trailerUrl)); }} disabled={isLoading}>Bỏ trailer</Button>}
+          </div>
+          <input ref={trailerInputRef} type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={selectTrailer} disabled={isLoading} aria-label="Chọn tệp trailer" />
+        </section>
 
         {/* 8. Nội dung Video */}
         <h2 className="text-base font-bold text-violet-600 dark:text-violet-300">
@@ -917,12 +940,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         <MovieWorkspaceActions
           isEdit={isEdit}
           movieType={movieType}
-          busy={Boolean(
-            isLoading ||
-            isUploadingPoster ||
-            isUploadingBackdrop ||
-            isReadingDuration,
-          )}
+          busy={Boolean(isLoading || isReadingDuration)}
           onCancel={onCancel}
         />
       </form>
@@ -953,9 +971,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
         outputWidth={cropType === "poster" ? 800 : 1920}
         outputHeight={cropType === "poster" ? 1200 : 1080}
         onCropComplete={handleCropComplete}
-        isSubmitting={
-          cropType === "poster" ? isUploadingPoster : isUploadingBackdrop
-        }
+        isSubmitting={false}
       />
       <LocalVideoPreviewModal
         src={localPreviewUrl}

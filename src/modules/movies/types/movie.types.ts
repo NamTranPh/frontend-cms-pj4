@@ -88,7 +88,6 @@ export interface CreateMovieRequest {
   movieActors?: MovieActorAssignment[];
   country?: string;
   language?: string;
-  trailerUrl?: string;
   posterUrl?: string;
   backdropUrl?: string;
   movieType: MovieType;
@@ -109,7 +108,6 @@ export interface UpdateMovieRequest {
   movieActors?: MovieActorAssignment[];
   country?: string;
   language?: string;
-  trailerUrl?: string;
   posterUrl?: string;
   backdropUrl?: string;
   movieType?: MovieType;
