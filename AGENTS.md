@@ -62,8 +62,8 @@ src/
 │   └── store.ts                      # Redux Toolkit store
 │
 ├── modules/                          # Các Feature Module nghiệp vụ CMS
-│   ├── dashboard/                    # Thống kê tổng quan: Số phim, User, Doanh thu VIP
-│   │   ├── components/               # StatCard.tsx, RevenueChart.tsx
+│   ├── dashboard/                    # Khung Dashboard, card placeholder, người dùng mới và báo cáo chờ gần đây
+│   │   ├── components/               # Placeholder cards and recent-list sections
 │   │   └── pages/                    # DashboardPage.tsx
 │   │
 │   ├── movies/                       # Quản trị Phim (CRUD, Xóa mềm, Khôi phục, Publish)

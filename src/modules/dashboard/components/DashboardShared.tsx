@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CircleHelp, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 export function DashboardSection({ title, detail, action, children, className = '' }: {
   title: string;
@@ -12,13 +12,6 @@ export function DashboardSection({ title, detail, action, children, className = 
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h2>{detail && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{detail}</p>}</div>{action}</div>
     {children}
   </section>;
-}
-
-export function PendingAnalytics({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-20 flex-col justify-center rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 dark:border-violet-800 dark:bg-violet-950/20">
-    <div className="flex items-center gap-2 text-violet-800 dark:text-violet-200"><CircleHelp size={14} /><span className="text-xs font-semibold">Chờ API analytics</span></div>
-    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{children}</p>
-  </div>;
 }
 
 export function SectionState({ loading, error, onRetry, children }: {

@@ -3,7 +3,7 @@ import { UserPageHeading } from "../components/UserPageHeading";
 import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
 import { UserOverview } from "../components/UserOverview";
 import { adminUserService } from "../services/adminUserService";
-import type { AdminUser } from "../types/user.types";
+import type { AdminUser, AdminUserStatistics } from "../types/user.types";
 import { UserTable } from "../components/UserTable";
 import { UserFilterBar } from "../components/UserFilterBar";
 import { UserDetailDrawer } from "../components/UserDetailDrawer";
@@ -38,25 +38,45 @@ export const AdminUserPage: React.FC = () => {
   // State dữ liệu
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [totalItems, setTotalItems] = useState(0);
-  const [databaseTotalUsers, setDatabaseTotalUsers] = useState(0);
+  const [statistics, setStatistics] = useState<AdminUserStatistics | null>(
+    null,
+  );
+  const [statisticsLoading, setStatisticsLoading] = useState(true);
+  const [statisticsError, setStatisticsError] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const requestId = useRef(0);
+  const statisticsRequestId = useRef(0);
+
+  const fetchStatistics = useCallback(async () => {
+    const currentRequest = ++statisticsRequestId.current;
+    setStatisticsLoading(true);
+    setStatisticsError("");
+    try {
+      const result = await adminUserService.getStatistics();
+      if (currentRequest === statisticsRequestId.current) setStatistics(result);
+    } catch (error) {
+      if (currentRequest === statisticsRequestId.current) {
+        setStatistics(null);
+        setStatisticsError(
+          error instanceof Error
+            ? error.message
+            : "Không thể tải thống kê người dùng.",
+        );
+      }
+    } finally {
+      if (currentRequest === statisticsRequestId.current) {
+        setStatisticsLoading(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    adminUserService
-      .getUsers({ page: 1, limit: 1 })
-      .then((result) => {
-        if (active) setDatabaseTotalUsers(result.totalItems);
-      })
-      .catch(() => {
-        if (active) setDatabaseTotalUsers(0);
-      });
+    void fetchStatistics();
     return () => {
-      active = false;
+      statisticsRequestId.current += 1;
     };
-  }, []);
+  }, [fetchStatistics]);
 
   // State Drawer & ConfirmDialog
   const [selectedUserForDrawer, setSelectedUserForDrawer] =
@@ -113,7 +133,6 @@ export const AdminUserPage: React.FC = () => {
     };
   }, [fetchUsers]);
 
-  // Thao tác xem chi tiết
   const handleViewDetail = (user: AdminUser) => {
     setSelectedUserForDrawer(user);
   };
@@ -157,6 +176,7 @@ export const AdminUserPage: React.FC = () => {
         "Thành công",
       );
       setUserToToggleBan(null);
+      void fetchStatistics();
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Thao tác khóa/mở khóa thất bại";
@@ -169,21 +189,24 @@ export const AdminUserPage: React.FC = () => {
   const hasActiveFilters = Boolean(
     search || (statusFilter && statusFilter !== "ALL") || sort,
   );
+  const handleRefresh = async () => {
+    await Promise.all([fetchUsers(), fetchStatistics()]);
+  };
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <UserPageHeading
         totalItems={totalItems}
-        loading={isLoading}
-        onRefresh={fetchUsers}
+        loading={isLoading || statisticsLoading}
+        onRefresh={() => void handleRefresh()}
       />
       <UserOverview
-        users={users}
-        totalItems={databaseTotalUsers}
-        loading={isLoading && users.length === 0}
+        statistics={statistics}
+        loading={statisticsLoading}
+        error={statisticsError}
+        onRetry={() => void fetchStatistics()}
       />
 
-      {/* 2. Thanh lọc & Tìm kiếm */}
       <UserFilterBar
         search={search}
         onSearchChange={setSearch}
@@ -197,7 +220,6 @@ export const AdminUserPage: React.FC = () => {
         hasActiveFilters={hasActiveFilters}
       />
 
-      {/* 3. Bảng Dữ Liệu Người Dùng */}
       <section
         aria-label="Danh sách tài khoản"
         aria-busy={isLoading}
@@ -214,7 +236,6 @@ export const AdminUserPage: React.FC = () => {
           onToggleBan={handlePromptToggleBan}
         />
 
-        {/* 4. Thanh phân trang đồng bộ URL */}
         <Pagination
           page={page}
           totalPages={totalPages}
@@ -225,7 +246,6 @@ export const AdminUserPage: React.FC = () => {
         />
       </section>
 
-      {/* 5. Drawer Xem Chi Tiết Người Dùng */}
       <UserDetailDrawer
         isOpen={Boolean(selectedUserForDrawer)}
         onClose={() => setSelectedUserForDrawer(null)}
@@ -234,7 +254,6 @@ export const AdminUserPage: React.FC = () => {
         isCurrentAdmin={selectedUserForDrawer?.id === currentAdmin?.id}
       />
 
-      {/* 6. ConfirmDialog Khóa / Mở Khóa Tài Khoản */}
       <ConfirmDialog
         isOpen={Boolean(userToToggleBan)}
         onClose={() => setUserToToggleBan(null)}

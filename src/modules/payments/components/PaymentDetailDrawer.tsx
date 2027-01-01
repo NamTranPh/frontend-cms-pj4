@@ -2,6 +2,7 @@ import React from "react";
 import {
   CreditCard,
   User,
+  UserRound,
   Crown,
   Calendar,
   Clock,
@@ -42,9 +43,7 @@ const refundStatusConfig: Record<
   { label: string; variant: BadgeVariant }
 > = {
   REQUESTED: { label: "Chờ duyệt", variant: "warning" },
-  PROCESSING: { label: "Đang xử lý", variant: "info" },
   COMPLETED: { label: "Đã hoàn tất", variant: "success" },
-  CANCELLED: { label: "Đã hủy", variant: "slate" },
   REJECTED: { label: "Từ chối", variant: "danger" },
 };
 
@@ -149,15 +148,13 @@ export const PaymentDetailDrawer: React.FC<PaymentDetailDrawerProps> = ({
                 <span>Khách hàng</span>
               </div>
               {detail.user ? (
-                <div className="space-y-1.5 text-sm">
-                  <div className="font-medium text-slate-900 dark:text-slate-100">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex w-11 h-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200">
+                    <UserRound className="absolute w-5 h-5" />
+                    {detail.user.profileUrl && <img src={detail.user.profileUrl} alt="" className="relative z-10 w-full h-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                  </span>
+                  <div className="min-w-0 truncate font-medium text-slate-900 dark:text-slate-100">
                     {detail.user.name || "Không có tên"}
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {detail.user.email}
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                    UID: {detail.user.id}
                   </div>
                 </div>
               ) : (

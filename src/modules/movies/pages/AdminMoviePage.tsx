@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
 import type {
+  AdminMovieStatistics,
   MovieItem,
   MovieType,
   VideoStatus,
@@ -68,11 +69,38 @@ export const AdminMoviePage: React.FC = () => {
 
   // Data states
   const [movies, setMovies] = useState<MovieItem[]>([]);
+  const [movieStatistics, setMovieStatistics] = useState<AdminMovieStatistics | null>(null);
+  const [statisticsLoading, setStatisticsLoading] = useState(true);
+  const [statisticsError, setStatisticsError] = useState("");
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const requestId = useRef(0);
+  const statisticsRequestId = useRef(0);
+
+  const fetchMovieStatistics = useCallback(async () => {
+    const currentRequest = ++statisticsRequestId.current;
+    setStatisticsLoading(true);
+    setStatisticsError("");
+    try {
+      const result = await adminMovieService.getStatistics();
+      if (currentRequest === statisticsRequestId.current) {
+        setMovieStatistics(result);
+      }
+    } catch (error) {
+      if (currentRequest === statisticsRequestId.current) {
+        setMovieStatistics(null);
+        setStatisticsError(
+          error instanceof Error ? error.message : "Không thể tải thống kê phim.",
+        );
+      }
+    } finally {
+      if (currentRequest === statisticsRequestId.current) {
+        setStatisticsLoading(false);
+      }
+    }
+  }, []);
 
   // Danh sách thể loại động để đưa vào bộ lọc
   const [genres, setGenres] = useState<GenreItem[]>([]);
@@ -173,6 +201,17 @@ export const AdminMoviePage: React.FC = () => {
     };
   }, [fetchMovies]);
 
+  useEffect(() => {
+    void fetchMovieStatistics();
+    return () => {
+      statisticsRequestId.current += 1;
+    };
+  }, [fetchMovieStatistics]);
+
+  const refreshAll = useCallback(async () => {
+    await Promise.all([fetchMovies(), fetchMovieStatistics()]);
+  }, [fetchMovies, fetchMovieStatistics]);
+
   // Theo dõi các video đang được backend xử lý mà không tải lại cả bảng.
   const processingIds = movies
     .filter((movie) => movie.status === "PROCESSING")
@@ -194,6 +233,12 @@ export const AdminMoviePage: React.FC = () => {
             : [],
         ),
       );
+      const hasStatusChanges = movies.some(
+        (movie) =>
+          updates.has(movie.id) &&
+          updates.get(movie.id)?.status !== movie.status,
+      );
+      if (hasStatusChanges) void fetchMovieStatistics();
       setMovies((current) => {
         if (
           !current.some(
@@ -210,7 +255,7 @@ export const AdminMoviePage: React.FC = () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [processingIds]);
+  }, [fetchMovieStatistics, movies, processingIds]);
 
   // Xem trước video HLS
   const handlePreviewVideo = (movie: MovieItem) => {
@@ -234,7 +279,7 @@ export const AdminMoviePage: React.FC = () => {
       await adminMovieService.deleteMovie(movieToDelete.id);
       toast.success(`Đã xóa mềm phim "${movieToDelete.title}".`);
       setMovieToDelete(null);
-      fetchMovies();
+      void refreshAll();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Xóa phim thất bại.";
       toast.error(msg);
@@ -251,7 +296,7 @@ export const AdminMoviePage: React.FC = () => {
       await adminMovieService.restoreMovie(movieToRestore.id);
       toast.success(`Khôi phục phim "${movieToRestore.title}" thành công.`);
       setMovieToRestore(null);
-      fetchMovies();
+      void refreshAll();
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Khôi phục phim thất bại.";
@@ -273,7 +318,7 @@ export const AdminMoviePage: React.FC = () => {
           : `Đã gửi video phim "${movieToPublish.title}" xử lý.`,
       );
       setMovieToPublish(null);
-      fetchMovies();
+      void refreshAll();
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Xuất bản phim thất bại.";
@@ -305,14 +350,15 @@ export const AdminMoviePage: React.FC = () => {
             <Plus size={16} />
             Thêm phim mới
           </Button>
-          <RefreshButton onClick={fetchMovies} loading={isLoading} />
+          <RefreshButton onClick={refreshAll} loading={isLoading || statisticsLoading} />
         </div>
       </div>
 
       <MovieStatisticsCards
-        movies={movies}
-        totalItems={totalItems}
-        loading={isLoading && movies.length === 0}
+        statistics={movieStatistics}
+        loading={statisticsLoading}
+        error={statisticsError}
+        onRetry={() => void fetchMovieStatistics()}
       />
 
       <MovieFilterBar
@@ -485,7 +531,7 @@ export const AdminMoviePage: React.FC = () => {
           movieId={movieForUpload.id}
           movieTitle={movieForUpload.title}
           onSuccess={() => {
-            fetchMovies();
+            void refreshAll();
           }}
           onPreview={(target) => {
             setMovieForUpload(null);
@@ -503,7 +549,7 @@ export const AdminMoviePage: React.FC = () => {
         isOpen={Boolean(previewTarget)}
         onClose={() => setPreviewTarget(null)}
         target={previewTarget}
-        onPublished={fetchMovies}
+        onPublished={refreshAll}
       />
 
       {/* Drawer Quản lý Bình luận của Phim */}

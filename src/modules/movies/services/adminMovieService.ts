@@ -1,6 +1,7 @@
 import { fetchClient } from '../../../api/fetchClient';
 import type { PageResult } from '../../../types/common.types';
 import type {
+  AdminMovieStatistics,
   MovieItem,
   CreateMovieRequest,
   UpdateMovieRequest,
@@ -12,6 +13,7 @@ import type {
  * Module Movies - Service gọi API Quản trị Phim
  * Khớp nối với AdminMovieController trong Spring Boot backend:
  * - GET    /api/v1/admin/movies (Danh sách phim có phân trang & lọc đa tiêu chí)
+ * - GET    /api/v1/admin/movies/statistics (Thống kê toàn kho, độc lập phân trang)
  * - POST   /api/v1/admin/movies (Tạo mới phim)
  * - PATCH  /api/v1/admin/movies/{id} (Cập nhật phim)
  * - GET    /api/v1/admin/movies/{slug} (Chi tiết phim)
@@ -22,6 +24,9 @@ import type {
  * - POST   /api/v1/admin/movies/backdrops (Upload ảnh Backdrop 16:9)
  */
 export const adminMovieService = {
+  getStatistics: () =>
+    fetchClient<AdminMovieStatistics>('/admin/movies/statistics'),
+
   // 1. Lấy danh sách phim phân trang & lọc
   getMovies: (params?: MovieFilterParams) => {
     const query = new URLSearchParams();

@@ -69,6 +69,11 @@ export const ProcessRefundModal: React.FC<ProcessRefundModalProps> = ({
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        <section className="rounded-xl border border-cyan-300/50 bg-cyan-50/50 p-4 text-xs dark:border-cyan-900/50 dark:bg-cyan-950/15">
+          <h3 className="mb-2 font-semibold text-slate-900 dark:text-slate-100">Chuyển khoản đến</h3>
+          <p className="break-words text-slate-700 dark:text-slate-200">{refund.bankName || 'Chưa có tên ngân hàng'} · {refund.accountName || 'Chưa có tên chủ tài khoản'}</p>
+          <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-900 dark:text-white">{refund.accountNumber || 'Chưa có số tài khoản'}</p>
+        </section>
         {/* Tóm tắt phiếu hoàn tiền */}
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
           <div className="flex justify-between items-center">

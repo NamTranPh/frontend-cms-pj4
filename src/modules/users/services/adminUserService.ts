@@ -1,12 +1,17 @@
 import { fetchClient } from "../../../api/fetchClient";
 import type {
   AdminUser,
+  AdminUserStatistics,
   ToggleBanRequest,
   UserFilterParams,
 } from "../types/user.types";
 import type { PageResult } from "../../../types/common.types";
 
 export const adminUserService = {
+  // Thống kê toàn bộ USER, độc lập với danh sách và bộ lọc đang hiển thị.
+  getStatistics: () =>
+    fetchClient<AdminUserStatistics>("/admin/users/statistics"),
+
   getUsers: (params?: UserFilterParams) => {
     const query = new URLSearchParams();
     if (params?.page) query.append("page", String(params.page));

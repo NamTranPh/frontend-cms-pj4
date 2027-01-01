@@ -1,37 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
+import { DashboardDateRangePicker } from "../../../components/ui/DateRangePicker";
 import { useProfile } from "../../profile/hooks/useProfile";
-import { adminPaymentService } from "../../payments/services/adminPaymentService";
-import type { AdminPaymentStatistics } from "../../payments/types/payment.types";
 import { adminUserService } from "../../users/services/adminUserService";
 import type { AdminUser } from "../../users/types/user.types";
 import { DashboardMetrics } from "../components/DashboardMetrics";
-import { DashboardDateRangePicker } from "../../../components/ui/DateRangePicker";
-import { RecentUsersSection } from "../components/RecentUsersSection";
-import { RevenueSection } from "../components/RevenueSection";
-import { ViewsSection } from "../components/ViewsSection";
-import { ContentStatusSection } from "../components/ContentStatusSection";
 import { RecentReportsSection } from "../components/RecentReportsSection";
-import { TopMoviesSection } from "../components/TopMoviesSection";
-import { dashboardService } from "../services/dashboardService";
-import type { StatisticsResult } from "../types/dashboard.types";
+import { RecentUsersSection } from "../components/RecentUsersSection";
 
+type DashboardPeriod = "WEEK" | "MONTH" | "QUARTER";
 type DateRange = { fromDate?: string; toDate?: string };
+
+const localDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+function periodRange(period: DashboardPeriod): DateRange {
+  const today = new Date();
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let start: Date;
+
+  if (period === "WEEK") {
+    start = new Date(end);
+    start.setDate(end.getDate() - ((end.getDay() + 6) % 7) - 77);
+  } else if (period === "QUARTER") {
+    start = new Date(end.getFullYear(), Math.floor(end.getMonth() / 3) * 3 - 9, 1);
+  } else {
+    start = new Date(end.getFullYear(), end.getMonth() - 11, 1);
+  }
+
+  return { fromDate: localDate(start), toDate: localDate(end) };
+}
 
 export const DashboardPage = () => {
   const { profile } = useProfile();
-  const [applied, setApplied] = useState<DateRange>({});
-  const [summary, setSummary] = useState<StatisticsResult | null>(null);
-  const [payments, setPayments] = useState<AdminPaymentStatistics | null>(null);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [paymentsLoading, setPaymentsLoading] = useState(true);
-  const [usersLoading, setUsersLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState("");
-  const [paymentsError, setPaymentsError] = useState("");
-  const [usersError, setUsersError] = useState("");
+  const [period, setPeriod] = useState<DashboardPeriod>("MONTH");
+  const [dateRange, setDateRange] = useState<DateRange>(() => periodRange("MONTH"));
   const [refreshKey, setRefreshKey] = useState(0);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState("");
+  const requestId = useRef(0);
+
   const todayLabel = new Intl.DateTimeFormat("vi-VN", {
     weekday: "long",
     day: "2-digit",
@@ -39,44 +49,8 @@ export const DashboardPage = () => {
     year: "numeric",
   }).format(new Date());
 
-  const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
-    setSummaryError("");
-    try {
-      setSummary(await dashboardService.getStatistics(applied));
-    } catch (error) {
-      setSummaryError(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải số liệu tổng quan.",
-      );
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [applied, refreshKey]);
-
-  const loadPayments = useCallback(async () => {
-    setPaymentsLoading(true);
-    setPaymentsError("");
-    try {
-      setPayments(
-        await adminPaymentService.getStatistics(
-          applied.fromDate,
-          applied.toDate,
-        ),
-      );
-    } catch (error) {
-      setPaymentsError(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải thống kê doanh thu.",
-      );
-    } finally {
-      setPaymentsLoading(false);
-    }
-  }, [applied, refreshKey]);
-
   const loadUsers = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setUsersLoading(true);
     setUsersError("");
     try {
@@ -86,31 +60,28 @@ export const DashboardPage = () => {
         sortBy: "createdAt",
         sortDir: "desc",
       });
-      setUsers(result.items || []);
+      if (currentRequest === requestId.current) setUsers(result.items || []);
     } catch (error) {
-      setUsersError(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải người dùng mới.",
-      );
+      if (currentRequest === requestId.current) {
+        setUsersError(
+          error instanceof Error ? error.message : "Không thể tải người dùng mới.",
+        );
+      }
     } finally {
-      setUsersLoading(false);
+      if (currentRequest === requestId.current) setUsersLoading(false);
     }
   }, [refreshKey]);
 
   useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
-  useEffect(() => {
-    void loadPayments();
-  }, [loadPayments]);
-  useEffect(() => {
     void loadUsers();
+    return () => {
+      requestId.current++;
+    };
   }, [loadUsers]);
 
   return (
-    <div className="space-y-6">
-      <div className="hidden lg:flex lg:flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="min-w-0 w-full space-y-6">
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
             Chào mừng{" "}
@@ -120,52 +91,42 @@ export const DashboardPage = () => {
             đến với hệ thống quản trị
           </h1>
           <p className="mt-1.5 flex items-center gap-2 text-sm capitalize text-slate-600 dark:text-slate-400">
-            <CalendarDays
-              size={15}
-              className="text-blue-700 dark:text-sky-300"
-              aria-hidden="true"
-            />
+            <CalendarDays size={15} className="text-blue-700 dark:text-sky-300" aria-hidden="true" />
             {todayLabel}
           </p>
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <DashboardDateRangePicker
-            value={applied}
-            onChange={(range) => {
-              setApplied(range);
-            }}
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div role="group" aria-label="Khung thời gian" className="flex h-10 items-center rounded-lg border border-[var(--cms-border)] bg-[var(--cms-surface)] p-1">
+            {([
+              { value: "WEEK", label: "Tuần" },
+              { value: "MONTH", label: "Tháng" },
+              { value: "QUARTER", label: "Quý" },
+            ] as const).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={period === option.value}
+                onClick={() => {
+                  setPeriod(option.value);
+                  setDateRange(periodRange(option.value));
+                }}
+                className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${period === option.value ? "bg-cyan-600 text-white dark:bg-cyan-400 dark:text-slate-950" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <DashboardDateRangePicker value={dateRange} onChange={setDateRange} />
+          <RefreshButton
+            onClick={() => setRefreshKey((value) => value + 1)}
+            aria-label="Làm mới các danh sách Dashboard"
           />
-          <RefreshButton onClick={() => setRefreshKey((value) => value + 1)} aria-label="Làm mới dashboard" />
         </div>
       </div>
-      {summaryError && (
-        <p
-          role="alert"
-          className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200 hover:cursor-pointer"
-        >
-          {summaryError}
-          <button
-            type="button"
-            onClick={() => void loadSummary()}
-            className="ml-2 underline"
-          >
-            Tải lại trang
-          </button>
-        </p>
-      )}
 
-      <DashboardMetrics data={summary} loading={summaryLoading} />
-      <div id="views" className="grid min-w-0 scroll-mt-24 gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <ViewsSection data={summary} loading={summaryLoading} />
-        <ContentStatusSection />
-      </div>
-      <TopMoviesSection />
-      <RevenueSection
-        stats={payments}
-        loading={paymentsLoading}
-        error={paymentsError}
-        onRetry={() => void loadPayments()}
-      />
+      <DashboardMetrics />
+
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <RecentUsersSection
           users={users}
@@ -173,7 +134,7 @@ export const DashboardPage = () => {
           error={usersError}
           onRetry={() => void loadUsers()}
         />
-        <RecentReportsSection />
+        <RecentReportsSection key={refreshKey} />
       </div>
     </div>
   );

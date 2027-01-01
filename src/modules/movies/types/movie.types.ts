@@ -37,6 +37,13 @@ export interface MovieActorResult {
   orderIndex: number;
 }
 
+export interface AdminMovieStatistics {
+  totalMovies: number;
+  publishedMovies: number;
+  processingOrFailedMovies: number;
+  totalViews: number;
+}
+
 export interface MovieItem {
   id: string;
   slug: string;
