@@ -12,6 +12,7 @@ import { Button } from "../../../components/ui/Button";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { Pagination } from "../../../components/ui/Pagination";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { adminReportService } from "../services/adminReportService";
 import { ReportTable } from "../components/ReportTable";
 import { ReportDetailDrawer } from "../components/ReportDetailDrawer";
@@ -48,6 +49,27 @@ export function AdminReportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<AdminReport | null>(null);
+  const [detailError, setDetailError] = useState("");
+  const detailId = params.get("reportId");
+  useEffect(() => {
+    if (!detailId) return;
+    let cancelled = false;
+    setDetailError("");
+    void adminReportService
+      .getReport(detailId)
+      .then((report) => {
+        if (!cancelled) setSelected(report);
+      })
+      .catch((cause) => {
+        if (!cancelled)
+          setDetailError(
+            getFriendlyErrorMessage(cause, "Không thể mở báo cáo."),
+          );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detailId, toast]);
   const [busy, setBusy] = useState(false);
   const sequence = useRef(0);
   const invalidate = useCallback(() => {
@@ -82,9 +104,7 @@ export function AdminReportPage() {
     } catch (cause) {
       if (current !== sequence.current) return;
       setReports([]);
-      setError(
-        cause instanceof Error ? cause.message : "Không thể tải báo cáo.",
-      );
+      setError(getFriendlyErrorMessage(cause, "Không thể tải báo cáo."));
     } finally {
       if (current === sequence.current) setLoading(false);
     }
@@ -147,11 +167,15 @@ export function AdminReportPage() {
       await adminReportService.resolve(report.id, nextStatus, note);
       toast.success("Đã cập nhật trạng thái báo cáo.");
       setSelected(null);
+      if (detailId)
+        setParams((previous) => {
+          const next = new URLSearchParams(previous);
+          next.delete("reportId");
+          return next;
+        });
       await load();
     } catch (cause) {
-      toast.error(
-        cause instanceof Error ? cause.message : "Xử lý báo cáo thất bại.",
-      );
+      toast.error(getFriendlyErrorMessage(cause, "Xử lý báo cáo thất bại."));
     } finally {
       setBusy(false);
     }
@@ -162,7 +186,7 @@ export function AdminReportPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Báo cáo vi phạm
+            Quản Lý Báo Cáo Vi Phạm
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Xem xét báo cáo về phim, bình luận và người dùng.
@@ -253,7 +277,14 @@ export function AdminReportPage() {
           <ReportTable
             reports={reports}
             loading={loading}
-            onOpen={setSelected}
+            onOpen={(report) => {
+              setSelected(report);
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set("reportId", report.id);
+                return next;
+              });
+            }}
           />
           {!loading && totalItems > 0 && (
             <Pagination
@@ -268,10 +299,39 @@ export function AdminReportPage() {
           )}
         </>
       )}
+      {detailError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300"
+        >
+          {detailError}{" "}
+          <button
+            type="button"
+            className="ml-2 underline"
+            onClick={() =>
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.delete("reportId");
+                return next;
+              })
+            }
+          >
+            Về danh sách
+          </button>
+        </div>
+      )}
       <ReportDetailDrawer
         report={selected}
         onClose={() => {
-          if (!busy) setSelected(null);
+          if (!busy) {
+            setSelected(null);
+            if (detailId)
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.delete("reportId");
+                return next;
+              });
+          }
         }}
         onResolve={resolve}
         busy={busy}

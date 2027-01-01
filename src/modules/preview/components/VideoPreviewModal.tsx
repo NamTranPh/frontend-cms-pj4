@@ -13,6 +13,7 @@ import {
   Settings,
 } from "lucide-react";
 import { previewService } from "../services/previewService";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import type { AdminPreview, VideoPreviewTarget } from "../types/preview.types";
 import { Button } from "../../../components/ui/Button";
 
@@ -63,7 +64,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
       } catch (err) {
         if (!controller.signal.aborted)
           setLoadError(
-            err instanceof Error ? err.message : "Không tải được bản xem trước",
+            getFriendlyErrorMessage(err, "Không tải được bản xem trước"),
           );
       }
     };
@@ -82,7 +83,7 @@ export const VideoPreviewModal: React.FC<VideoPreviewModalProps> = ({
       notify.current?.();
       setReload((n) => n + 1);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Xuất bản thất bại");
+      setLoadError(getFriendlyErrorMessage(err, "Xuất bản thất bại"));
     } finally {
       setPublishing(false);
     }

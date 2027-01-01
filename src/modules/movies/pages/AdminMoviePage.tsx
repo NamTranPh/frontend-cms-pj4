@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Plus } from "lucide-react";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { adminEpisodeService } from "../../episodes/services/adminEpisodeService";
 import { adminMovieService } from "../services/adminMovieService";
 import { adminGenreService } from "../../genres/services/adminGenreService";
 import type {
@@ -25,6 +26,7 @@ import { Button } from "../../../components/ui/Button";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
 import { ROUTES } from "../../../config/routes.config";
 import type { CreatedAtSortValue } from "../../../components/ui/Sort";
@@ -32,6 +34,10 @@ import type { CreatedAtSortValue } from "../../../components/ui/Sort";
 export const AdminMoviePage: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
+  const [detailParams, setDetailParams] = useSearchParams();
+  const movieDetailId = detailParams.get("movieId");
+  const episodeDetailId = detailParams.get("episodeId");
+  const [detailError, setDetailError] = useState("");
 
   // URL Params Hook
   const {
@@ -92,7 +98,7 @@ export const AdminMoviePage: React.FC = () => {
       if (currentRequest === statisticsRequestId.current) {
         setMovieStatistics(null);
         setStatisticsError(
-          error instanceof Error ? error.message : "Không thể tải thống kê phim.",
+          getFriendlyErrorMessage(error, "Không thể tải thống kê phim."),
         );
       }
     } finally {
@@ -108,6 +114,25 @@ export const AdminMoviePage: React.FC = () => {
   // Drawer Detail state
   const [selectedMovieForDetail, setSelectedMovieForDetail] =
     useState<MovieItem | null>(null);
+  useEffect(() => {
+    if (!movieDetailId) return;
+    let cancelled = false;
+    setDetailError("");
+    void adminMovieService.getMovieBySlug(movieDetailId).then(movie => {
+      if (!cancelled) setSelectedMovieForDetail(movie);
+    }).catch(cause => { if (!cancelled) setDetailError(getFriendlyErrorMessage(cause, "Không thể mở phim.")); });
+    return () => { cancelled = true; };
+  }, [movieDetailId, toast]);
+
+  useEffect(() => {
+    if (!episodeDetailId) return;
+    let cancelled = false;
+    setDetailError("");
+    void adminEpisodeService.getEpisode(episodeDetailId).then(episode => {
+      if (!cancelled) navigate(`/admin/movies/${encodeURIComponent(episode.movieId)}/edit?episodeId=${encodeURIComponent(episode.id)}#episodes`, { replace: true });
+    }).catch(cause => { if (!cancelled) setDetailError(getFriendlyErrorMessage(cause, "Không thể mở tập phim.")); });
+    return () => { cancelled = true; };
+  }, [episodeDetailId, navigate, toast]);
 
   // Modal Upload Video cho phim lẻ
   const [movieForUpload, setMovieForUpload] = useState<MovieItem | null>(null);
@@ -173,8 +198,7 @@ export const AdminMoviePage: React.FC = () => {
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const message =
-        err instanceof Error ? err.message : "Không thể tải danh sách phim.";
+      const message = getFriendlyErrorMessage(err, "Không thể tải danh sách phim.");
       setLoadError(message);
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
@@ -281,7 +305,7 @@ export const AdminMoviePage: React.FC = () => {
       setMovieToDelete(null);
       void refreshAll();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Xóa phim thất bại.";
+      const msg = getFriendlyErrorMessage(err, "Xóa phim thất bại.");
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -298,8 +322,7 @@ export const AdminMoviePage: React.FC = () => {
       setMovieToRestore(null);
       void refreshAll();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Khôi phục phim thất bại.";
+      const msg = getFriendlyErrorMessage(err, "Khôi phục phim thất bại.");
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -320,8 +343,7 @@ export const AdminMoviePage: React.FC = () => {
       setMovieToPublish(null);
       void refreshAll();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Xuất bản phim thất bại.";
+      const msg = getFriendlyErrorMessage(err, "Xuất bản phim thất bại.");
       toast.error(msg);
     } finally {
       setIsActionLoading(false);
@@ -333,7 +355,7 @@ export const AdminMoviePage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-[28px]">
-            Quản lý phim
+            Quản Lý Phim
           </h1>
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             Theo dõi kho phim, trạng thái phát hành và video.
@@ -416,7 +438,7 @@ export const AdminMoviePage: React.FC = () => {
         <MovieTable
           movies={movies}
           isLoading={isLoading && movies.length === 0}
-          onViewDetail={(m) => setSelectedMovieForDetail(m)}
+          onViewDetail={(m) => { setSelectedMovieForDetail(m); setDetailParams(previous => { const next = new URLSearchParams(previous); next.set("movieId", m.id); return next; }); }}
           onEdit={(m) => navigate(`/admin/movies/${m.id}/edit`)}
           onDelete={(m) => setMovieToDelete(m)}
           onRestore={(m) => setMovieToRestore(m)}
@@ -442,10 +464,11 @@ export const AdminMoviePage: React.FC = () => {
         />
       )}
 
+      {detailError && <div role="alert" className="my-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{detailError} <button type="button" className="ml-2 underline" onClick={() => { setDetailError(""); setDetailParams(previous => { const next = new URLSearchParams(previous); next.delete("movieId"); next.delete("episodeId"); return next; }); }}>Về danh sách</button></div>}
       {/* Chi tiết phim */}
       <MovieDetailDrawer
         isOpen={Boolean(selectedMovieForDetail)}
-        onClose={() => setSelectedMovieForDetail(null)}
+        onClose={() => { setSelectedMovieForDetail(null); if (movieDetailId) setDetailParams(previous => { const next = new URLSearchParams(previous); next.delete("movieId"); return next; }); }}
         movie={selectedMovieForDetail}
         onEdit={(m) => {
           setSelectedMovieForDetail(null);

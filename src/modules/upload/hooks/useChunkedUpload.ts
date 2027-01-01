@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { uploadService } from '../services/uploadService';
+import { getFriendlyErrorMessage } from '../../../api/errorMessages';
 import type { UploadSessionResult } from '../types/upload.types';
 
 const CHUNK_SIZE = 16 * 1024 * 1024; // 16MB per chunk theo UploadConstants
@@ -209,7 +210,7 @@ export const useChunkedUpload = () => {
         } catch { /* Backend expires unfinished sessions. */ }
       }
       if (requestRef.current !== controller) return null;
-      const msg = err instanceof Error ? err.message : 'Upload video thất bại';
+      const msg = getFriendlyErrorMessage(err, 'Upload video thất bại');
       addLog(`Lỗi: ${msg}`);
       setState((prev) => ({
         ...prev,

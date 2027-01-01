@@ -16,6 +16,7 @@ import { Select } from "../../../components/ui/Select";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
 import {
   CreatedAtSort,
@@ -89,8 +90,7 @@ export const AdminPlanPage: React.FC = () => {
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const message =
-        err instanceof Error ? err.message : "Không thể tải danh sách gói VIP.";
+      const message = getFriendlyErrorMessage(err, "Không thể tải danh sách gói VIP.");
       toast.error(message);
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
@@ -124,8 +124,7 @@ export const AdminPlanPage: React.FC = () => {
       setEditingPlan(null);
       fetchPlans();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Thao tác không thành công.";
+      const message = getFriendlyErrorMessage(err, "Thao tác không thành công.");
       const presentation = getErrorPresentation(err);
       if (presentation.message) toast.error(presentation.message || message);
       throw err;
@@ -144,8 +143,7 @@ export const AdminPlanPage: React.FC = () => {
       setPlanToDelete(null);
       fetchPlans();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Không thể xóa gói VIP.";
+      const message = getFriendlyErrorMessage(err, "Không thể xóa gói VIP.");
       toast.error(message);
     } finally {
       setIsDeleting(false);

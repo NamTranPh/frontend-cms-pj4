@@ -27,60 +27,60 @@ export interface NavGroup {
 export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
   {
     id: "dashboard",
-    title: "Tổng quan",
+    title: "TỔNG QUAN",
     path: ROUTES.ADMIN.DASHBOARD,
     icon: LayoutDashboard,
   },
   {
     id: "users",
-    title: "Người dùng",
+    title: "NGƯỜI DÙNG",
     path: ROUTES.ADMIN.USERS,
     icon: Users,
   },
   {
     id: "movies",
-    title: "Quản lý Phim",
+    title: "QUẢN LÝ PHIM",
     icon: Film,
     path: ROUTES.ADMIN.MOVIES,
   },
   {
     id: "moderation",
-    title: "Kiểm duyệt",
+    title: "KIỂM DUYỆT",
     icon: ShieldCheck,
     children: [
-      { title: "Báo cáo vi phạm", path: ROUTES.ADMIN.REPORTS },
-      { title: "Bình luận", path: ROUTES.ADMIN.COMMENTS },
+      { title: "Báo Cáo Vi Phạm", path: ROUTES.ADMIN.REPORTS },
+      { title: "Bình Luận", path: ROUTES.ADMIN.COMMENTS },
     ],
   },
   {
     id: "genres",
-    title: "Thể loại",
+    title: "THỂ LOẠI",
     path: ROUTES.ADMIN.GENRES,
     icon: Tags,
   },
   {
     id: "actors",
-    title: "Diễn viên",
+    title: "DIỄN VIÊN",
     path: ROUTES.ADMIN.ACTORS,
     icon: UserCheck,
   },
   {
     id: "membership",
-    title: "Gói VIP",
+    title: "GÓI VIP",
     path: ROUTES.ADMIN.MEMBERSHIP,
     icon: Crown,
   },
   {
     id: "finance-group",
-    title: "Giao dịch",
+    title: "GIAO DỊCH",
     icon: CreditCard,
     children: [
       {
-        title: "Lịch sử giao dịch",
+        title: "Lịch Sử Giao Dịch",
         path: ROUTES.ADMIN.PAYMENTS,
       },
       {
-        title: "Lịch sử hoàn tiền",
+        title: "Lịch Sử Hoàn Tiền",
         path: ROUTES.ADMIN.REFUNDS,
       },
     ],

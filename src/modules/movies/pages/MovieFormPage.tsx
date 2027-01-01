@@ -14,7 +14,7 @@ import { useToast } from "../../../components/feedback";
 import { ROUTES } from "../../../config/routes.config";
 import { EpisodeWorkspace } from "../../episodes/components/EpisodeWorkspace";
 import { VideoPreviewModal } from "../../preview/components/VideoPreviewModal";
-import { getErrorPresentation } from "../../../api/errorMessages";
+import { getErrorPresentation, getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { MoviePublicationPanel } from "../components/MoviePublicationPanel";
 import type { MovieSaveIntent } from "../components/MovieWorkspaceActions";
 import { adminEpisodeService } from "../../episodes/services/adminEpisodeService";
@@ -62,8 +62,7 @@ export const MovieFormPage: React.FC = () => {
         const movie = await adminMovieService.getMovieBySlug(id);
         if (isMounted) setInitialData(movie);
       } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : "Không thể tải thông tin phim.";
+        const message = getFriendlyErrorMessage(err, "Không thể tải thông tin phim.");
         toast.error(message);
         navigate(ROUTES.ADMIN.MOVIES, { replace: true });
       } finally {
@@ -127,7 +126,7 @@ export const MovieFormPage: React.FC = () => {
       navigate(ROUTES.ADMIN.MOVIES);
     } catch (cause) {
       toast.error(
-        cause instanceof Error ? cause.message : "Xuất bản phim thất bại.",
+        getFriendlyErrorMessage(cause, "Xuất bản phim thất bại."),
       );
     } finally {
       setIsPublishing(false);
@@ -230,8 +229,7 @@ export const MovieFormPage: React.FC = () => {
         navigate(ROUTES.ADMIN.MOVIES);
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Thao tác lưu phim thất bại.";
+      const message = getFriendlyErrorMessage(err, "Thao tác lưu phim thất bại.");
       if (getErrorPresentation(err).message) toast.error(message);
       throw err;
     } finally {
@@ -266,9 +264,7 @@ export const MovieFormPage: React.FC = () => {
           navigate(ROUTES.ADMIN.MOVIES);
         } catch (cause) {
           toast.error(
-            cause instanceof Error
-              ? cause.message
-              : "Chưa thể phát hành phim. Có thể thử lại trong workspace.",
+            getFriendlyErrorMessage(cause, "Chưa thể phát hành phim. Có thể thử lại trong workspace."),
           );
           navigate(`/admin/movies/${movieId}/edit`, { replace: true });
         }
@@ -294,7 +290,7 @@ export const MovieFormPage: React.FC = () => {
             <ArrowLeft size={18} />
           </Button>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {isEdit ? "Chỉnh sửa phim" : "Tạo phim mới"}
+            {isEdit ? "Chỉnh Sửa Phim" : "Tạo Phim Mới"}
           </h1>
         </div>
       </div>
@@ -335,6 +331,7 @@ export const MovieFormPage: React.FC = () => {
       {initialData?.movieType === "SERIES" && (
         <EpisodeWorkspace
           movieId={initialData.id}
+          initialEpisodeId={new URLSearchParams(location.search).get("episodeId")}
           movieTitle={initialData.title}
           expectedEpisodes={initialData.totalEpisodes}
           onPublishMovie={

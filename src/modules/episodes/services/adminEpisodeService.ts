@@ -4,6 +4,7 @@ import type { MediaUploadResponse } from '../../movies/types/movie.types';
 import type { PageResult } from '../../../types/common.types';
 
 export const adminEpisodeService = {
+  getEpisode: (id: string) => fetchClient<Episode>(`/admin/episodes/${encodeURIComponent(id)}`),
   // Lấy danh sách tập phim theo bộ
   getEpisodesByMovie: (movieId: string, page = 1, limit = 15) =>
     fetchClient<PageResult<Episode>>(`/admin/movies/${movieId}/episodes?page=${page}&limit=${limit}&sortBy=episodeNumber&sortDir=ASC`, { method: 'GET' }),

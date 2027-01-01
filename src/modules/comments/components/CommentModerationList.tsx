@@ -11,6 +11,7 @@ import { CreatedAtSort, type CreatedAtSortValue } from '../../../components/ui/S
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useToast } from '../../../components/feedback';
+import { getFriendlyErrorMessage } from '../../../api/errorMessages';
 import { adminCommentService } from '../services/adminCommentService';
 import type { AdminCommentItem } from '../types/comment.types';
 import { formatDate } from '../../../utils/formatters';
@@ -52,7 +53,7 @@ export function CommentModerationList({ movieId, onChanged, active = true }: Pro
       if (page > 1 && !response.items?.length) setPage((current) => current - 1);
     } catch (cause) {
       if (currentRequest !== requestId.current) return;
-      setError(cause instanceof Error ? cause.message : 'Không thể tải bình luận.');
+      setError(getFriendlyErrorMessage(cause, 'Không thể tải bình luận.'));
     } finally { if (currentRequest === requestId.current) setLoading(false); }
   }, [movieId, debouncedMovieFilter, search, page, approval, sort]);
 
@@ -66,7 +67,7 @@ export function CommentModerationList({ movieId, onChanged, active = true }: Pro
       toast.success(comment.isApproved ? 'Đã ẩn bình luận.' : 'Đã hiện lại bình luận.');
       await load();
       onChanged?.();
-    } catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Không thể đổi trạng thái bình luận.'); }
+    } catch (cause) { toast.error(getFriendlyErrorMessage(cause, 'Không thể đổi trạng thái bình luận.')); }
     finally { setBusyId(null); }
   };
 
@@ -79,7 +80,7 @@ export function CommentModerationList({ movieId, onChanged, active = true }: Pro
       setDeleteTarget(null);
       await load();
       onChanged?.();
-    } catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Không thể xóa bình luận.'); }
+    } catch (cause) { toast.error(getFriendlyErrorMessage(cause, 'Không thể xóa bình luận.')); }
     finally { setBusyId(null); }
   };
 

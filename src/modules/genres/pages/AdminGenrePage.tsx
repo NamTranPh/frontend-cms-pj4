@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { getErrorPresentation } from "../../../api/errorMessages";
+import { getErrorPresentation, getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { Plus, RotateCcw } from "lucide-react";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { DataUpdatingStatus } from "../../../components/ui/DataUpdatingStatus";
@@ -78,10 +78,7 @@ export const AdminGenrePage: React.FC = () => {
       setTotalPages(res.totalPages || 1);
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Không thể tải danh sách thể loại.";
+      const message = getFriendlyErrorMessage(err, "Không thể tải danh sách thể loại.");
       toast.error(message);
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
@@ -115,8 +112,7 @@ export const AdminGenrePage: React.FC = () => {
       setEditingGenre(null);
       fetchGenres();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Thao tác không thành công.";
+      const message = getFriendlyErrorMessage(err, "Thao tác không thành công.");
       if (getErrorPresentation(err).message) toast.error(message);
       throw err;
     } finally {
@@ -134,8 +130,7 @@ export const AdminGenrePage: React.FC = () => {
       setGenreToDelete(null);
       fetchGenres();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Không thể xóa thể loại.";
+      const message = getFriendlyErrorMessage(err, "Không thể xóa thể loại.");
       toast.error(message);
     } finally {
       setIsDeleting(false);

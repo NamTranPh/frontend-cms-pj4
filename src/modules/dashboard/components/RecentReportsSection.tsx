@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../../config/routes.config";
 import { adminReportService } from "../../reports/services/adminReportService";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import {
   reasonLabels,
   targetLabels,
@@ -25,7 +26,7 @@ export function RecentReportsSection() {
       setReports(page.items ?? []);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Không thể tải báo cáo.",
+        getFriendlyErrorMessage(cause, "Không thể tải báo cáo."),
       );
     } finally {
       setLoading(false);

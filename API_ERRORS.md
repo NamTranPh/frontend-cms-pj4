@@ -29,22 +29,22 @@ Backend trả flat envelope theo `ApiResponseDto`:
 
 Khi response thất bại, `fetchClient` tạo và throw `ApiError`, giữ các thuộc tính:
 
-| Thuộc tính | Nội dung |
-|---|---|
-| `status` | HTTP status; lỗi mạng không có response dùng giá trị sentinel đã định nghĩa trong type/implementation |
-| `code` | business code backend; khi không kết nối backend là `network_error` |
-| `originalMessage` | message nguyên gốc backend, chỉ dùng cho chẩn đoán/log nội bộ |
-| `message` | thông báo tiếng Việt an toàn dành cho giao diện |
-| `fieldErrors` | map lỗi validation theo trường, lấy từ envelope `errors` |
+| Thuộc tính        | Nội dung                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `status`          | HTTP status; lỗi mạng không có response dùng giá trị sentinel đã định nghĩa trong type/implementation |
+| `code`            | business code backend; khi không kết nối backend là `network_error`                                   |
+| `backendMessage`  | message nguyên gốc backend, chỉ dùng cho chẩn đoán/log nội bộ                                         |
+| `message`         | thông báo tiếng Việt an toàn dành cho giao diện                                                       |
+| `fieldErrors`     | map lỗi validation theo trường, lấy từ envelope `errors`                                              |
 
-Không đưa raw response, stack trace, token hoặc `originalMessage` trực tiếp vào giao diện.
+Không đưa raw response, stack trace, token hoặc `backendMessage` trực tiếp vào giao diện.
 
 ## 4. Trách nhiệm từng tầng
 
 ### 4.1. `fetchClient`
 
 - Parse response/envelope có kiểm tra kiểu dữ liệu; xử lý được body rỗng hoặc JSON sai định dạng.
-- Với API error: giữ `status`, `code`, `originalMessage`, `fieldErrors`; tra bản dịch để gán `message` tiếng Việt.
+- Với API error: giữ `status`, `code`, `backendMessage`, `fieldErrors`; tra bản dịch để gán `message` tiếng Việt.
 - Với lỗi kết nối: throw `ApiError` có `code: "network_error"` và message tiếng Việt.
 - Với HTTP 401: chỉ chạy flow refresh token hiện có; khi refresh thất bại thực hiện logout/redirect theo quy ước auth.
 - Với HTTP 403: giữ nguyên business code để UI phân biệt không có quyền với tài khoản bị khóa.
@@ -82,11 +82,13 @@ getErrorPresentation(err): {
 - Lỗi chung hiển thị bằng toast hoặc khối thông báo.
 - Không hiện toast lần hai cho cùng lỗi đã đặt dưới field.
 - Màn không có form có thể hiển thị `err.message`.
-- `originalMessage` chỉ dành cho log/chẩn đoán; không render cho người dùng.
+- `backendMessage` chỉ dành cho log/chẩn đoán; không render cho người dùng.
 
 ## 5. Bảng mã và thông báo
 
 Bảng mapping phải theo `ErrorCode.java` của backend và được duy trì trong `src/api/errorMessages.ts`. Khi thêm code, ghi message tiếng Việt ngắn, dễ hiểu; không dựa vào status để đoán ý nghĩa nghiệp vụ. `email_already_exists` phải gắn đúng ô email và không được hiện chuỗi code thô.
+
+Với luồng hoàn tiền, `payment_order_not_refundable`, `refund_window_expired` và `refund_already_requested` được dịch tại `src/api/errorMessages.ts`. Trang và drawer lấy thông điệp từ `getErrorPresentation` hoặc `getFriendlyErrorMessage`; không viết nhánh dịch mã lỗi trong component.
 
 ## 6. Kiểm chứng
 

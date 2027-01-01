@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type ChangeEvent,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Film,
   Image as ImageIcon,
@@ -26,7 +27,7 @@ import type { Episode, CreateEpisodeRequest } from "../types/episode.types";
 import { useChunkedUpload } from "../../upload/hooks/useChunkedUpload";
 import { VideoPreviewModal } from "../../preview/components/VideoPreviewModal";
 import type { VideoPreviewTarget } from "../../preview/types/preview.types";
-import { getErrorPresentation } from "../../../api/errorMessages";
+import { getErrorPresentation, getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { ImageCropModal } from "../../../components/ui/ImageCropModal";
 import {
   getBrowserImageUrl,
@@ -39,6 +40,7 @@ import { Tooltip } from "../../../components/ui/Tooltip";
 
 type Props = {
   movieId: string;
+  initialEpisodeId?: string | null;
   movieTitle: string;
   expectedEpisodes?: number;
   onPublishMovie?: () => void;
@@ -47,12 +49,14 @@ type Props = {
 
 export function EpisodeWorkspace({
   movieId,
+  initialEpisodeId,
   movieTitle,
   expectedEpisodes,
   onPublishMovie,
   publishingMovie = false,
 }: Props) {
   const toast = useToast();
+  const [, setDetailParams] = useSearchParams();
   const upload = useChunkedUpload();
   const savedEpisode = useRef<Episode | null>(null);
   const pendingFile = useRef<File | null>(null);
@@ -116,11 +120,7 @@ export function EpisodeWorkspace({
         if (page > 1 && result.items.length === 0 && result.totalItems > 0)
           setPage(page - 1);
       } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Không tải được danh sách tập.",
-        );
+        setError(getFriendlyErrorMessage(cause, "Không tải được danh sách tập."));
         setEpisodes([]);
       } finally {
         if (!silent) setLoading(false);
@@ -223,6 +223,25 @@ export function EpisodeWorkspace({
     setFormOpen(true);
   };
 
+  useEffect(() => {
+    if (!initialEpisodeId) return;
+    let cancelled = false;
+    void adminEpisodeService.getEpisode(initialEpisodeId).then(episode => {
+      if (!cancelled && episode.movieId === movieId) open(episode);
+    }).catch(cause => {
+      if (!cancelled) toast.error(getFriendlyErrorMessage(cause, "Không thể mở tập phim."));
+    });
+    return () => { cancelled = true; };
+  }, [initialEpisodeId, movieId]);
+
+  const clearEpisodeLink = () => {
+    if (initialEpisodeId) setDetailParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("episodeId");
+      return next;
+    });
+  };
+
   const selectFormVideo = (nextFile: File | null) => {
     if (!nextFile) {
       durationReadRequestRef.current += 1;
@@ -292,11 +311,7 @@ export function EpisodeWorkspace({
           `Đã tải video tập ${episode.episodeNumber} và gửi xử lý.`,
         );
       } catch (cause) {
-        toast.error(
-          cause instanceof Error
-            ? cause.message
-            : "Đã tải video nhưng chưa gửi xử lý. Có thể phát hành từ dòng tập.",
-        );
+        toast.error(getFriendlyErrorMessage(cause, "Đã tải video nhưng chưa gửi xử lý. Có thể phát hành từ dòng tập."));
       }
     } else toast.success(`Đã tải video tập ${episode.episodeNumber}.`);
     savedEpisode.current = null;
@@ -326,6 +341,7 @@ export function EpisodeWorkspace({
       const video = file || pendingFile.current;
       const shouldPublish = publishAfterUpload.current;
       setFormOpen(false);
+      clearEpisodeLink();
       await load(true);
       if (video) {
         const uploaded = await performUpload(result, video, shouldPublish);
@@ -345,11 +361,7 @@ export function EpisodeWorkspace({
             setActiveUploadEpisode(published);
           toast.success(`Đã lưu tập ${episodeNumber} và gửi video xử lý.`);
         } catch (cause) {
-          toast.error(
-            cause instanceof Error
-              ? cause.message
-              : "Đã lưu tập nhưng chưa gửi xử lý video. Có thể phát hành lại từ danh sách tập.",
-          );
+          toast.error(getFriendlyErrorMessage(cause, "Đã lưu tập nhưng chưa gửi xử lý video. Có thể phát hành lại từ danh sách tập."));
         }
       } else toast.success(`Đã lưu tập ${episodeNumber}`);
       savedEpisode.current = null;
@@ -440,9 +452,7 @@ export function EpisodeWorkspace({
       publishAfterUpload.current = false;
       await performUpload(updated, video, false);
     } catch (cause) {
-      toast.error(
-        cause instanceof Error ? cause.message : "Không tải được video tập.",
-      );
+      toast.error(getFriendlyErrorMessage(cause, "Không tải được video tập."));
     } finally {
       setUploadTarget(null);
       setIsPreparingRowUpload(false);
@@ -474,9 +484,7 @@ export function EpisodeWorkspace({
       setThumbnailPreviewUrl(getBrowserImageUrl(result));
       toast.success("Đã tải ảnh tập phim.");
     } catch (cause) {
-      toast.error(
-        cause instanceof Error ? cause.message : "Tải ảnh tập thất bại.",
-      );
+      toast.error(getFriendlyErrorMessage(cause, "Tải ảnh tập thất bại."));
     } finally {
       setThumbnailUploading(false);
     }
@@ -509,9 +517,7 @@ export function EpisodeWorkspace({
       toast.success(`Đã gửi yêu cầu xuất bản tập ${episode.episodeNumber}`);
       await load();
     } catch (cause) {
-      toast.error(
-        cause instanceof Error ? cause.message : "Xuất bản tập thất bại.",
-      );
+      toast.error(getFriendlyErrorMessage(cause, "Xuất bản tập thất bại."));
     }
   };
 
@@ -524,7 +530,7 @@ export function EpisodeWorkspace({
       toast.success("Đã xóa tập phim.");
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Xóa tập thất bại.");
+      toast.error(getFriendlyErrorMessage(cause, "Xóa tập thất bại."));
     }
   };
 
@@ -612,7 +618,7 @@ export function EpisodeWorkspace({
               type="button"
               aria-label="Đóng form tập"
               disabled={upload.isUploading || upload.isTranscoding}
-              onClick={() => setFormOpen(false)}
+              onClick={() => { setFormOpen(false); clearEpisodeLink(); }}
             >
               <X size={17} />
             </button>

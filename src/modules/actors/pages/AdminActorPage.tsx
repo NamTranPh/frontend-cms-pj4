@@ -230,7 +230,6 @@ export const AdminActorPage: React.FC = () => {
         />
       </div>
 
-      {/* Modal Thêm / Sửa Diễn Viên */}
       <ActorFormModal
         isOpen={isFormOpen}
         onClose={() => {
@@ -242,7 +241,6 @@ export const AdminActorPage: React.FC = () => {
         isLoading={isSubmitting}
       />
 
-      {/* Dialog Xác Nhận Xóa Diễn Viên */}
       <ConfirmDialog
         isOpen={Boolean(actorToDelete)}
         onClose={() => setActorToDelete(null)}

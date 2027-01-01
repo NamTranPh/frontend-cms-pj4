@@ -10,6 +10,7 @@ import { UserDetailDrawer } from "../components/UserDetailDrawer";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { useTableUrlParams } from "../../../hooks/useTableUrlParams";
 import type { CreatedAtSortValue } from "../../../components/ui/Sort";
@@ -59,9 +60,7 @@ export const AdminUserPage: React.FC = () => {
       if (currentRequest === statisticsRequestId.current) {
         setStatistics(null);
         setStatisticsError(
-          error instanceof Error
-            ? error.message
-            : "Không thể tải thống kê người dùng.",
+          getFriendlyErrorMessage(error, "Không thể tải thống kê người dùng."),
         );
       }
     } finally {
@@ -116,10 +115,7 @@ export const AdminUserPage: React.FC = () => {
       );
     } catch (err: unknown) {
       if (currentRequest !== requestId.current) return;
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Không thể tải danh sách người dùng";
+      const msg = getFriendlyErrorMessage(err, "Không thể tải danh sách người dùng");
       toast.error(msg, "Lỗi kết nối");
     } finally {
       if (currentRequest === requestId.current) setIsLoading(false);
@@ -178,8 +174,7 @@ export const AdminUserPage: React.FC = () => {
       setUserToToggleBan(null);
       void fetchStatistics();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Thao tác khóa/mở khóa thất bại";
+      const msg = getFriendlyErrorMessage(err, "Thao tác khóa/mở khóa thất bại");
       toast.error(msg, "Lỗi");
     } finally {
       setIsBanningLoading(false);

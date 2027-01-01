@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { getErrorPresentation } from "../../../api/errorMessages";
+import { getErrorPresentation, getFriendlyErrorMessage } from "../../../api/errorMessages";
 import {
   UploadCloud,
   Film,
@@ -317,8 +317,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           toast.error("Không nhận được URL ảnh từ máy chủ");
         }
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : "Upload Poster thất bại";
+        const msg = getFriendlyErrorMessage(err, "Upload Poster thất bại");
         toast.error(msg);
       } finally {
         setIsUploadingPoster(false);
@@ -335,8 +334,7 @@ export const MovieForm: React.FC<MovieFormProps> = ({
           toast.error("Không nhận được URL ảnh từ máy chủ");
         }
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : "Upload Backdrop thất bại";
+        const msg = getFriendlyErrorMessage(err, "Upload Backdrop thất bại");
         toast.error(msg);
       } finally {
         setIsUploadingBackdrop(false);

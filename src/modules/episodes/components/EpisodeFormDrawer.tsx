@@ -6,6 +6,7 @@ import { Input } from '../../../components/ui/Input';
 import { ImageCropModal } from '../../../components/ui/ImageCropModal';
 import { useToast } from '../../../components/feedback';
 import { adminEpisodeService } from '../services/adminEpisodeService';
+import { getFriendlyErrorMessage } from '../../../api/errorMessages';
 import { UploadProgressBar } from '../../upload/components/UploadProgressBar';
 import type { ChunkedUploadProgress } from '../../upload/hooks/useChunkedUpload';
 import type { Episode, CreateEpisodeRequest, UpdateEpisodeRequest } from '../types/episode.types';
@@ -164,7 +165,7 @@ export const EpisodeFormDrawer: React.FC<EpisodeFormDrawerProps> = ({
         toast.error('Không nhận được URL ảnh từ máy chủ');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Tải lên Thumbnail thất bại';
+      const msg = getFriendlyErrorMessage(err, 'Tải lên Thumbnail thất bại');
       toast.error(msg);
     } finally {
       setIsUploadingThumb(false);

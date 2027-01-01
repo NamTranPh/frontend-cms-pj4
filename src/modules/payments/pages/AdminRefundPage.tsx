@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, RotateCcw, UserRound, XCircle } from "lucide-react";
 import { adminPaymentService } from "../services/adminPaymentService";
 import type {
@@ -22,6 +23,7 @@ import { Select } from "../../../components/ui/Select";
 import { Pagination } from "../../../components/ui/Pagination";
 import { ConfirmDialog } from "../../../components/feedback/ConfirmDialog";
 import { useToast } from "../../../components/feedback/useToast";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import { Drawer } from "../../../components/ui/Drawer";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
 import { RefundStatisticsCards } from "../components/RefundStatisticsCards";
@@ -33,6 +35,8 @@ type PageResult = {
 };
 export const AdminRefundPage = () => {
   const toast = useToast();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const detailId = urlParams.get("refundId");
   const [refunds, setRefunds] = useState<PaymentRefund[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -52,6 +56,18 @@ export const AdminRefundPage = () => {
   const requestId = useRef(0);
   const statisticsRequestId = useRef(0);
   const [selected, setSelected] = useState<PaymentRefund | null>(null);
+  const [detailError, setDetailError] = useState("");
+  useEffect(() => {
+    if (!detailId) return;
+    let cancelled = false;
+    setDetailError("");
+    void adminPaymentService.getRefund(detailId).then(refund => {
+      if (!cancelled) setSelected(refund);
+    }).catch(cause => {
+      if (!cancelled) setDetailError(getFriendlyErrorMessage(cause, "Không thể mở yêu cầu hoàn tiền."));
+    });
+    return () => { cancelled = true; };
+  }, [detailId, toast]);
   const [refundToProcess, setRefundToProcess] = useState<PaymentRefund | null>(
     null,
   );
@@ -83,9 +99,7 @@ export const AdminRefundPage = () => {
     } catch (error) {
       if (current === requestId.current)
         toast.error(
-          error instanceof Error
-            ? error.message
-            : "Không thể tải yêu cầu hoàn tiền.",
+          getFriendlyErrorMessage(error, "Không thể tải yêu cầu hoàn tiền."),
         );
     } finally {
       if (current === requestId.current) setIsLoading(false);
@@ -104,9 +118,7 @@ export const AdminRefundPage = () => {
       if (current === statisticsRequestId.current) {
         setStatistics(null);
         toast.error(
-          error instanceof Error
-            ? error.message
-            : "Không thể tải thống kê hoàn tiền.",
+          getFriendlyErrorMessage(error, "Không thể tải thống kê hoàn tiền."),
         );
       }
     } finally {
@@ -136,7 +148,7 @@ export const AdminRefundPage = () => {
       await Promise.all([loadRefunds(), loadStatistics()]);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Không thể xử lý hoàn tiền.",
+        getFriendlyErrorMessage(error, "Không thể xử lý hoàn tiền."),
       );
       throw error;
     } finally {
@@ -157,7 +169,7 @@ export const AdminRefundPage = () => {
       await Promise.all([loadRefunds(), loadStatistics()]);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Không thể từ chối yêu cầu.",
+        getFriendlyErrorMessage(error, "Không thể từ chối yêu cầu."),
       );
     } finally {
       setIsRejecting(false);
@@ -177,7 +189,7 @@ export const AdminRefundPage = () => {
       <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
-            Yêu cầu hoàn tiền
+            Yêu Cầu Hoàn Tiền
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Theo dõi yêu cầu do khách hàng gửi, xác nhận đã chuyển tiền hoặc từ
@@ -246,7 +258,7 @@ export const AdminRefundPage = () => {
         <RefundTable
           refunds={refunds}
           loading={isLoading}
-          onView={setSelected}
+          onView={refund => { setSelected(refund); setUrlParams(previous => { const next = new URLSearchParams(previous); next.set("refundId", refund.id); return next; }); }}
           onProcess={setRefundToProcess}
           onReject={(refund) => {
             setRefundToReject(refund);
@@ -300,15 +312,18 @@ export const AdminRefundPage = () => {
           </div>
         }
       />
+      {detailError && <div role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{detailError} <button type="button" className="ml-2 underline" onClick={() => setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete("refundId"); return next; })}>Về danh sách</button></div>}
       <RefundDetailDrawer
         refund={selected}
-        onClose={() => setSelected(null)}
+        onClose={() => { setSelected(null); if (detailId) setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete("refundId"); return next; }); }}
         onProcess={(refund) => {
           setSelected(null);
+          if (detailId) setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete("refundId"); return next; });
           setRefundToProcess(refund);
         }}
         onReject={(refund) => {
           setSelected(null);
+          if (detailId) setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete("refundId"); return next; });
           setRefundToReject(refund);
           setRejectNote("");
         }}

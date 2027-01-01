@@ -4,6 +4,7 @@ import { RefreshButton } from "../../../components/ui/RefreshButton";
 import { DashboardDateRangePicker } from "../../../components/ui/DateRangePicker";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { adminUserService } from "../../users/services/adminUserService";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import type { AdminUser } from "../../users/types/user.types";
 import { DashboardMetrics } from "../components/DashboardMetrics";
 import { RecentReportsSection } from "../components/RecentReportsSection";
@@ -24,7 +25,11 @@ function periodRange(period: DashboardPeriod): DateRange {
     start = new Date(end);
     start.setDate(end.getDate() - ((end.getDay() + 6) % 7) - 77);
   } else if (period === "QUARTER") {
-    start = new Date(end.getFullYear(), Math.floor(end.getMonth() / 3) * 3 - 9, 1);
+    start = new Date(
+      end.getFullYear(),
+      Math.floor(end.getMonth() / 3) * 3 - 9,
+      1,
+    );
   } else {
     start = new Date(end.getFullYear(), end.getMonth() - 11, 1);
   }
@@ -35,7 +40,9 @@ function periodRange(period: DashboardPeriod): DateRange {
 export const DashboardPage = () => {
   const { profile } = useProfile();
   const [period, setPeriod] = useState<DashboardPeriod>("MONTH");
-  const [dateRange, setDateRange] = useState<DateRange>(() => periodRange("MONTH"));
+  const [dateRange, setDateRange] = useState<DateRange>(() =>
+    periodRange("MONTH"),
+  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -64,7 +71,7 @@ export const DashboardPage = () => {
     } catch (error) {
       if (currentRequest === requestId.current) {
         setUsersError(
-          error instanceof Error ? error.message : "Không thể tải người dùng mới.",
+          getFriendlyErrorMessage(error, "Không thể tải người dùng mới."),
         );
       }
     } finally {
@@ -91,18 +98,28 @@ export const DashboardPage = () => {
             đến với hệ thống quản trị
           </h1>
           <p className="mt-1.5 flex items-center gap-2 text-sm capitalize text-slate-600 dark:text-slate-400">
-            <CalendarDays size={15} className="text-blue-700 dark:text-sky-300" aria-hidden="true" />
+            <CalendarDays
+              size={15}
+              className="text-blue-700 dark:text-sky-300"
+              aria-hidden="true"
+            />
             {todayLabel}
           </p>
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div role="group" aria-label="Khung thời gian" className="flex h-10 items-center rounded-lg border border-[var(--cms-border)] bg-[var(--cms-surface)] p-1">
-            {([
-              { value: "WEEK", label: "Tuần" },
-              { value: "MONTH", label: "Tháng" },
-              { value: "QUARTER", label: "Quý" },
-            ] as const).map((option) => (
+          <div
+            role="group"
+            aria-label="Khung thời gian"
+            className="flex h-10 items-center rounded-lg border border-[var(--cms-border)] bg-[var(--cms-surface)] p-1"
+          >
+            {(
+              [
+                { value: "WEEK", label: "Tuần" },
+                { value: "MONTH", label: "Tháng" },
+                { value: "QUARTER", label: "Quý" },
+              ] as const
+            ).map((option) => (
               <button
                 key={option.value}
                 type="button"

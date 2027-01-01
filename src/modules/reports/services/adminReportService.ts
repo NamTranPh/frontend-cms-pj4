@@ -7,6 +7,9 @@ import type {
 } from "../types/report.types";
 
 export const adminReportService = {
+  getReport(id: string): Promise<AdminReport> {
+    return fetchClient<AdminReport>(`/admin/reports/${encodeURIComponent(id)}`);
+  },
   list(filters: ReportFilters): Promise<PageResult<AdminReport>> {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {

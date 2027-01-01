@@ -12,6 +12,7 @@ import { Button } from "../../../components/ui/Button";
 import { Pagination } from "../../../components/ui/Pagination";
 import { authService } from "../../auth/services/authService";
 import { profileService } from "../services/profileService";
+import { getFriendlyErrorMessage } from "../../../api/errorMessages";
 import type { SessionResult } from "../types/profile.types";
 import { ROUTES } from "../../../config/routes.config";
 
@@ -51,7 +52,7 @@ export const SessionsTab: React.FC = () => {
       toast.success("Đã đăng xuất phiên thiết bị này", "Thành công");
       setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Lỗi khi thu hồi phiên";
+      const msg = getFriendlyErrorMessage(err, "Lỗi khi thu hồi phiên");
       toast.error(msg, "Lỗi");
     }
   };
@@ -66,10 +67,7 @@ export const SessionsTab: React.FC = () => {
       );
       await fetchSessions();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Không thể đăng xuất các thiết bị khác";
+      const msg = getFriendlyErrorMessage(err, "Không thể đăng xuất các thiết bị khác");
       toast.error(msg, "Lỗi");
     } finally {
       setIsRevokingOther(false);
