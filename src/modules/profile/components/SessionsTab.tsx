@@ -3,7 +3,7 @@ import {
   Laptop,
   RefreshCw,
   Smartphone,
-  Trash2,
+  LogOut,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
@@ -100,7 +100,7 @@ export const SessionsTab: React.FC = () => {
             disabled={isRevokingOther || totalItems <= 1}
             className="text-xs gap-1.5 cursor-pointer"
           >
-            <Trash2 size={14} />
+            <LogOut size={14} />
             <span>
               {isRevokingOther ? "Đang xử lý..." : "Đăng xuất thiết bị khác"}
             </span>
@@ -192,7 +192,7 @@ export const SessionsTab: React.FC = () => {
                     className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-transparent hover:border-rose-200 dark:hover:border-rose-500/30 transition-all cursor-pointer flex items-center gap-1"
                     title="Đăng xuất thiết bị này"
                   >
-                    <Trash2 size={13} />
+                    <LogOut size={13} />
                     <span>Đăng xuất</span>
                   </button>
                 </div>

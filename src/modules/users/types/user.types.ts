@@ -17,6 +17,13 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface AdminUserStatistics {
+  totalUsers: number;
+  activeUsers: number;
+  vipMembers: number;
+  bannedUsers: number;
+}
+
 export interface ToggleBanRequest {
   banned: boolean;
 }

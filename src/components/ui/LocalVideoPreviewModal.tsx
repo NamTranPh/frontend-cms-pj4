@@ -1,5 +1,5 @@
 import { Film } from "lucide-react";
-import { Modal } from "../../components/ui/Modal";
+import { Modal } from "./Modal";
 
 type Props = {
   src: string | null;

@@ -76,16 +76,9 @@ Giao diện quản trị nền tảng phim cần truyền tải cảm giác **ki
 
 ### 5.2. Dashboard
 
-Mockup đã chốt: `.superpowers/brainstorm/dashboard-b-v2.html`.
-
-- Giữ header và khối chào mừng/ngày/chọn khoảng thời gian.
-- Hàng KPI gồm tổng phim, DAU, lượt xem hôm nay, doanh thu tháng và báo cáo chờ.
-- Biểu đồ lượt xem/phiên stream và doanh thu là hai sơ đồ riêng, có kỳ xem phù hợp.
-- Các khối còn lại: trạng thái nội dung, Top 10 phim, người dùng mới và báo cáo gần đây. Gói dịch vụ có `durationDays`; quyền hội viên sau mua có `endDate`, nhưng API danh sách admin hiện không trả ngày hết hạn của từng người dùng. Vì vậy không hiển thị khối “Gói sắp hết hạn” từ API danh sách này.
-- **Không hiển thị “Cảnh báo vận hành”.**
-- Không bịa DAU, lượt stream, doanh thu theo chuỗi, trạng thái license hoặc top phim nếu chưa có API. Dùng trạng thái unavailable/empty có giải thích.
-- KPI dùng card màu chuyển nhẹ theo ngữ nghĩa, icon nhỏ nằm cạnh nhãn trên cùng như ảnh tham chiếu, số lớn đặt ở nửa dưới và ghi chú bên dưới. Không đặt icon tách riêng sát mép phải card; giữ dữ liệu thật và nhãn kỳ đo rõ ràng.
-- Card KPI chỉ trình bày số liệu, không gắn điều hướng hoặc nút dấu ba chấm. Các trang Tổng quan, Người dùng và Quản lý phim dùng icon cạnh nhãn, lớp phủ màu nhẹ và shadow khi hover. Card Giao dịch giữ nguyên cách bố trí nội dung, icon và màu hiện tại, bổ sung viền nhấn cùng lớp phủ nhẹ. Ghi chú dùng tiếng Việt dễ hiểu và mô tả đúng phạm vi số liệu; không dùng chữ viết tắt như DAU khi thẻ đang hiện tổng người dùng.
+- Giữ tiêu đề chào, ngày hiện tại, chọn khoảng ngày, tab tuần/tháng/quý, nút refresh và khung card placeholder.
+- Chỉ hiển thị section Người dùng mới và Báo cáo chờ gần đây, lấy dữ liệu qua module User và Report.
+- Không gọi API hoặc hiển thị dữ liệu thống kê riêng trên Dashboard. Chưa định nghĩa nguồn dữ liệu cho card placeholder.
 - Desktop dùng lưới; tablet giảm cột; mobile xếp một cột.
 
 ### 5.3. Users page
@@ -95,14 +88,14 @@ Mockup đã chốt: `.superpowers/brainstorm/users-movies-v1.html`.
 - Giữ tìm kiếm tên/email, lọc role/status, pagination đồng bộ URL, user detail drawer, ban/unban và confirm.
 - Chỉnh tiêu đề/mô tả, nhóm filter, hierarchy bảng và responsive.
 - Không phát hành KPI tổng thể lấy từ phép đếm trang hiện tại. Chỉ dùng số tổng nếu service có nguồn thống kê xác thực.
-- Nhóm tổng quan trang Người dùng gồm tổng kết quả từ API và các số hoạt động/VIP/đã khóa trên **trang hiện tại**, ghi rõ phạm vi ngay trong nhãn. Bảng có tiêu đề nhóm riêng và bộ lọc nằm trước bảng.
+- Nhóm tổng quan trang Người dùng lấy tổng user, tài khoản ACTIVE, VIP còn hạn và bị khóa từ API thống kê User; các số không đổi theo phân trang hoặc search của bảng.
 
 ### 5.4. Movies page
 
 - Giữ thêm phim, tìm kiếm, lọc loại/trạng thái/thể loại/độ tuổi và lọc nâng cao, reset, pagination, detail/edit, soft delete/restore, publish/retry, preview HLS, upload phim lẻ, quản lý tập phim cho series và comments drawer.
 - Poster thumbnail giúp nhận diện nhưng không thay nội dung metadata. Trạng thái gồm bản nháp, đang xử lý, sẵn sàng, xuất bản, lỗi, bị từ chối/bị cấm và đã xóa theo model hiện có.
 - Responsive phải giữ đầy đủ action hợp lệ theo loại phim, trạng thái và deleted state.
-- Hiển thị đúng 4 metric: tổng phim khớp bộ lọc từ `totalItems` API; phim sẵn sàng trên trang; tổng phim đang xử lý/lỗi trên trang; lượt xem cộng từ phim trên trang. Ba metric cuối phải ghi rõ phạm vi trang hiện tại.
+- Hiển thị 4 metric từ API thống kê Movie: tổng kho phim chưa xóa mềm, phim sẵn sàng công khai, phim đang xử lý/lỗi và lượt xem toàn kho. Không phụ thuộc trang hoặc bộ lọc danh sách.
 - Card metric theo Dashboard/Người dùng: icon nằm sát bên trái nhãn trên cùng, số lớn bên dưới, ghi chú phạm vi ở dòng cuối; responsive theo 1/2/4 cột.
 - Hàng lọc chính xếp SearchInput, tab Tất cả/Phim lẻ/Phim bộ và nút Bộ lọc nâng cao trên cùng một hàng ở desktop; màn hẹp được phép wrap có trật tự.
 - Không thêm tiêu đề phụ “Kho phim” hoặc thông tin trùng với pagination ngay trên bảng.
@@ -115,7 +108,7 @@ Mockup đã chốt: `.superpowers/brainstorm/users-movies-v1.html`.
 
 ## 6. Do's and Don'ts
 
-Tiến độ 25/12/2026: Dashboard và Người dùng đã bắt đầu triển khai theo tài liệu này. Các vùng analytics chưa có API hiển thị trạng thái chờ; UI Quản lý phim là giai đoạn tiếp theo. Theo dõi checklist tại `plan/plan_dashboard_users_ui_25_12_2026.md`.
+Dashboard giữ shell, placeholder cards, Người dùng mới và Báo cáo chờ gần đây. Theo dõi phần UI Người dùng tại `plan/plan_dashboard_users_ui_25_12_2026.md`.
 
 - ✅ Dùng màu theo semantic token, giữ contrast WCAG AA cho chữ thường và trạng thái.
 - ✅ Có loading, error/retry, empty và unavailable state cho từng vùng dữ liệu.

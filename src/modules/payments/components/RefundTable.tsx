@@ -1,212 +1,38 @@
-import React from "react";
-import { RotateCcw, CheckCircle2, XCircle, Clock, User } from "lucide-react";
-import type { PaymentRefund, RefundStatus } from "../types/payment.types";
-import { Badge, type BadgeVariant } from "../../../components/ui/Badge";
-import { Button } from "../../../components/ui/Button";
-import { formatCurrency, formatDate } from "../../../utils/formatters";
+import { CheckCircle2, Clock, Eye, RotateCcw, UserRound, XCircle } from 'lucide-react';
+import type { PaymentRefund, RefundStatus } from '../types/payment.types';
+import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
+import { formatCurrency, formatDate } from '../../../utils/formatters';
 
 interface RefundTableProps {
   refunds: PaymentRefund[];
   loading?: boolean;
+  onView: (refund: PaymentRefund) => void;
   onProcess: (refund: PaymentRefund) => void;
-  onCancel: (refund: PaymentRefund) => void;
+  onReject: (refund: PaymentRefund) => void;
 }
 
-const statusBadgeConfig: Record<
-  RefundStatus,
-  { label: string; variant: BadgeVariant }
-> = {
-  REQUESTED: { label: "Chờ xử lý", variant: "warning" },
-  PROCESSING: { label: "Đang xử lý", variant: "info" },
-  COMPLETED: { label: "Đã hoàn tất", variant: "success" },
-  CANCELLED: { label: "Đã hủy", variant: "slate" },
-  REJECTED: { label: "Bị từ chối", variant: "danger" },
+const statusConfig: Record<RefundStatus, { label: string; variant: BadgeVariant }> = {
+  REQUESTED: { label: 'Chờ xử lý', variant: 'warning' },
+  COMPLETED: { label: 'Đã hoàn tất', variant: 'success' },
+  REJECTED: { label: 'Bị từ chối', variant: 'danger' },
 };
 
-export const RefundTable: React.FC<RefundTableProps> = ({
-  refunds,
-  loading = false,
-  onProcess,
-  onCancel,
-}) => {
-  if (loading) {
-    return (
-      <div className="w-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] rounded-xl overflow-hidden shadow-xs">
-        <div className="p-8 text-center text-slate-400 dark:text-slate-500 animate-pulse">
-          Đang tải danh sách phiếu hoàn tiền...
-        </div>
-      </div>
-    );
-  }
+export const RefundTable = ({ refunds, loading = false, onView, onProcess, onReject }: RefundTableProps) => {
+  if (loading) return <div role="status" className="animate-pulse rounded-xl border border-[var(--cms-border)] bg-[var(--cms-surface)] p-8 text-center text-sm text-slate-500">Đang tải yêu cầu hoàn tiền…</div>;
+  if (!refunds.length) return <div className="rounded-xl border border-[var(--cms-border)] bg-[var(--cms-surface)] px-6 py-12 text-center"><RotateCcw className="mx-auto mb-3 size-8 text-slate-400" /><h2 className="font-semibold text-slate-900 dark:text-slate-100">Chưa có yêu cầu hoàn tiền</h2><p className="mt-1 text-sm text-slate-500">Yêu cầu do khách hàng gửi sẽ hiển thị tại đây.</p></div>;
 
-  if (refunds.length === 0) {
-    return (
-      <div className="w-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] rounded-xl p-12 text-center shadow-xs">
-        <div className="inline-flex p-4 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mb-3">
-          <RotateCcw className="w-8 h-8" />
-        </div>
-        <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          Chưa có yêu cầu hoàn tiền nào
-        </h4>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-          Các yêu cầu hoàn tiền từ khách hàng hoặc Admin tạo sẽ hiển thị tại
-          đây.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#1e293b] rounded-xl overflow-hidden shadow-xs">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50">
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Mã phiếu / Đơn hàng
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Khách hàng
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Số tiền hoàn
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Lý do & Mã GD hoàn
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Trạng thái
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Thời gian
-              </th>
-              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
-                Thao tác
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-            {refunds.map((rf) => {
-              const statusCfg = statusBadgeConfig[rf.status] || {
-                label: statusMovieLabel(rf.status),
-                variant: "default",
-              };
-              const canProcess =
-                rf.status === "REQUESTED" || rf.status === "PROCESSING";
-              const canCancel =
-                rf.status === "REQUESTED" || rf.status === "PROCESSING";
-
-              return (
-                <tr
-                  key={rf.id}
-                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  {/* Mã phiếu & Đơn gốc */}
-                  <td className="py-3 px-4">
-                    <div className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      #{rf.id.slice(0, 8)}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[150px]">
-                      Đơn: #{rf.paymentOrderId.slice(0, 8)}
-                    </div>
-                  </td>
-
-                  {/* Khách hàng */}
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                      <User className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                      <span className="font-mono truncate max-w-[120px]">
-                        {rf.userId.slice(0, 8)}...
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Số tiền hoàn */}
-                  <td className="py-3 px-4">
-                    <div className="font-bold text-rose-600 dark:text-rose-400">
-                      {formatCurrency(rf.amount)}
-                    </div>
-                  </td>
-
-                  {/* Lý do & Mã GD hoàn */}
-                  <td className="py-3 px-4 max-w-xs">
-                    <div
-                      className="text-xs text-slate-800 dark:text-slate-200 line-clamp-1"
-                      title={rf.reason}
-                    >
-                      {rf.reason || "—"}
-                    </div>
-                    {rf.refundTransactionCode && (
-                      <div className="text-[11px] font-mono text-cyan-600 dark:text-cyan-400 mt-0.5">
-                        Mã GD: {rf.refundTransactionCode}
-                      </div>
-                    )}
-                    {rf.adminNote && (
-                      <div
-                        className="text-[11px] text-slate-400 italic line-clamp-1 mt-0.5"
-                        title={rf.adminNote}
-                      >
-                        Ghi chú: {rf.adminNote}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Trạng thái */}
-                  <td className="py-3 px-4">
-                    <Badge variant={statusCfg.variant} dot size="sm">
-                      {statusCfg.label}
-                    </Badge>
-                  </td>
-
-                  {/* Thời gian */}
-                  <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{formatDate(rf.createdAt)}</span>
-                    </div>
-                    {rf.processedAt && (
-                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
-                        Xử lý: {formatDate(rf.processedAt)}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Thao tác */}
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {canProcess && (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          className="h-8 px-2.5 text-xs gap-1"
-                          onClick={() => onProcess(rf)}
-                          title="Xác nhận đã chuyển khoản ngân hàng hoàn tất"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Duyệt & Xử lý</span>
-                        </Button>
-                      )}
-
-                      {canCancel && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                          title="Từ chối / Hủy phiếu hoàn tiền"
-                          onClick={() => onCancel(rf)}
-                        >
-                          <XCircle className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <div className="overflow-hidden rounded-xl border border-[var(--cms-border)] bg-[var(--cms-surface)]"><div className="overflow-x-auto"><table className="w-full min-w-[880px] text-left text-sm"><thead className="bg-slate-50/80 dark:bg-slate-900/50"><tr>{['Mã phiếu / Đơn', 'Khách hàng', 'Gói', 'Số tiền', 'Trạng thái', 'Thời gian', 'Thao tác'].map((heading) => <th key={heading} className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{heading}</th>)}</tr></thead><tbody className="divide-y divide-[var(--cms-border)]">{refunds.map((refund) => {
+    const active = refund.status === 'REQUESTED';
+    const config = statusConfig[refund.status];
+    return <tr key={refund.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+      <td className="px-4 py-3"><p className="font-mono text-xs font-semibold">#{refund.id.slice(0, 8)}</p><p className="mt-1 max-w-36 truncate text-[11px] text-slate-500" title={refund.paymentOrderId}>Đơn #{refund.paymentOrderId.slice(0, 8)}</p></td>
+      <td className="px-4 py-3"><div className="flex items-center gap-2.5"><span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cyan-100 text-cyan-800 ring-1 ring-cyan-700/10 dark:bg-cyan-950 dark:text-cyan-200"><UserRound className="absolute" size={16} />{refund.userAvatarUrl && <img src={refund.userAvatarUrl} alt="" className="relative z-10 size-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}</span><span className="max-w-40 truncate text-sm font-medium text-slate-800 dark:text-slate-100" title={refund.userName || 'Người dùng'}>{refund.userName || 'Người dùng'}</span></div></td>
+      <td className="max-w-36 truncate px-4 py-3 text-xs" title={refund.planName}>{refund.planName || '—'}</td>
+      <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-rose-700 dark:text-rose-300">{formatCurrency(refund.amount)}</td>
+      <td className="px-4 py-3"><Badge variant={config.variant} dot size="sm">{config.label}</Badge></td>
+      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500"><span className="inline-flex items-center gap-1"><Clock size={13} />{formatDate(refund.requestedAt || refund.createdAt)}</span></td>
+      <td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><Button variant="ghost" size="icon-sm" aria-label={`Xem yêu cầu ${refund.id}`} title="Xem thông tin ngân hàng" onClick={() => onView(refund)}><Eye size={16} /></Button>{active && <><Button variant="primary" size="sm" className="gap-1 text-xs" onClick={() => onProcess(refund)}><CheckCircle2 size={14} /><span>Đã chuyển</span></Button><Button variant="ghost" size="icon-sm" className="text-rose-500" aria-label={`Từ chối yêu cầu ${refund.id}`} title="Từ chối yêu cầu" onClick={() => onReject(refund)}><XCircle size={16} /></Button></>}</div></td>
+    </tr>;
+  })}</tbody></table></div></div>;
 };
-import { statusMovieLabel } from "../../../utils/statusMovieLabels";

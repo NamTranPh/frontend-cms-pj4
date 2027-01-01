@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../../config/routes.config";
 import type { AdminUser } from "../../users/types/user.types";

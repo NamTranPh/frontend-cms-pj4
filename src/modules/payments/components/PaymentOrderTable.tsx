@@ -3,14 +3,15 @@ import {
   Eye,
   RefreshCw,
   XCircle,
-  RotateCcw,
   CreditCard,
   Crown,
+  UserRound,
 } from "lucide-react";
 import type { PaymentOrder, PaymentOrderStatus } from "../types/payment.types";
 import { Badge, type BadgeVariant } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
+import { statusMovieLabel } from "../../../utils/statusMovieLabels";
 
 interface PaymentOrderTableProps {
   orders: PaymentOrder[];
@@ -18,7 +19,7 @@ interface PaymentOrderTableProps {
   onViewDetail: (order: PaymentOrder) => void;
   onSync: (order: PaymentOrder) => void;
   onCancel: (order: PaymentOrder) => void;
-  onCreateRefund: (order: PaymentOrder) => void;
+
   syncingId?: string | null;
 }
 
@@ -39,7 +40,7 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
   onViewDetail,
   onSync,
   onCancel,
-  onCreateRefund,
+
   syncingId,
 }) => {
   if (loading) {
@@ -78,6 +79,9 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
                 Mã đơn / GD
               </th>
               <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Khách hàng
+              </th>
+              <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Gói dịch vụ
               </th>
               <th className="py-3 px-4 font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -102,9 +106,6 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
               };
               const isSyncing = syncingId === order.id;
               const hasRefund = (order.refundedAmount || 0) > 0;
-              const canRefund =
-                order.status === "COMPLETED" &&
-                (order.refundedAmount || 0) < order.price;
 
               return (
                 <tr
@@ -117,6 +118,18 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
                     </div>
                     <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[140px]">
                       ID: {order.id}
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="relative flex w-9 h-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200">
+                        <UserRound className="absolute w-4 h-4" />
+                        {order.userAvatarUrl && <img src={order.userAvatarUrl} alt="" className="relative z-10 w-full h-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                      </span>
+                      <span className="max-w-36 truncate text-sm font-medium text-slate-800 dark:text-slate-100" title={order.userName || "Khách hàng"}>
+                        {order.userName || "Khách hàng"}
+                      </span>
                     </div>
                   </td>
 
@@ -191,16 +204,7 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
                         </Button>
                       )}
 
-                      {canRefund && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          title="Tạo phiếu yêu cầu hoàn tiền"
-                          onClick={() => onCreateRefund(order)}
-                        >
-                          <RotateCcw className="w-4 h-4 text-amber-500" />
-                        </Button>
-                      )}
+
                     </div>
                   </td>
                 </tr>
@@ -212,4 +216,3 @@ export const PaymentOrderTable: React.FC<PaymentOrderTableProps> = ({
     </div>
   );
 };
-import { statusMovieLabel } from "../../../utils/statusMovieLabels";

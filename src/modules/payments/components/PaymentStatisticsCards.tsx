@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  DollarSign,
-  TrendingUp,
-  CheckCircle2,
-} from "lucide-react";
+import { DollarSign, TrendingUp, CheckCircle2 } from "lucide-react";
 import type { AdminPaymentStatistics } from "../types/payment.types";
 import { formatCurrency } from "../../../utils/formatters";
 
@@ -35,7 +31,7 @@ export const PaymentStatisticsCards: React.FC<PaymentStatisticsCardsProps> = ({
     {
       title: "Tổng doanh thu",
       value: formatCurrency(stats.grossRevenue),
-      subText: `${stats.completedOrders} đơn thanh toán thành công`,
+      subText: `${stats.paidOrders} đơn thanh toán thành công`,
       icon: TrendingUp,
       colorClass: "text-cyan-500 bg-cyan-500/10 border-cyan-500/20",
       iconColor: "text-cyan-500",
@@ -53,7 +49,7 @@ export const PaymentStatisticsCards: React.FC<PaymentStatisticsCardsProps> = ({
     {
       title: "Doanh thu thực thu",
       value: formatCurrency(stats.netRevenue),
-      subText: "Sau khi trừ toàn bộ tiền hoàn",
+      subText: "Sau khi trừ tiền hoàn",
       icon: DollarSign,
       colorClass: "text-orange-500 bg-orange-500/10 border-orange-500/20",
       iconColor: "text-orange-500",

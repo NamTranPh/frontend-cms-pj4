@@ -40,7 +40,7 @@ export const AdminLayout: React.FC = () => {
       />
 
       <div
-        className={`flex-1 flex flex-col min-h-screen w-full transition-all duration-300 ease-in-out ml-0 ${
+        className={`min-w-0 flex-1 flex flex-col min-h-screen w-full transition-all duration-300 ease-in-out ml-0 ${
           isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
         }`}
       >
@@ -49,8 +49,8 @@ export const AdminLayout: React.FC = () => {
           onToggleSidebar={handleToggleSidebar}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-[1720px] mx-auto">
-          <div key={location.pathname} className="cms-route-enter">
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-[1720px] mx-auto">
+          <div key={location.pathname} className="cms-route-enter min-w-0 w-full">
             <Outlet />
           </div>
         </main>

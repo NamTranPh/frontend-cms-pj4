@@ -22,7 +22,7 @@ import type { ChunkedUploadProgress } from "../../upload/hooks/useChunkedUpload"
 import {
   formatVideoDuration,
   getBrowserImageUrl,
-} from "../../media/videoMetadata";
+} from "../../../utils/videoMetadata";
 import { formatDateDdMmYyyy } from "../../../utils/dateFormat";
 
 export interface EpisodeInlineUpload {

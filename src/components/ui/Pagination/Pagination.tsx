@@ -95,7 +95,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         {/* Chọn số dòng mỗi trang */}
         {onLimitChange && (
           <div className="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-800 pl-3">
-            <span>Dòng/trang:</span>
+            <span>Hiển thị:</span>
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}

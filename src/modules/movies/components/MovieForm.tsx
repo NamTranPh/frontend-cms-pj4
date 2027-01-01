@@ -41,8 +41,8 @@ import type { ChunkedUploadProgress } from "../../upload/hooks/useChunkedUpload"
 import {
   formatVideoDuration,
   readVideoMetadata,
-} from "../../media/videoMetadata";
-import { LocalVideoPreviewModal } from "../../media/LocalVideoPreviewModal";
+} from "../../../utils/videoMetadata";
+import { LocalVideoPreviewModal } from "../../../components/ui/LocalVideoPreviewModal";
 
 export interface MovieFormProps {
   initialData?: MovieItem | null;

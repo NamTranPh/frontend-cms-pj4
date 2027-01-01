@@ -7,13 +7,11 @@ import type {
   AdminPaymentDetail,
   AdminPaymentStatistics,
   PaymentOrderStatus,
-  CreateRefundRequest,
 } from "../types/payment.types";
 import {
   PaymentStatisticsCards,
   PaymentOrderTable,
   PaymentDetailDrawer,
-  CreateRefundModal,
 } from "../components";
 import { Button } from "../../../components/ui/Button";
 import { RefreshButton } from "../../../components/ui/RefreshButton";
@@ -63,8 +61,6 @@ export const AdminPaymentPage: React.FC = () => {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
 
   // Create Refund Modal
-  const [orderToRefund, setOrderToRefund] = useState<PaymentOrder | null>(null);
-  const [isCreatingRefund, setIsCreatingRefund] = useState(false);
 
   // Cancel Pending Order Dialog
   const [orderToCancel, setOrderToCancel] = useState<PaymentOrder | null>(null);
@@ -187,19 +183,6 @@ export const AdminPaymentPage: React.FC = () => {
     }
   };
 
-  const handleCreateRefundSubmit = async (data: CreateRefundRequest) => {
-    setIsCreatingRefund(true);
-    try {
-      await adminPaymentService.createRefundRequest(data);
-      toast.success("Đã tạo thành công phiếu yêu cầu hoàn tiền!");
-      setOrderToRefund(null);
-      loadOrders();
-      loadStatistics();
-    } finally {
-      setIsCreatingRefund(false);
-    }
-  };
-
   const handleResetFilters = () => {
     setOrderSearch("");
     setOrderSort("");
@@ -212,7 +195,7 @@ export const AdminPaymentPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
             Lịch sử giao dịch của khác hàng
@@ -313,7 +296,6 @@ export const AdminPaymentPage: React.FC = () => {
             setOrderToCancel(order);
             setCancelOrderReason("Khách hàng yêu cầu hủy đơn");
           }}
-          onCreateRefund={(order) => setOrderToRefund(order)}
           syncingId={syncingOrderId}
         />
 
@@ -336,15 +318,6 @@ export const AdminPaymentPage: React.FC = () => {
         onClose={() => setIsDetailDrawerOpen(false)}
         detail={paymentDetail}
         loading={isDetailLoading}
-      />
-
-      {/* Modal Tạo Yêu Cầu Hoàn Tiền */}
-      <CreateRefundModal
-        isOpen={Boolean(orderToRefund)}
-        onClose={() => setOrderToRefund(null)}
-        order={orderToRefund}
-        onSubmit={handleCreateRefundSubmit}
-        isLoading={isCreatingRefund}
       />
 
       {/* Dialog Hủy Đơn PENDING */}
